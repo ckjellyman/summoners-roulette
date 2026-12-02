@@ -502,6 +502,7 @@ document.getElementById("guideDone").addEventListener("click",closeBuildGuide);
 document.getElementById("guideBack").addEventListener("click",()=>showBuildGuide(activeGuideTitle));
 
 function handleResult(label){
+ if(currentWheelKind==="fun"&&currentWheelRole==="top"&&topGuides[label]){showBuildGuide(label);return;}
  if(currentStage!=="main")return;
  if(topGuides[label]){showBuildGuide(label);return;}
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
