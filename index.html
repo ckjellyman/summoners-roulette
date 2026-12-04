@@ -504,7 +504,7 @@ const itemAliases={
  "whispering circlet":"Whispering Circlet","protoplasm":"Protoplasm","dusk and dawn":"Dusk and Dawn",
  "cyclosword":"Cyclosword","bastionbreaker":"Bastionbreaker","flickerblade":"Navori Flickerblade",
  "navori":"Navori Flickerblade","black cleaver":"The Black Cleaver","heartsteel":"Heartsteel",
- "cull ×3":"Cull ×3","cull x3":"Cull ×3","cull":"Cull"
+ "cull3":"Cull","cull x3":"Cull","cull":"Cull"
 };
 async function loadRiotAssets(){
  try{
@@ -520,8 +520,8 @@ async function loadRiotAssets(){
   riotAssets.items=itemData.data||{};
   riotAssets.runes=runeData||[];
   riotAssets.champions=champData.data||{};
-  if(!document.getElementById("guidePatch"))return;
-  document.getElementById("guidePatch").textContent="PATCH "+version;
+  if(document.getElementById("guidePatch"))document.getElementById("guidePatch").textContent="PATCH "+version;
+  if(activeGuideLane&&document.getElementById("buildGuidePopup")&&!document.getElementById("buildGuidePopup").classList.contains("hidden"))showBuildGuide(activeGuideLane,activeGuideTitle,activeGuideChoices.findIndex(x=>x[0]===document.querySelector(".guide-build-name")?.textContent));
  }catch(e){
   console.warn("Riot Data Dragon assets could not be loaded; item names will remain visible.",e);
  }
@@ -531,7 +531,6 @@ function itemAsset(name){
  const wanted=itemAliases[normalizeAssetName(name)]||name;
  const entries=Object.values(riotAssets.items);
  let item=entries.find(x=>normalizeAssetName(x.name)===normalizeAssetName(wanted));
- if(!item)item=entries.find(x=>normalizeAssetName(x.name).includes(normalizeAssetName(wanted))||normalizeAssetName(wanted).includes(normalizeAssetName(x.name)));
  if(!item||!item.image||!item.image.full)return null;
  return {url:ddragonRoot+riotAssets.version+"/img/item/"+item.image.full,name:item.name};
 }
@@ -601,7 +600,9 @@ document.getElementById("guideDone").addEventListener("click",closeBuildGuide);
 document.getElementById("guideBack").addEventListener("click",()=>showBuildGuide(activeGuideLane,activeGuideTitle));
 
 function handleResult(label){
- if(currentWheelKind==="fun"&&currentWheelRole&&topGuides[currentWheelRole+"::"+label]){showBuildGuide(currentWheelRole,label);return;}
+ const guideLabelAliases={"AP MF":"AP Miss Fortune","AP Blitz":"AP Blitzcrank"};
+ const guideLabel=guideLabelAliases[label]||label;
+ if(currentWheelKind==="fun"&&currentWheelRole&&topGuides[currentWheelRole+"::"+guideLabel]){showBuildGuide(currentWheelRole,guideLabel);return;}
  if(currentStage!=="main")return;
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
