@@ -151,6 +151,52 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .guide-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
 .guide-tab{border:1px solid #53667d;background:#0c1726;color:#e9f3ff;padding:9px 12px;cursor:pointer;font-weight:800}
 .guide-tab.active{border-color:#d8b46a;background:#3b3020;color:#f1d99a;box-shadow:0 0 12px #d8b46a33}
+
+/* Infographic-style build cards using official Riot splash and Data Dragon assets */
+.guide-card{width:min(100%,900px);padding:0;overflow:auto;background:#080d18;border:1px solid #c8aa6e;box-shadow:0 0 38px #0ac8b944,0 22px 70px #000}
+.guide-card>#guideKicker,.guide-card>#guideTitle{display:none}
+.guide-card>.guide-close{z-index:5;top:14px;right:14px;background:rgba(5,12,22,.82);color:#f0e6d2;border-color:#c8aa6e}
+#guideBody{padding:0 22px 22px}
+.guide-tabs{padding:14px 22px 0;margin:0;background:#0b1422}
+.guide-infographic{position:relative;isolation:isolate;padding:0 0 2px}
+.guide-hero{position:relative;min-height:205px;display:flex;align-items:flex-end;padding:28px 26px 24px;overflow:hidden;border-bottom:1px solid #c8aa6e;background:linear-gradient(90deg,#080d18 0%,rgba(8,13,24,.88) 44%,rgba(8,13,24,.28) 100%)}
+.guide-hero-art{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;opacity:.7}
+.guide-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(5,10,18,.97) 0%,rgba(5,10,18,.72) 52%,rgba(5,10,18,.2) 100%),linear-gradient(0deg,rgba(5,10,18,.8),transparent 65%)}
+.guide-hero-copy{max-width:76%}
+.guide-hero-lane{color:#0ac8b9;font-size:.72rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.guide-hero-title{font:800 clamp(2rem,5vw,3.3rem)/1.03 Georgia,serif;color:#f1d99a;text-shadow:0 3px 14px #000;margin:8px 0}
+.guide-hero-champion{color:#f0e6d2;font-weight:800;letter-spacing:.04em}
+.guide-hero-patch{display:inline-block;margin-top:10px;padding:4px 8px;border:1px solid #c8aa6e;background:#071321c9;color:#d9e2ef;font-size:.68rem;letter-spacing:.12em}
+.guide-panels{display:grid;grid-template-columns:1fr;gap:13px;padding-top:16px}
+.guide-panel{padding:14px 16px 16px;border:1px solid #8b7448;background:linear-gradient(145deg,rgba(15,19,32,.96),rgba(5,11,20,.96));box-shadow:inset 0 0 18px rgba(200,170,110,.045)}
+.guide-panel h3{margin:0 0 12px;color:#e1bd70;text-align:center;font:800 1.1rem/1.1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.guide-panel .guide-section{border:0;padding:0;margin:0}
+.guide-panel .guide-icon-row{justify-content:center;gap:15px}
+.guide-panel .guide-item{width:94px;font-size:.72rem}
+.guide-panel .guide-item img{width:68px;height:68px;border:2px solid #c8aa6e;box-shadow:0 3px 10px #000}
+.guide-panel .guide-text-icon{width:68px;height:68px;border:2px solid #927a4b}
+.guide-panel .guide-item-option{width:135px}
+.guide-panel .guide-item-option img{width:52px;height:52px}
+.guide-panel .guide-rune-row{justify-content:center;gap:9px}
+.guide-panel .guide-rune{min-width:0;flex:1 1 190px;max-width:260px;background:#101a2a;border-color:#6c5a3a}
+.guide-panel .guide-rune-icon{width:46px;height:46px;flex:0 0 46px;border:1px solid #927a4b}
+.guide-panel .guide-rune b{color:#f0e6d2}
+.guide-panel .guide-rune small{color:#aebbd0}
+.guide-panel .guide-skill-order{display:block;width:max-content;max-width:100%;margin:auto;padding:10px 18px;border:1px solid #c8aa6e;background:#101a2a;color:#f1d99a;font-size:1.25rem;text-align:center}
+.guide-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.guide-start-panel{border-color:#0ac8b9}
+.guide-no-start{display:none}
+@media(max-width:600px){
+ #guideBody{padding:0 12px 14px}
+ .guide-hero{min-height:180px;padding:20px 16px}
+ .guide-hero-copy{max-width:90%}
+ .guide-bottom-grid{grid-template-columns:1fr}
+ .guide-panel{padding:12px 10px}
+ .guide-panel .guide-item{width:75px}
+ .guide-panel .guide-item img,.guide-panel .guide-text-icon{width:58px;height:58px}
+ .guide-panel .guide-rune{flex-basis:100%}
+}
+
 @media(max-width:560px){.guide-item{width:66px}.guide-item img,.guide-text-icon{width:52px;height:52px}.guide-rune{flex:1 1 100%}}
 
 </style>
@@ -554,6 +600,10 @@ function championAsset(name){
  const champ=Object.values(riotAssets.champions).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
  return champ?ddragonRoot+riotAssets.version+"/img/champion/"+champ.image.full:null;
 }
+function championSplashAsset(name){
+ const champ=Object.values(riotAssets.champions).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
+ return champ?ddragonRoot+riotAssets.version+"/img/champion/splash/"+champ.id+"_0.jpg":null;
+}
 function renderItemRow(title,items){
  if(!items||!items.length)return "";
  return '<section class="guide-section"><h3>'+title+'</h3><div class="guide-icon-row">'+items.map(raw=>{
@@ -579,16 +629,23 @@ function renderRuneBlock(data){
 }
 
 function renderBuildCard(data){
- const champ=championAsset(data[1]);
- const notes=data[8]||"";
- return (champ?'<div class="guide-champion"><img src="'+champ+'" alt="'+data[1]+'"><span>'+data[1]+'</span></div>':'')+
- '<div class="guide-build-title"><span class="guide-build-name">'+data[0]+'</span><span class="guide-patch" id="guidePatch">PATCH '+riotAssets.version+'</span></div>'+
- (data[6]?renderItemRow("Start items",[data[6]]):"")+
- renderRuneBlock(data)+
- '<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-order">'+data[3]+'</div></section>'+
- renderItemRow("Core items",data[4])+
- renderItemRow("Situational items",data[5])+
- (notes?'<section class="guide-section"><h3>Build notes</h3><p class="guide-note">'+notes+'</p></section>':"");
+ const splash=championSplashAsset(data[1]);
+ const startItems=data[6]?renderItemRow("Starting items",[data[6]]):"";
+ const core=renderItemRow("Core items",data[4]);
+ const situational=renderItemRow("Situational items",data[5]);
+ const runes=renderRuneBlock(data);
+ const skills='<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-order">'+data[3]+'</div></section>';
+ return '<div class="guide-infographic">'+
+  '<header class="guide-hero">'+(splash?'<img class="guide-hero-art" src="'+splash+'" alt="">':'')+
+   '<div class="guide-hero-copy"><div class="guide-hero-lane">'+(roleNames[activeGuideLane]||activeGuideLane||"League")+' lane · Fun build</div>'+
+   '<div class="guide-hero-title">'+data[0]+'</div><div class="guide-hero-champion">'+data[1]+'</div>'+
+   '<span class="guide-hero-patch">PATCH '+riotAssets.version+'</span></div></header>'+
+  '<div class="guide-panels">'+
+   (startItems?'<section class="guide-panel guide-start-panel">'+startItems+'</section>':"")+
+   '<section class="guide-panel">'+core+'</section>'+
+   (situational?'<section class="guide-panel">'+situational+'</section>':"")+
+   '<div class="guide-bottom-grid"><section class="guide-panel">'+runes+'</section><section class="guide-panel">'+skills+'</section></div>'+
+  '</div></div>';
 }
 function showBuildGuide(lane,title,choiceIndex=0){
  const builds=topGuides[lane+"::"+title];if(!builds)return false;
