@@ -152,51 +152,53 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .guide-tab{border:1px solid #53667d;background:#0c1726;color:#e9f3ff;padding:9px 12px;cursor:pointer;font-weight:800}
 .guide-tab.active{border-color:#d8b46a;background:#3b3020;color:#f1d99a;box-shadow:0 0 12px #d8b46a33}
 
-/* Infographic-style build cards using official Riot splash and Data Dragon assets */
-.guide-card{width:min(100%,900px);padding:0;overflow:auto;background:#080d18;border:1px solid #c8aa6e;box-shadow:0 0 38px #0ac8b944,0 22px 70px #000}
+/* Full-art build infographic: official splash art fills the canvas behind translucent panels */
+.guide-card{width:min(96vw,1050px);max-height:94vh;padding:0;overflow:auto;background:#080d18;border:1px solid #c8aa6e;box-shadow:0 0 38px #0ac8b944,0 22px 70px #000}
 .guide-card>#guideKicker,.guide-card>#guideTitle{display:none}
-.guide-card>.guide-close{z-index:5;top:14px;right:14px;background:rgba(5,12,22,.82);color:#f0e6d2;border-color:#c8aa6e}
-#guideBody{padding:0 22px 22px}
-.guide-tabs{padding:14px 22px 0;margin:0;background:#0b1422}
-.guide-infographic{position:relative;isolation:isolate;padding:0 0 2px}
-.guide-hero{position:relative;isolation:isolate;min-height:245px;display:flex;align-items:flex-end;padding:28px 26px 24px;overflow:hidden;border-bottom:1px solid #c8aa6e;background:#080d18}
-.guide-hero-art{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 24%;opacity:.88}
-.guide-hero:after{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,10,18,.94) 0%,rgba(5,10,18,.62) 44%,rgba(5,10,18,.08) 100%),linear-gradient(0deg,rgba(5,10,18,.65),transparent 65%)}
-.guide-hero-copy{position:relative;z-index:2;max-width:76%}
-.guide-hero-lane{color:#0ac8b9;font-size:.72rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
-.guide-hero-title{font:800 clamp(2rem,5vw,3.3rem)/1.03 Georgia,serif;color:#f1d99a;text-shadow:0 3px 14px #000;margin:8px 0}
-.guide-hero-champion{color:#f0e6d2;font-weight:800;letter-spacing:.04em}
-.guide-hero-patch{display:inline-block;margin-top:10px;padding:4px 8px;border:1px solid #c8aa6e;background:#071321c9;color:#d9e2ef;font-size:.68rem;letter-spacing:.12em}
-.guide-panels{display:grid;grid-template-columns:1fr;gap:13px;padding-top:16px}
-.guide-panel{padding:14px 16px 16px;border:1px solid #8b7448;background:linear-gradient(145deg,rgba(15,19,32,.96),rgba(5,11,20,.96));box-shadow:inset 0 0 18px rgba(200,170,110,.045)}
-.guide-panel h3{margin:0 0 12px;color:#e1bd70;text-align:center;font:800 1.1rem/1.1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.guide-card>.guide-close{z-index:8;top:14px;right:14px;background:rgba(5,12,22,.88);color:#f0e6d2;border-color:#c8aa6e}
+#guideBody{padding:0}
+.guide-tabs{position:relative;z-index:7;padding:12px 22px;margin:0;background:#0b1422}
+.guide-infographic{position:relative;isolation:isolate;min-height:760px;padding:28px 26px 24px;background-color:#080d18;background-position:center 18%;background-size:cover;background-repeat:no-repeat;overflow:hidden}
+.guide-infographic:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(3,8,16,.78),rgba(3,8,16,.48) 55%,rgba(3,8,16,.22)),linear-gradient(0deg,rgba(3,8,16,.82),rgba(3,8,16,.22) 75%)}
+.guide-hero{position:relative;min-height:130px;display:flex;align-items:flex-start;padding:0 5px 18px;overflow:hidden;border:0;background:transparent}
+.guide-hero-art{display:none}
+.guide-hero-copy{position:relative;z-index:2;max-width:82%;text-shadow:0 3px 12px #000}
+.guide-hero-lane{color:#21d6c2;font-size:.76rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.guide-hero-title{font:900 clamp(2.3rem,5.5vw,4.1rem)/1.03 Georgia,serif;color:#f4d27d;text-shadow:0 4px 16px #000;margin:8px 0}
+.guide-hero-champion{color:#f0e6d2;font-weight:800;letter-spacing:.05em}
+.guide-hero-patch{display:inline-block;margin-top:8px;padding:5px 9px;border:1px solid #c8aa6e;background:#071321d9;color:#d9e2ef;font-size:.7rem;letter-spacing:.12em}
+.guide-panels{position:relative;z-index:2;display:grid;grid-template-columns:1fr;gap:14px;padding-top:0}
+.guide-panel{width:min(100%,820px);margin:0 auto;padding:14px 18px 17px;border:2px solid #c8aa6e;border-radius:17px;background:linear-gradient(145deg,rgba(8,10,18,.88),rgba(8,10,18,.76));box-shadow:0 8px 24px #0008,inset 0 0 20px rgba(200,170,110,.08);backdrop-filter:blur(5px)}
+.guide-panel h3{margin:0 0 12px;color:#e8c575;text-align:center;font:900 1.25rem/1.1 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 6px #000}
 .guide-panel .guide-section{border:0;padding:0;margin:0}
-.guide-panel .guide-icon-row{justify-content:center;gap:15px}
-.guide-panel .guide-item{width:94px;font-size:.72rem}
-.guide-panel .guide-item img{width:68px;height:68px;border:2px solid #c8aa6e;box-shadow:0 3px 10px #000}
-.guide-panel .guide-text-icon{width:68px;height:68px;border:2px solid #927a4b}
-.guide-panel .guide-item-option{width:135px}
-.guide-panel .guide-item-option img{width:52px;height:52px}
-.guide-panel .guide-rune-row{justify-content:center;gap:9px}
-.guide-panel .guide-rune{min-width:0;flex:1 1 190px;max-width:260px;background:#101a2a;border-color:#6c5a3a}
-.guide-panel .guide-rune-icon{width:46px;height:46px;flex:0 0 46px;border:1px solid #927a4b}
+.guide-panel .guide-icon-row{justify-content:center;gap:24px}
+.guide-panel .guide-item{width:116px;font-size:.78rem}
+.guide-panel .guide-item img{width:92px;height:92px;border:3px solid #c8aa6e;box-shadow:0 4px 12px #000}
+.guide-panel .guide-text-icon{width:92px;height:92px;border:3px solid #927a4b}
+.guide-panel .guide-item-option{width:150px}
+.guide-panel .guide-item-option img{width:64px;height:64px}
+.guide-panel .guide-rune-row{justify-content:center;gap:10px}
+.guide-panel .guide-rune{min-width:0;flex:1 1 150px;max-width:230px;background:rgba(16,26,42,.84);border-color:#9b804e}
+.guide-panel .guide-rune-icon{width:54px;height:54px;flex:0 0 54px;border:2px solid #c8aa6e}
 .guide-panel .guide-rune b{color:#f0e6d2}
-.guide-panel .guide-rune small{color:#aebbd0}
-.guide-panel .guide-skill-order{display:block;width:max-content;max-width:100%;margin:auto;padding:10px 18px;border:1px solid #c8aa6e;background:#101a2a;color:#f1d99a;font-size:1.25rem;text-align:center}
-.guide-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.guide-start-panel{border-color:#0ac8b9}
-.guide-no-start{display:none}
-@media(max-width:600px){
- #guideBody{padding:0 12px 14px}
- .guide-hero{min-height:180px;padding:20px 16px}
- .guide-hero-copy{max-width:90%}
- .guide-bottom-grid{grid-template-columns:1fr}
- .guide-panel{padding:12px 10px}
- .guide-panel .guide-item{width:75px}
- .guide-panel .guide-item img,.guide-panel .guide-text-icon{width:58px;height:58px}
+.guide-panel .guide-rune small{color:#c0cbe0}
+.guide-panel .guide-skill-order{display:block;width:max-content;max-width:100%;margin:auto;padding:12px 20px;border:2px solid #c8aa6e;border-radius:8px;background:rgba(16,26,42,.9);color:#f1d99a;font-size:1.45rem;text-align:center}
+.guide-bottom-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;width:min(100%,920px);margin:0 auto}
+.guide-start-panel{border-color:#e1bd70}
+.guide-start-panel .guide-item img{width:96px;height:96px}
+@media(max-width:680px){
+ .guide-card{width:98vw;max-height:96vh}
+ .guide-infographic{min-height:0;padding:22px 12px 16px;background-position:58% top}
+ .guide-hero{min-height:118px;padding-bottom:14px}
+ .guide-hero-copy{max-width:94%}
+ .guide-hero-title{font-size:2.15rem}
+ .guide-panel{padding:12px 9px 14px;border-radius:12px}
+ .guide-panel .guide-icon-row{gap:10px}
+ .guide-panel .guide-item{width:78px;font-size:.68rem}
+ .guide-panel .guide-item img,.guide-panel .guide-text-icon{width:62px;height:62px}
  .guide-panel .guide-rune{flex-basis:100%}
+ .guide-bottom-grid{grid-template-columns:1fr}
 }
-
 @media(max-width:560px){.guide-item{width:66px}.guide-item img,.guide-text-icon{width:52px;height:52px}.guide-rune{flex:1 1 100%}}
 
 </style>
@@ -630,14 +632,14 @@ function renderRuneBlock(data){
 
 function renderBuildCard(data){
  const splash=championSplashAsset(data[1]);
- const startItems=data[6]?renderItemRow("Starting items",[data[6]]):"";
+ const artStyle=splash?' style="background-image:url('+splash+')"':"";
+ const startItems=data[6]?renderItemRow("Start items",[data[6]]):"";
  const core=renderItemRow("Core items",data[4]);
  const situational=renderItemRow("Situational items",data[5]);
  const runes=renderRuneBlock(data);
  const skills='<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-order">'+data[3]+'</div></section>';
- return '<div class="guide-infographic">'+
-  '<header class="guide-hero">'+(splash?'<img class="guide-hero-art" src="'+splash+'" alt="">':'')+
-   '<div class="guide-hero-copy"><div class="guide-hero-lane">'+(roleNames[activeGuideLane]||activeGuideLane||"League")+' lane · Fun build</div>'+
+ return '<div class="guide-infographic"'+artStyle+'>'+
+  '<header class="guide-hero"><div class="guide-hero-copy"><div class="guide-hero-lane">'+(roleNames[activeGuideLane]||activeGuideLane||"League")+' lane · Fun build</div>'+
    '<div class="guide-hero-title">'+data[0]+'</div><div class="guide-hero-champion">'+data[1]+'</div>'+
    '<span class="guide-hero-patch">PATCH '+riotAssets.version+'</span></div></header>'+
   '<div class="guide-panels">'+
