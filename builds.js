@@ -95,7 +95,9 @@ adc:{
   "The Fast Jhin":[["The Fast Jhin","Jhin","Stormraider's Surge","Q → W → E",["Stormrazor","Phantom Dancer","Attack Speed Boots","Rapid Firecannon","Fiendhunter Bolts","Mercurial Scimitar"],[],"","Sorcery","Secondary runes: Celerity + Nimbus Cloak. Movement-speed stat shard and Ghost."]],
   "Mathematically Correct Jhin":[["Mathematically Correct Jhin","Jhin","Fleet Footwork","Q → W → E",["Hubris","The Collector","Titanic Hydra","Infinity Edge"],["Lord Dominik's Regards","Hextech Rocketbelt","Rapid Firecannon","Stormrazor"],"","Precision",""]],
   "Riven":[["Riven","Riven","Conqueror","Q → E → W",["Axiom Arc","Endless Hunger"],["Death's Dance","Eclipse","Lord Dominik's Regards","Hexdrinker","Guardian Angel"],"","Precision",""]],
-  "Crit Jayce":[["Crit Jayce","Jayce","Hail of Blades","W → Q → E",["Hexoptics","Infinity Edge","Lord Dominik's Regards"],["The Collector","Immortal Shieldbow","Essence Reaver","Mortal Reminder","Bloodthirster","Guardian Angel"],"","Domination",""]]
+  "Crit Jayce":[["Crit Jayce","Jayce","Hail of Blades","W → Q → E",["Hexoptics","Infinity Edge","Lord Dominik's Regards"],["The Collector","Immortal Shieldbow","Essence Reaver","Mortal Reminder","Bloodthirster","Guardian Angel"],"","Domination",""]],
+  "AD Kennen":[["AD Kennen","Kennen","Lethal Tempo","W → Q → E",["Yun Tal Wildarrows","Runaan's Hurricane","Infinity Edge"],["Immortal Shieldbow","Lord Dominik's Regards","Guardian Angel","Bloodthirster","Phantom Dancer","Hexoptics"],"","",""]]
+
  },
 support:{
   "Sett":[["Sett Support","Sett","Conqueror","W → Q → E",["Zeke's Convergence","Stridebreaker"],["Heartsteel","Overlord's Bloodmail","Knight's Vow","Dead Man's Plate","Bandlepipes"],"","Precision",""]],
@@ -118,6 +120,7 @@ support:{
   "AP Jarvan":[
    ["AD Jarvan IV","Jarvan IV","Hail of Blades","Q → E → W",["Umbral Glaive","Zeke's Convergence","Voltaic Cyclosword"],["Eclipse","Locket of the Iron Solari","Sundered Sky","Profane Hydra","Hubris"],"","Domination",""],
    ["Enchanter Jarvan IV","Jarvan IV","Summon Aery","E → Q → W",["Ardent Censer","Zeke's Convergence","Redemption"],["Whispering Circlet","Bandlepipes","Moonstone Renewer","Zhonya's Hourglass","Echoes of Helia"],"","Resolve","Shield allies with Aery and use flag attack speed to trigger it."]
-  ]
+  ],
+  "Orianna":[["Orianna Support","Orianna","Summon Aery","Q → W → E",["Echoes of Helia","Whispering Circlet","Moonstone Renewer"],["Mikael's Blessing","Malignance","Staff of Flowing Water","Zhonya's Hourglass","Redemption","Knight's Vow"],"","",""]]
  }
 }};
