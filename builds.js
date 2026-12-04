@@ -60,7 +60,7 @@ jungle:{
   "AP Rammus":[["AP Rammus","Rammus","Electrocute","Q → E → W",["Stormsurge","Shadowflame","Rabadon's Deathcap"],["Malignance","Lich Bane","Zhonya's Hourglass","Cosmic Drive","Shurelya's Battlesong"],"","Inspiration",""]],
   "AD Skarner":[["AD Skarner","Skarner","Hail of Blades","Q → W → E",["Voltaic Cyclosword","The Collector","Lord Dominik's Regards"],["Hubris","Bastionbreaker","Infinity Edge","Edge of Night","Immortal Shieldbow"],"","Inspiration",""]],
   "AP Zac":[["AP Zac","Zac","Dark Harvest","E → W → Q",["Hextech Rocketbelt","Liandry's Torment","Riftmaker"],["Shadowflame","Abyssal Mask","Stormsurge","Rabadon's Deathcap","Zhonya's Hourglass"],"","Inspiration",""]],
-  "Mathematically Correct Warwick":[["Mathematically Correct Warwick","Warwick","Lethal Tempo","Q → W → E",["Statikk Shiv","Kraken Slayer","Blade of the Ruined King"],["Titanic Hydra OR Ravenous Hydra","Black Cleaver","Guinsoo's Rageblade","Hullbreaker"],"","Inspiration",""]],
+  "Movement Speed Warwick":[["Movement Speed Warwick","Warwick","Stormraider's Surge","W → Q → E",["Youmuu's Ghostblade","Dead Man's Plate","Boots of Swiftness"],["Phantom Dancer","Lich Bane","Stormsurge","Mejai's Soulstealer","Mercurial Scimitar","Statikk Shiv"],"","Domination","Take Ghost as your summoner spell."]],
   "Lethality Sion":[["Lethality Sion","Sion","Stormraider's Surge","Q → W → E",["Youmuu's Ghostblade","Axiom Arc","The Collector","Lord Dominik's Regards"],["Heartsteel","Edge of Night","Infinity Edge","Voltaic Cyclosword"],"","Inspiration",""]]
  },
 mid:{
