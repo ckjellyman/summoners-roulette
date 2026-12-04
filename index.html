@@ -158,50 +158,38 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .guide-card>.guide-close{z-index:8;top:14px;right:14px;background:rgba(5,12,22,.88);color:#f0e6d2;border-color:#c8aa6e}
 #guideBody{padding:0}
 .guide-tabs{position:relative;z-index:7;padding:12px 22px;margin:0;background:#0b1422}
-.guide-infographic{position:relative;isolation:isolate;min-height:760px;padding:28px 26px 24px;background-color:#080d18;background-position:center 18%;background-size:cover;background-repeat:no-repeat;overflow:hidden}
-.guide-infographic:before{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,16,.70),rgba(3,8,16,.36) 55%,rgba(3,8,16,.12)),linear-gradient(0deg,rgba(3,8,16,.72),rgba(3,8,16,.12) 75%)}
-.guide-hero{z-index:1}
-.guide-hero{position:relative;min-height:130px;display:flex;align-items:flex-start;padding:0 5px 18px;overflow:hidden;border:0;background:transparent}
-.guide-hero-art{display:none}
-.guide-hero-copy{position:relative;z-index:2;max-width:82%;text-shadow:0 3px 12px #000}
-.guide-hero-lane{color:#21d6c2;font-size:.76rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
-.guide-hero-title{font:900 clamp(2.3rem,5.5vw,4.1rem)/1.03 Georgia,serif;color:#f4d27d;text-shadow:0 4px 16px #000;margin:8px 0}
+/* Build guide infographic: full-bleed splash art with Riot Data Dragon assets */
+.guide-infographic{position:relative;isolation:isolate;min-height:760px;padding:24px 26px 24px;background-color:#080d18;background-position:center 18%;background-size:cover;background-repeat:no-repeat;overflow:hidden}
+.guide-infographic:before{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,16,.68),rgba(3,8,16,.38) 58%,rgba(3,8,16,.18)),linear-gradient(0deg,rgba(3,8,16,.80),rgba(3,8,16,.12) 75%)}
+.guide-hero{position:relative;z-index:1;min-height:138px;display:flex;justify-content:center;text-align:center;align-items:flex-start;padding:0 5px 18px;border:0;background:transparent}
+.guide-hero-copy{position:relative;z-index:2;max-width:100%;text-shadow:0 3px 12px #000}
+.guide-hero-lane{color:#d8c08a;font-size:.72rem;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.guide-hero-title{font:900 clamp(2.1rem,5.2vw,4rem)/1.03 Georgia,serif;color:#f4d27d;text-shadow:0 4px 16px #000;margin:8px 0}
 .guide-hero-champion{color:#f0e6d2;font-weight:800;letter-spacing:.05em}
 .guide-hero-patch{display:inline-block;margin-top:8px;padding:5px 9px;border:1px solid #c8aa6e;background:#071321d9;color:#d9e2ef;font-size:.7rem;letter-spacing:.12em}
 .guide-panels{position:relative;z-index:2;display:grid;grid-template-columns:1fr;gap:14px;padding-top:0}
-.guide-panel{width:min(100%,820px);margin:0 auto;padding:14px 18px 17px;border:2px solid #c8aa6e;border-radius:17px;background:linear-gradient(145deg,rgba(8,10,18,.88),rgba(8,10,18,.76));box-shadow:0 8px 24px #0008,inset 0 0 20px rgba(200,170,110,.08);backdrop-filter:blur(5px)}
+.guide-panel{width:min(100%,900px);margin:0 auto;padding:14px 18px 17px;border:2px solid #c8aa6e;border-radius:17px;background:linear-gradient(145deg,rgba(8,10,18,.91),rgba(8,10,18,.82));box-shadow:0 8px 24px #0008,inset 0 0 20px rgba(200,170,110,.08);backdrop-filter:blur(5px)}
 .guide-panel h3{margin:0 0 12px;color:#e8c575;text-align:center;font:900 1.25rem/1.1 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 2px 6px #000}
 .guide-panel .guide-section{border:0;padding:0;margin:0}
 .guide-panel .guide-icon-row{justify-content:center;gap:24px}
 .guide-panel .guide-item{width:116px;font-size:.78rem}
 .guide-panel .guide-item img{width:92px;height:92px;border:3px solid #c8aa6e;box-shadow:0 4px 12px #000}
 .guide-panel .guide-text-icon{width:92px;height:92px;border:3px solid #927a4b}
-.guide-panel .guide-item-option{width:150px}
-.guide-panel .guide-item-option img{width:64px;height:64px}
 .guide-panel .guide-rune-row{justify-content:center;gap:10px}
 .guide-panel .guide-rune{min-width:0;flex:1 1 150px;max-width:230px;background:rgba(16,26,42,.84);border-color:#9b804e}
 .guide-panel .guide-rune-icon{width:54px;height:54px;flex:0 0 54px;border:2px solid #c8aa6e}
 .guide-panel .guide-rune b{color:#f0e6d2}
 .guide-panel .guide-rune small{color:#c0cbe0}
-.guide-panel .guide-skill-order{display:block;width:max-content;max-width:100%;margin:auto;padding:12px 20px;border:2px solid #c8aa6e;border-radius:8px;background:rgba(16,26,42,.9);color:#f1d99a;font-size:1.45rem;text-align:center}
-.guide-bottom-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;width:min(100%,920px);margin:0 auto}
+.guide-bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,900px);margin:0 auto}
+.guide-skill-icons{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px}
+.guide-skill{display:flex;flex-direction:column;align-items:center;gap:5px;color:#f4d27d}
+.guide-skill-frame{width:68px;height:68px;padding:3px;border:2px solid #c8aa6e;background:#090d18;box-shadow:0 4px 12px #000}
+.guide-skill-frame img{width:100%;height:100%;object-fit:cover}
+.guide-skill-arrow{color:#e8c575;font-size:1.5rem}
+.guide-skill-caption{text-align:center;color:#f0e6d2;font-weight:800}
+.guide-loading{padding:36px;text-align:center;color:#e8c575}
 .guide-start-panel{border-color:#e1bd70}
-.guide-start-panel .guide-item img{width:96px;height:96px}
-@media(max-width:680px){
- .guide-card{width:98vw;max-height:96vh}
- .guide-infographic{min-height:0;padding:22px 12px 16px;background-position:58% top}
- .guide-hero{min-height:118px;padding-bottom:14px}
- .guide-hero-copy{max-width:94%}
- .guide-hero-title{font-size:2.15rem}
- .guide-panel{padding:12px 9px 14px;border-radius:12px}
- .guide-panel .guide-icon-row{gap:10px}
- .guide-panel .guide-item{width:78px;font-size:.68rem}
- .guide-panel .guide-item img,.guide-panel .guide-text-icon{width:62px;height:62px}
- .guide-panel .guide-rune{flex-basis:100%}
- .guide-bottom-grid{grid-template-columns:1fr}
-}
-@media(max-width:560px){.guide-item{width:66px}.guide-item img,.guide-text-icon{width:52px;height:52px}.guide-rune{flex:1 1 100%}}
-
+@media(max-width:680px){.guide-card{width:98vw;max-height:96vh}.guide-infographic{min-height:0;padding:20px 10px 14px;background-position:58% top}.guide-hero{min-height:110px;padding-bottom:12px}.guide-hero-title{font-size:2rem}.guide-panel{padding:12px 9px 14px;border-radius:12px}.guide-panel .guide-icon-row{gap:10px}.guide-panel .guide-item{width:76px;font-size:.66rem}.guide-panel .guide-item img,.guide-panel .guide-text-icon{width:62px;height:62px}.guide-panel .guide-rune{flex-basis:100%}.guide-bottom-grid{grid-template-columns:1fr}.guide-skill-frame{width:58px;height:58px}}
 </style>
 </head>
 <body>
@@ -631,14 +619,35 @@ function renderRuneBlock(data){
  '</div></section>';
 }
 
-function renderBuildCard(data){
+async function championSpellAssets(name){
+ const champ=Object.values(riotAssets.champions).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
+ if(!champ)return [];
+ riotAssets.spellCache=riotAssets.spellCache||{};
+ if(riotAssets.spellCache[champ.id])return riotAssets.spellCache[champ.id];
+ try{
+  const detail=await fetch(ddragonRoot+riotAssets.version+"/data/en_US/champion/"+champ.id+".json").then(r=>r.json());
+  const spells=detail.data?.[champ.id]?.spells||[];
+  riotAssets.spellCache[champ.id]=spells.map(x=>({name:x.name,url:ddragonRoot+riotAssets.version+"/img/spell/"+x.image.full}));
+  return riotAssets.spellCache[champ.id];
+ }catch(e){return [];}
+}
+async function renderSkillOrder(data){
+ const spells=await championSpellAssets(data[1]);
+ const order=String(data[3]||"").match(/[QWER]/gi)||[];
+ const icons=order.map((letter,i)=>{
+  const spell=spells["QWER".indexOf(letter.toUpperCase())];
+  return '<div class="guide-skill"><div class="guide-skill-frame">'+(spell?'<img src="'+spell.url+'" alt="'+spell.name+'">':'<span>'+letter+'</span>')+'</div><b>'+letter.toUpperCase()+'</b></div>';
+ }).join('<span class="guide-skill-arrow">→</span>');
+ return '<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-icons">'+icons+'</div><div class="guide-skill-caption">'+data[3]+'</div></section>';
+}
+async function renderBuildCard(data){
  const splash=championSplashAsset(data[1]);
  const artStyle=splash?' style="background-image:url('+splash+')"':"";
  const startItems=data[6]?renderItemRow("Start items",[data[6]]):"";
  const core=renderItemRow("Core items",data[4]);
  const situational=renderItemRow("Situational items",data[5]);
  const runes=renderRuneBlock(data);
- const skills='<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-order">'+data[3]+'</div></section>';
+ const skills=await renderSkillOrder(data);
  return '<div class="guide-infographic"'+artStyle+'>'+
   '<header class="guide-hero"><div class="guide-hero-copy"><div class="guide-hero-lane">'+(roleNames[activeGuideLane]||activeGuideLane||"League")+' lane · Fun build</div>'+
    '<div class="guide-hero-title">'+data[0]+'</div><div class="guide-hero-champion">'+data[1]+'</div>'+
@@ -658,7 +667,8 @@ function showBuildGuide(lane,title,choiceIndex=0){
  heading.textContent=builds.length>1?builds[0][1]+" · Build variants":builds[0][0];
  const selected=Math.max(0,Math.min(choiceIndex,builds.length-1));
  const tabs=builds.length>1?'<div class="guide-tabs" role="tablist">'+builds.map((b,i)=>'<button type="button" class="guide-tab '+(i===selected?'active':'')+'" data-build-tab="'+i+'">'+b[0]+'</button>').join("")+'</div>':"";
- body.innerHTML=tabs+renderBuildCard(builds[selected]);
+ body.innerHTML=tabs+'<div class="guide-loading">Loading official Riot assets…</div>';
+ renderBuildCard(builds[selected]).then(html=>{if(activeGuideLane===lane&&activeGuideTitle===title)body.querySelector(".guide-loading")?.remove(),body.insertAdjacentHTML("beforeend",html);});
  body.querySelectorAll("[data-build-tab]").forEach(btn=>btn.addEventListener("click",()=>showBuildGuide(lane,title,Number(btn.dataset.buildTab))));
  back.classList.add("hidden");
  document.getElementById("buildGuidePopup").classList.remove("hidden");
