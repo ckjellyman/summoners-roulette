@@ -268,7 +268,7 @@ const mainEntries=[
 ];
 const wheelData={
  fun:{
-  top:["Mathematically Correct Pantheon","Tank / Norm Fiddle","Grasp Karma","4 Cull Urgot","AP / Big A Nasus","On Hit Lulu","AD/AP Thresh","Tankplank","AP / Full Shred / Heal Morde for the End","AP Skarner","AD Nidalee","Heal Lee Sin","AD Fizz","AD / Slow / Tank HS Teemo","AP Tahm","Lethality Illaoi","AP Trynd","On Hit Bard","Crit Olaf"],
+  top:["Mathematically Correct Pantheon","Tank / Norm Fiddle","Grasp Karma","3 Cull Urgot","AP / Big A Nasus","On Hit Lulu","AD/AP Thresh","Tankplank","AP / Full Shred / Heal Morde for the End","AP Skarner","AD Nidalee","Heal Lee Sin","AD Fizz","Tank HS / AD Teemo","AP Tahm","Lethality Illaoi","AP Trynd","On Hit Bard","Crit Olaf"],
   jungle:["Fizz","Bad AP or Good AP Shen","Twitch","AP Malphite","AP Gnar","AP Briar","On Hit Daisy","Mosquito Kha'Zix","Elise Big Autos","AD Sylas","Nuclear Bear","AP Rammus","AD Skarner","AP Zac","Mathematically Correct Warwick","Lethality Sion"],
   mid:["Full AP Galio","Tank Azir","Triple Tear Ryze","AP Ezreal","AD Ahri","AP Irelia","AP Akshan","AP Kog'Maw","Lethality Vi","AP Xin Zhao","Heal Trundle","AP Ashe","Lethality Jhin","Tank Morgana","Lethality Yone","AD LeBlanc","Lethality / AP Wukong"],
   adc:["Lethality Vayne","Lethality Jinx","Chinese AP Kai'Sa","AP-ish Kalista","Any Mage Bot","Yasuo","AD Twisted Fate","Lethality Ashe","AP Varus","The Fast Jhin","Mathematically Correct Jhin","Riven","Crit Jayce"],
@@ -491,20 +491,17 @@ let riotAssets={version:window.SR_BUILDS.versionFallback,items:{},runes:[],champ
 const ddragonRoot="https://ddragon.leagueoflegends.com/cdn/";
 const normalizeAssetName=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const itemAliases={
- "bork":"Blade of the Ruined King","ie":"Infinity Edge","ga":"Guardian Angel",
- "swifties":"Boots of Swiftness","attack speed boots":"Berserker's Greaves",
- "heal boots":"Heal Boots","zekes":"Zeke's Convergence","zeke's":"Zeke's Convergence",
- "rabadons":"Rabadon's Deathcap","lords dominiks regards":"Lord Dominik's Regards",
- "lords doms":"Lord Dominik's Regards","rav hydra":"Ravenous Hydra","rav hydra":"Ravenous Hydra",
- "hextech rocketbelt":"Hextech Rocketbelt","rocketbelt":"Hextech Rocketbelt",
- "gunblade":"Hextech Gunblade","mejais":"Mejai's Soulstealer","mejai's":"Mejai's Soulstealer",
- "ludens":"Luden's Companion","luden's":"Luden's Companion","ardent censor":"Ardent Censer",
- "bandlepipes":"Bandlepipes","endless hunger":"Endless Hunger","fiendhunter bolt":"Fiendhunter Bolts",
- "fiendhunter bolts":"Fiendhunter Bolts","hexoptics":"Hexoptics","actualizer":"Actualizer",
- "whispering circlet":"Whispering Circlet","protoplasm":"Protoplasm","dusk and dawn":"Dusk and Dawn",
- "cyclosword":"Cyclosword","bastionbreaker":"Bastionbreaker","flickerblade":"Navori Flickerblade",
- "navori":"Navori Flickerblade","black cleaver":"The Black Cleaver","heartsteel":"Heartsteel",
- "cull3":"Cull","cull x3":"Cull","cull":"Cull"
+ bork:"Blade of the Ruined King",ie:"Infinity Edge",ga:"Guardian Angel",
+ swifties:"Boots of Swiftness",attackspeedboots:"Berserker's Greaves",healboots:"Heal Boots",
+ zekes:"Zeke's Convergence",rabadons:"Rabadon's Deathcap",lordsdoms:"Lord Dominik's Regards",
+ ravhydra:"Ravenous Hydra",rocketbelt:"Hextech Rocketbelt",gunblade:"Hextech Gunblade",
+ mejais:"Mejai's Soulstealer",ludens:"Luden's Companion",ardentcensor:"Ardent Censer",
+ bandlepipes:"Bandlepipes",endlesshunger:"Endless Hunger",fiendhunterbolt:"Fiendhunter Bolts",
+ fiendhunterbolts:"Fiendhunter Bolts",hexoptics:"Hexoptics",actualizer:"Actualizer",
+ whisperingcirclet:"Whispering Circlet",protoplasm:"Protoplasm",duskanddawn:"Dusk and Dawn",
+ cyclosword:"Cyclosword",bastionbreaker:"Bastionbreaker",flickerblade:"Navori Flickerblade",
+ navori:"Navori Flickerblade",blackcleaver:"The Black Cleaver",heartsteel:"Heartsteel",
+ cull3:"Cull",cullx3:"Cull",cull:"Cull"
 };
 async function loadRiotAssets(){
  try{
