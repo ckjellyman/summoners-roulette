@@ -123,6 +123,36 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .guide-draft{display:inline-block;color:#f0d28b;border:1px solid #8a7041;padding:3px 7px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
 .guide-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
 
+
+/* Riot-asset build guide cards */
+.guide-card{width:min(100%,760px);background:linear-gradient(155deg,#17243a,#09111e);border:1px solid #c8aa6e}
+.guide-build-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 16px}
+.guide-build-name{font:700 clamp(1.25rem,4vw,1.9rem) Georgia,serif;color:#f1d99a}
+.guide-patch{font-size:.7rem;color:#a8b8c9;letter-spacing:.12em;border:1px solid #45566d;padding:4px 7px}
+.guide-champion{display:flex;align-items:center;gap:10px;margin:8px 0;color:#d8b46a;font-weight:800}
+.guide-champion img{width:54px;height:54px;border:2px solid #c8aa6e;object-fit:cover}
+.guide-section{border-top:1px solid #35465d;padding:13px 0}
+.guide-icon-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.guide-item{width:76px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.7rem;color:#dce6f1}
+.guide-item img{width:58px;height:58px;object-fit:cover;border:2px solid #927a4b;background:#080d15}
+.guide-text-icon{width:58px;height:58px;display:grid;place-items:center;border:1px solid #52627a;background:#101c2c;color:#f1d99a;font-size:.68rem;padding:4px;overflow-wrap:anywhere}
+.guide-item-option{display:flex;flex-direction:column;align-items:center;gap:3px;width:125px;font-size:.68rem}
+.guide-item-option>span{display:flex;align-items:center;gap:4px}
+.guide-item-option img{width:48px;height:48px;border:2px solid #927a4b}
+.guide-item-option b{font-size:.58rem;color:#f1d99a}
+.guide-item-option small{color:#b6c5d5;text-align:center}
+.guide-rune-row{display:flex;flex-wrap:wrap;gap:12px}
+.guide-rune{display:flex;align-items:center;gap:8px;background:#101c2c;border:1px solid #35465d;padding:8px 10px;min-width:145px}
+.guide-rune-icon{width:42px;height:42px;border-radius:50%;background:#080d15;display:grid;place-items:center;overflow:hidden}
+.guide-rune-icon img{width:100%;height:100%;object-fit:contain}
+.guide-rune b,.guide-rune small{display:block}.guide-rune b{font-size:.82rem}.guide-rune small{color:#9aabc1;font-size:.68rem}
+.rune-fallback{color:#d8b46a;font-size:1.3rem}
+.guide-skill-order{display:inline-block;background:#101c2c;border:1px solid #45566d;padding:8px 13px;font-weight:900;letter-spacing:.12em;color:#f1d99a}
+.guide-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.guide-tab{border:1px solid #53667d;background:#0c1726;color:#e9f3ff;padding:9px 12px;cursor:pointer;font-weight:800}
+.guide-tab.active{border-color:#d8b46a;background:#3b3020;color:#f1d99a;box-shadow:0 0 12px #d8b46a33}
+@media(max-width:560px){.guide-item{width:66px}.guide-item img,.guide-text-icon{width:52px;height:52px}.guide-rune{flex:1 1 100%}}
+
 </style>
 </head>
 <body>
@@ -226,6 +256,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
  </div>
 </div>
 
+<script src="builds.js"></script>
 <script>
 const mainEntries=[
  {id:"fun",label:"Fun wheel",weight:1.3,color:"#4438c8"},
@@ -269,27 +300,12 @@ const playerLow={
  }
 };
 
-const topGuides={
- "Mathematically Correct Pantheon":{rune:"Press the Attack",skills:"Q → E → W",core:["Blade of the Ruined King","Eclipse","Kraken Slayer","Statikk Shiv"],situational:["Flexible — Ross video suggestions to add"],boots:"Any suitable boots",tip:"W is the damage gimmick, but still max Q first, then E.",draft:true},
- "Tank / Norm Fiddle":{choices:[{name:"Normal AP Fiddlesticks",rune:"Confirm later",skills:"W → Q → E",core:["Malignance","Liandry's Torment"],situational:["Shadowflame","Rabadon's Deathcap","Void Staff","Zhonya's Hourglass"],boots:"Sorcerer's Shoes",tip:"AP-heavy build; look for big ultimate engages.",draft:true},{name:"Full Tank Fiddlesticks",rune:"Aftershock (draft)",skills:"W → Q → E",core:["Frozen Heart","Spirit Visage"],situational:["Liandry's Torment","Abyssal Mask","Jak'Sho","Thornmail","Randuin's Omen"],boots:"Plated Steelcaps / Mercury's Treads",tip:"Drain-tank fights and disrupt with your ultimate.",draft:true}]},
- "Grasp Karma":{rune:"Grasp of the Undying",skills:"Q → E → W",core:["Malignance"],situational:["Rod of Ages","Rylai's Crystal Scepter","Spirit Visage","Frozen Heart","Zhonya's Hourglass","Liandry's Torment"],boots:"To confirm",tip:"Malignance is the preferred stable starting point; alternatives can change with the matchup.",draft:true},
- "4 Cull Urgot":{rune:"Standard Urgot rune setup",skills:"Standard Urgot skill order",core:["Normal Urgot item build"],situational:["Normal Urgot situational items"],boots:"Normal Urgot boots",tip:"Start with four Cull. After that, play a normal Urgot build.",draft:true},
- "AP / Big A Nasus":{rune:"Arcane Comet",skills:"E → Q → W",core:["Liandry's Torment","Blackfire Torch","Rabadon's Deathcap"],situational:["Rylai's Crystal Scepter","Malignance","Bloodletter's Curse","Void Staff","Zhonya's Hourglass"],boots:"Sorcerer's Shoes",tip:"Lean into E poke and AP damage.",draft:true},
- "On Hit Lulu":{choices:[{name:"On-Hit Lulu",rune:"Lethal Tempo (draft)",skills:"To confirm",core:["Kraken Slayer or Nashor's Tooth","Blade of the Ruined King","Guinsoo's Rageblade"],situational:["Wit's End","Terminus","Runaan's Hurricane"],boots:"Berserker's Greaves",tip:"Use Lulu's range and attack-speed steroid for extended auto-attack fights.",draft:true},{name:"Full AP Lulu",rune:"To confirm",skills:"To confirm",core:["Luden's Companion","Hextech Rocketbelt"],situational:["Zhonya's Hourglass","Rabadon's Deathcap","Shadowflame","Void Staff","Horizon Focus"],boots:"Sorcerer's Shoes",tip:"Focus on ability damage and burst rather than on-hit autos.",draft:true}]},
- "AD/AP Thresh":{choices:[{name:"AD / Crit Thresh",rune:"To confirm",skills:"E → Q → W (draft)",core:["The Collector","Infinity Edge"],situational:["Lord Dominik's Regards","Phantom Dancer","Bloodthirster","Guardian Angel"],boots:"Berserker's Greaves",tip:"Build around AD and critical strikes.",draft:true},{name:"Bruiser / Tank Thresh",rune:"Grasp of the Undying",skills:"E → Q → W (draft)",core:["Statikk Shiv","Titanic Hydra"],situational:["Heartsteel","Hollow Radiance","Jak'Sho","Frozen Heart","Spirit Visage","other tank items"],boots:"Plated Steelcaps / Mercury's Treads",tip:"Mix health and durability with enough damage to stay threatening.",draft:true}]},
- "Tankplank":{rune:"Grasp of the Undying",skills:"Q → E → W",core:["Iceborn Gauntlet"],situational:["Winter's Approach","Immortal Shieldbow","Liandry's Torment + Spirit Visage","Tank items","AD items"],boots:"To confirm",tip:"Iceborn is the starting point; choose a follow-up path for the game.",draft:true},
- "AP / Full Shred / Heal Morde for the End":{choices:[{name:"AD Bruiser Morde",rune:"Conqueror",skills:"Q → E → W",core:["Eclipse","Spear of Shojin"],situational:["Sundered Sky","Sterak's Gage","Black Cleaver","Death's Dance","Overlord's Bloodmail"],boots:"Plated Steelcaps / Mercury's Treads",tip:"Bonus AD strengthens Q; build as a bruiser around Eclipse and Shojin.",draft:true},{name:"Full Heal Morde",rune:"Conqueror · Resolve secondary with healing rune",skills:"Q → E → W",core:["Dawncore","Spirit Visage"],situational:["Redemption","Dusk and Dawn","Riftmaker","Hextech Gunblade"],boots:"To confirm",tip:"Stack healing amplification and sustain. This is a dedicated healing gimmick, not a standard Morde build.",draft:true}]},
- "AP Skarner":{rune:"Experimental — to confirm",skills:"Experimental — to confirm",core:["Liandry's Torment","Riftmaker","Rylai's Crystal Scepter","Zhonya's Hourglass"],situational:["Rabadon's Deathcap","Void Staff","Shadowflame","Spirit Visage","Jak'Sho"],boots:"Sorcerer's Shoes / Mercury's Treads",tip:"Experimental AP setup; exact skill order and item priorities need testing.",draft:true},
- "AD Nidalee":{rune:"Grasp of the Undying (preferred); Press the Attack also works",skills:"To confirm",core:["Iceborn Gauntlet or Trinity Force","Hullbreaker","Spear of Shojin","Sundered Sky"],situational:["Sterak's Gage","Death's Dance","Black Cleaver","Titanic Hydra"],boots:"Plated Steelcaps / Mercury's Treads",tip:"Bruiser and split-push approach. No Lord Dominik's Regards.",draft:true},
- "Heal Lee Sin":{rune:"To confirm",skills:"W max",core:["Lifesteal boots","Endless Hunger (second item)"],situational:["Spirit Visage","Eclipse","Black Cleaver","Death's Dance","Sundered Sky"],boots:"Lifesteal boots",tip:"Max W and stack lifesteal/healing to stay alive through extended fights.",draft:true},
- "AD Fizz":{rune:"Press the Attack",skills:"W → Q → E",core:["Blade of the Ruined King","Kraken Slayer / Trinity Force / Dusk and Dawn"],situational:["Wit's End","Terminus","Death's Dance","Sterak's Gage"],boots:"Berserker's Greaves",tip:"Use Q → auto → W to chain the Q hit and W auto reset, proccing Press the Attack quickly.",draft:true},
- "AD / Slow / Tank HS Teemo":{choices:[{name:"Tank Heartsteel Teemo",rune:"Grasp of the Undying",skills:"To confirm",core:["Heartsteel","Titanic Hydra"],situational:["Warmog's Armor","Overlord's Bloodmail","Jak'Sho","Wit's End","Randuin's Omen"],boots:"To confirm",tip:"Stack Heartsteel and build health; Titanic converts that health into damage.",draft:true},{name:"ADC Teemo",rune:"Press the Attack / Lethal Tempo (draft)",skills:"E → W → Q (draft)",core:["ADC-style attack-speed and crit items"],situational:["Kraken Slayer","Infinity Edge","Phantom Dancer","Lord Dominik's Regards","Runaan's Hurricane","Bloodthirster"],boots:"Berserker's Greaves",tip:"Play Teemo as a ranged ADC, focusing on sustained auto-attack damage.",draft:true}]},
- "AP Tahm":{rune:"Grasp of the Undying (draft)",skills:"Q → W → E (draft)",core:["Riftmaker","Rylai's Crystal Scepter","Liandry's Torment"],situational:["Rabadon's Deathcap","Spirit Visage","Abyssal Mask","Zhonya's Hourglass"],boots:"Sorcerer's Shoes / Mercury's Treads",tip:"Use AP scaling on Q and R while retaining enough durability to fight.",draft:true},
- "Lethality Illaoi":{rune:"To confirm",skills:"To confirm",core:["To research"],situational:["To research"],boots:"To confirm",tip:"Draft guide placeholder — fill in from your build references.",draft:true},
- "AP Trynd":{rune:"Grasp of the Undying (provisional)",skills:"E → Q → W",core:["Hextech Gunblade"],situational:["Dusk and Dawn","Statikk Shiv","Rabadon's Deathcap","Lich Bane","Shadowflame","Nashor's Tooth","Void Staff"],boots:"Sorcerer's Shoes",tip:"Old-school AP Tryndamere revival: early sustain, then AP-enhanced spinning slash damage.",draft:true},
- "On Hit Bard":{rune:"To confirm",skills:"To confirm",core:["Statikk Shiv","Nashor's Tooth","Guinsoo's Rageblade"],situational:["Wit's End","Runaan's Hurricane","Terminus","Liandry's Torment"],boots:"Berserker's Greaves",tip:"Use chimes, range and attack speed to make on-hit autos threatening.",draft:true},
- "Crit Olaf":{rune:"Conqueror (draft)",skills:"Q → E → W",core:["Ravenous Hydra","Infinity Edge","Lord Dominik's Regards"],situational:["Phantom Dancer","Mortal Reminder","Bloodthirster","Death's Dance"],boots:"Berserker's Greaves",tip:"Crit/AD variation on Olaf's usual bruiser playstyle.",draft:true}
-};
+const topGuides = Object.fromEntries(
+ Object.entries(window.SR_BUILDS.lanes).flatMap(([lane, entries]) =>
+  Object.entries(entries).map(([label, builds]) => [lane+"::"+label, builds])
+ )
+);
+
 
 const rules=[
  "No Tier 2 boots for 20 minutes",
@@ -470,41 +486,123 @@ function rulesForPlayer(){
 
 let activeGuideChoices=[];
 let activeGuideTitle="";
-function guideSection(title,items){return '<section class="guide-section"><h3>'+title+'</h3><div class="guide-items">'+(items||[]).map(x=>'<span class="guide-chip">'+x+'</span>').join('')+'</div></section>';}
-function showBuildGuide(title,choiceIndex=null){
- const guide=topGuides[title];if(!guide)return false;
- activeGuideTitle=title;activeGuideChoices=guide.choices||[];
- const body=document.getElementById("guideBody"),heading=document.getElementById("guideTitle"),back=document.getElementById("guideBack");
- document.getElementById("guideKicker").textContent="TOP LANE · FUN BUILD";
- if(guide.choices&&choiceIndex===null){
-  heading.textContent=title.replace("AP / Full Shred / Heal Morde for the End","Mordekaiser").replace("AD / Slow / Tank HS Teemo","Teemo").replace("Tank / Norm Fiddle","Fiddlesticks").replace("AD/AP Thresh","Thresh").replace("On Hit Lulu","Lulu");
-  body.innerHTML='<p class="guide-note">Choose which version you rolled.</p><div class="guide-choice-grid">'+guide.choices.map((c,i)=>'<button class="guide-choice" data-guide-choice="'+i+'">'+c.name+'</button>').join('')+'</div>';
-  body.querySelectorAll("[data-guide-choice]").forEach(b=>b.addEventListener("click",()=>showBuildGuide(title,Number(b.dataset.guideChoice))));
-  back.classList.add("hidden");
- }else{
-  const data=guide.choices?guide.choices[choiceIndex]:guide;
-  heading.textContent=data.name||title;
-  body.innerHTML=(data.draft?'<div class="guide-draft">Draft · refine items later</div>':'')+
-   guideSection("Keystone / Runes",[data.rune])+
-   guideSection("Skill order",[data.skills])+
-   guideSection("Core items",data.core)+
-   guideSection("Situational items",data.situational)+
-   guideSection("Boots",[data.boots])+
-   '<section class="guide-section"><h3>How to play</h3><p class="guide-note">'+data.tip+'</p></section>';
-  back.classList.toggle("hidden",!guide.choices);
+let activeGuideLane="";
+let riotAssets={version:window.SR_BUILDS.versionFallback,items:{},runes:[],champions:{}};
+const ddragonRoot="https://ddragon.leagueoflegends.com/cdn/";
+const normalizeAssetName=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const itemAliases={
+ "bork":"Blade of the Ruined King","ie":"Infinity Edge","ga":"Guardian Angel",
+ "swifties":"Boots of Swiftness","attack speed boots":"Berserker's Greaves",
+ "heal boots":"Heal Boots","zekes":"Zeke's Convergence","zeke's":"Zeke's Convergence",
+ "rabadons":"Rabadon's Deathcap","lords dominiks regards":"Lord Dominik's Regards",
+ "lords doms":"Lord Dominik's Regards","rav hydra":"Ravenous Hydra","rav hydra":"Ravenous Hydra",
+ "hextech rocketbelt":"Hextech Rocketbelt","rocketbelt":"Hextech Rocketbelt",
+ "gunblade":"Hextech Gunblade","mejais":"Mejai's Soulstealer","mejai's":"Mejai's Soulstealer",
+ "ludens":"Luden's Companion","luden's":"Luden's Companion","ardent censor":"Ardent Censer",
+ "bandlepipes":"Bandlepipes","endless hunger":"Endless Hunger","fiendhunter bolt":"Fiendhunter Bolts",
+ "fiendhunter bolts":"Fiendhunter Bolts","hexoptics":"Hexoptics","actualizer":"Actualizer",
+ "whispering circlet":"Whispering Circlet","protoplasm":"Protoplasm","dusk and dawn":"Dusk and Dawn",
+ "cyclosword":"Cyclosword","bastionbreaker":"Bastionbreaker","flickerblade":"Navori Flickerblade",
+ "navori":"Navori Flickerblade","black cleaver":"The Black Cleaver","heartsteel":"Heartsteel",
+ "cull ×3":"Cull ×3","cull x3":"Cull ×3","cull":"Cull"
+};
+async function loadRiotAssets(){
+ try{
+  const versions=await fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r=>r.json());
+  const version=versions[0]||riotAssets.version;
+  const base=ddragonRoot+version+"/";
+  const [itemData,runeData,champData]=await Promise.all([
+   fetch(base+"data/en_US/item.json").then(r=>r.json()),
+   fetch(base+"data/en_US/runesReforged.json").then(r=>r.json()),
+   fetch(base+"data/en_US/champion.json").then(r=>r.json())
+  ]);
+  riotAssets.version=version;
+  riotAssets.items=itemData.data||{};
+  riotAssets.runes=runeData||[];
+  riotAssets.champions=champData.data||{};
+  if(!document.getElementById("guidePatch"))return;
+  document.getElementById("guidePatch").textContent="PATCH "+version;
+ }catch(e){
+  console.warn("Riot Data Dragon assets could not be loaded; item names will remain visible.",e);
  }
+}
+loadRiotAssets();
+function itemAsset(name){
+ const wanted=itemAliases[normalizeAssetName(name)]||name;
+ const entries=Object.values(riotAssets.items);
+ let item=entries.find(x=>normalizeAssetName(x.name)===normalizeAssetName(wanted));
+ if(!item)item=entries.find(x=>normalizeAssetName(x.name).includes(normalizeAssetName(wanted))||normalizeAssetName(wanted).includes(normalizeAssetName(x.name)));
+ if(!item||!item.image||!item.image.full)return null;
+ return {url:ddragonRoot+riotAssets.version+"/img/item/"+item.image.full,name:item.name};
+}
+function runeAsset(name){
+ for(const tree of riotAssets.runes){
+  if(normalizeAssetName(tree.name)===normalizeAssetName(name))return {url:"https://ddragon.leagueoflegends.com/cdn/img/"+tree.icon,name:tree.name};
+  for(const slot of tree.slots||[])for(const rune of slot.runes||[]){
+   if(normalizeAssetName(rune.name)===normalizeAssetName(name))return {url:"https://ddragon.leagueoflegends.com/cdn/img/"+rune.icon,name:rune.name};
+  }
+ }
+ return null;
+}
+function championAsset(name){
+ const champ=Object.values(riotAssets.champions).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
+ return champ?ddragonRoot+riotAssets.version+"/img/champion/"+champ.image.full:null;
+}
+function renderItemRow(title,items){
+ if(!items||!items.length)return "";
+ return '<section class="guide-section"><h3>'+title+'</h3><div class="guide-icon-row">'+items.map(raw=>{
+  const name=String(raw), asset=itemAsset(name);
+  if(name.includes(" OR ")){
+   return '<div class="guide-item-option"><span>'+name.split(" OR ").map(part=>{const a=itemAsset(part);return a?'<img src="'+a.url+'" alt="'+part+'" title="'+part+'">':'<span class="guide-text-icon">'+part+'</span>';}).join('<b>OR</b>')+'</span><small>'+name+'</small></div>';
+  }
+  return asset?'<div class="guide-item"><img src="'+asset.url+'" alt="'+name+'" title="'+name+'"><span>'+name+'</span></div>':'<div class="guide-item"><span class="guide-text-icon">'+name+'</span><span>'+name+'</span></div>';
+ }).join("")+'</div></section>';
+}
+function renderRuneBlock(data){
+ const rune=runeAsset(data[2]), secondary=data[7]||"";
+ const healing=/heal|shield/i.test(data[0]+" "+data[8]);
+ const revitalize=healing?runeAsset("Revitalize"):null;
+ const primaryIcon=rune?'<img src="'+rune.url+'" alt="'+data[2]+'">':'<span class="rune-fallback">✦</span>';
+ const secondaryIcon=runeAsset(secondary);
+ return '<section class="guide-section"><h3>Runes</h3><div class="guide-rune-row"><div class="guide-rune"><div class="guide-rune-icon">'+primaryIcon+'</div><div><b>'+data[2]+'</b><small>Keystone</small></div></div>'+
+ (secondary?'<div class="guide-rune"><div class="guide-rune-icon">'+(secondaryIcon?'<img src="'+secondaryIcon.url+'" alt="'+secondary+'">':'<span class="rune-fallback">✦</span>')+'</div><div><b>'+secondary+'</b><small>Suggested secondary tree</small></div></div>':'')+
+ (healing?'<div class="guide-rune"><div class="guide-rune-icon">'+(revitalize?'<img src="'+revitalize.url+'" alt="Revitalize">':'<span class="rune-fallback">✚</span>')+'</div><div><b>Revitalize</b><small>Healing build rune</small></div></div>':'')+
+ '</div></section>';
+}
+function renderBuildCard(data){
+ const champ=championAsset(data[1]);
+ const notes=data[8]||"";
+ return (champ?'<div class="guide-champion"><img src="'+champ+'" alt="'+data[1]+'"><span>'+data[1]+'</span></div>':'')+
+ '<div class="guide-build-title"><span class="guide-build-name">'+data[0]+'</span><span class="guide-patch" id="guidePatch">PATCH '+riotAssets.version+'</span></div>'+
+ (data[6]?renderItemRow("Start items",[data[6]]):"")+
+ renderRuneBlock(data)+
+ '<section class="guide-section"><h3>Skill order</h3><div class="guide-skill-order">'+data[3]+'</div></section>'+
+ renderItemRow("Core items",data[4])+
+ renderItemRow("Situational items",data[5])+
+ (notes?'<section class="guide-section"><h3>Build notes</h3><p class="guide-note">'+notes+'</p></section>':"");
+}
+function showBuildGuide(lane,title,choiceIndex=0){
+ const builds=topGuides[lane+"::"+title];if(!builds)return false;
+ activeGuideTitle=title;activeGuideLane=lane;activeGuideChoices=builds;
+ const body=document.getElementById("guideBody"),heading=document.getElementById("guideTitle"),back=document.getElementById("guideBack");
+ document.getElementById("guideKicker").textContent=(roleNames[lane]||lane.toUpperCase())+" LANE · FUN BUILD";
+ heading.textContent=builds.length>1?builds[0][1]+" · Build variants":builds[0][0];
+ const selected=Math.max(0,Math.min(choiceIndex,builds.length-1));
+ const tabs=builds.length>1?'<div class="guide-tabs" role="tablist">'+builds.map((b,i)=>'<button type="button" class="guide-tab '+(i===selected?'active':'')+'" data-build-tab="'+i+'">'+b[0]+'</button>').join("")+'</div>':"";
+ body.innerHTML=tabs+renderBuildCard(builds[selected]);
+ body.querySelectorAll("[data-build-tab]").forEach(btn=>btn.addEventListener("click",()=>showBuildGuide(lane,title,Number(btn.dataset.buildTab))));
+ back.classList.add("hidden");
  document.getElementById("buildGuidePopup").classList.remove("hidden");
  return true;
 }
 function closeBuildGuide(){document.getElementById("buildGuidePopup").classList.add("hidden");}
 document.getElementById("closeBuildGuide").addEventListener("click",closeBuildGuide);
 document.getElementById("guideDone").addEventListener("click",closeBuildGuide);
-document.getElementById("guideBack").addEventListener("click",()=>showBuildGuide(activeGuideTitle));
+document.getElementById("guideBack").addEventListener("click",()=>showBuildGuide(activeGuideLane,activeGuideTitle));
 
 function handleResult(label){
- if(currentWheelKind==="fun"&&currentWheelRole==="top"&&topGuides[label]){showBuildGuide(label);return;}
+ if(currentWheelKind==="fun"&&currentWheelRole&&topGuides[currentWheelRole+"::"+label]){showBuildGuide(currentWheelRole,label);return;}
  if(currentStage!=="main")return;
- if(topGuides[label]){showBuildGuide(label);return;}
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
  if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Rumble is currently the most likely.");return;}
