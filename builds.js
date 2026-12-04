@@ -7,7 +7,7 @@ top:{
    ["AP Fiddlesticks","Fiddlesticks","Arcane Comet","W → Q → E",["Malignance","Liandry's Torment"],["Shadowflame","Rabadon's Deathcap","Hextech Rocketbelt","Zhonya's Hourglass","Void Staff"],"","Sorcery",""]
   ],
   "Grasp Karma":[["Grasp Karma","Karma","Grasp of the Undying","Q → E → W",["Malignance OR Rod of Ages","Winter's Approach","Spirit Visage"],["Frozen Heart","Iceborn Gauntlet","Cosmic Drive","Randuin's Omen","Moonstone Renewer","Heartsteel"],"Tear","Resolve",""]],
-  "4 Cull Urgot":[["3 Cull Urgot","Urgot","Press the Attack","W → Q → E",["Cull ×3","Black Cleaver","Sterak's Gage"],["Youmuu's Ghostblade","Dead Man's Plate","Stridebreaker","Jak'Sho"],"Cull","Precision",""]],
+  "3 Cull Urgot":[["3 Cull Urgot","Urgot","Press the Attack","W → Q → E",["Cull ×3","Black Cleaver","Sterak's Gage"],["Youmuu's Ghostblade","Dead Man's Plate","Stridebreaker","Jak'Sho"],"Cull","Precision",""]],
   "AP / Big A Nasus":[
    ["AP Nasus","Nasus","Summon Aery","E → W → Q",["Blackfire Torch","Liandry's Torment"],["Rylai's Crystal Scepter","Shadowflame","Bloodletter's Curse","Rabadon's Deathcap","Luden's Companion","Morellonomicon","Void Staff"],"Doran's Ring","Sorcery",""],
    ["Big Bonk Nasus","Nasus","Fleet Footwork","Q → W → E",["Essence Reaver","Fiendhunter Bolts","Lord Dominik's Regards","Infinity Edge"],["Spirit Visage","Jak'Sho","Death's Dance","The Collector","Cyclosword"],"","Precision",""]
@@ -32,7 +32,7 @@ top:{
   "AD Nidalee":[["AD Nidalee","Nidalee","Grasp of the Undying","Q → E → W",["Trinity Force OR Iceborn Gauntlet","Hullbreaker","Spear of Shojin"],["Sundered Sky","Blade of the Ruined King","Zhonya's Hourglass","Jak'Sho"],"","Resolve",""]],
   "Heal Lee Sin":[["Heal Lee Sin","Lee Sin","Conqueror","W max",["Lifesteal Boots","Endless Hunger","Spirit Visage"],["Eclipse","Black Cleaver","Death's Dance","Sundered Sky"],"","Precision",""]],
   "AD Fizz":[["AD Fizz","Fizz","Press the Attack","W → Q → E",["Blade of the Ruined King","Kraken Slayer OR Trinity Force","Dusk and Dawn"],["Wit's End","Terminus","Death's Dance","Sterak's Gage"],"","Precision",""]],
-  "AD / Slow / Tank HS Teemo":[
+  "Tank HS / AD Teemo":[
    ["Tank Heartsteel Teemo","Teemo","Grasp of the Undying","E → Q → W",["Heartsteel","Swifties","Riftmaker"],["Statikk Shiv","Warmog's Armor","Malignance","Liandry's Torment","Dusk and Dawn"],"","Resolve",""],
    ["AD Teemo","Teemo","Press the Attack","E → Q → W",["Blade of the Ruined King","Kraken Slayer","Guinsoo's Rageblade"],["Nashor's Tooth","Statikk Shiv","Wit's End","Infinity Edge","Runaan's Hurricane","Lord Dominik's Regards"],"","Precision",""]
   ],
