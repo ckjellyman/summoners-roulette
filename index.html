@@ -492,16 +492,17 @@ const ddragonRoot="https://ddragon.leagueoflegends.com/cdn/";
 const normalizeAssetName=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const itemAliases={
  bork:"Blade of the Ruined King",ie:"Infinity Edge",ga:"Guardian Angel",
- swifties:"Boots of Swiftness",attackspeedboots:"Berserker's Greaves",healboots:"Heal Boots",
+ swifties:"Boots of Swiftness",attackspeedboots:"Berserker's Greaves",
+ healboots:"Gluttonous Greaves",gluttonousgreaves:"Gluttonous Greaves",
  zekes:"Zeke's Convergence",rabadons:"Rabadon's Deathcap",lordsdoms:"Lord Dominik's Regards",
  ravhydra:"Ravenous Hydra",rocketbelt:"Hextech Rocketbelt",gunblade:"Hextech Gunblade",
  mejais:"Mejai's Soulstealer",ludens:"Luden's Companion",ardentcensor:"Ardent Censer",
  bandlepipes:"Bandlepipes",endlesshunger:"Endless Hunger",fiendhunterbolt:"Fiendhunter Bolts",
  fiendhunterbolts:"Fiendhunter Bolts",hexoptics:"Hexoptics",actualizer:"Actualizer",
  whisperingcirclet:"Whispering Circlet",protoplasm:"Protoplasm",duskanddawn:"Dusk and Dawn",
- cyclosword:"Cyclosword",bastionbreaker:"Bastionbreaker",flickerblade:"Navori Flickerblade",
- navori:"Navori Flickerblade",blackcleaver:"The Black Cleaver",heartsteel:"Heartsteel",
- cull3:"Cull",cullx3:"Cull",cull:"Cull"
+ cyclosword:"Voltaic Cyclosword",voltaiccyclosword:"Voltaic Cyclosword",
+ bastionbreaker:"Bastionbreaker",flickerblade:"Navori Flickerblade",navori:"Navori Flickerblade",
+ blackcleaver:"The Black Cleaver",heartsteel:"Heartsteel",cull3:"Cull",cullx3:"Cull",cull:"Cull"
 };
 async function loadRiotAssets(){
  try{
@@ -531,15 +532,24 @@ function itemAsset(name){
  if(!item||!item.image||!item.image.full)return null;
  return {url:ddragonRoot+riotAssets.version+"/img/item/"+item.image.full,name:item.name};
 }
-function runeAsset(name){
+function findRune(name){
  for(const tree of riotAssets.runes){
-  if(normalizeAssetName(tree.name)===normalizeAssetName(name))return {url:"https://ddragon.leagueoflegends.com/cdn/img/"+tree.icon,name:tree.name};
+  if(normalizeAssetName(tree.name)===normalizeAssetName(name))return {name:tree.name,icon:tree.icon,tree:tree.name};
   for(const slot of tree.slots||[])for(const rune of slot.runes||[]){
-   if(normalizeAssetName(rune.name)===normalizeAssetName(name))return {url:"https://ddragon.leagueoflegends.com/cdn/img/"+rune.icon,name:rune.name};
+   if(normalizeAssetName(rune.name)===normalizeAssetName(name))return {name:rune.name,icon:rune.icon,tree:tree.name};
   }
  }
  return null;
 }
+function runeAsset(name){
+ const rune=findRune(name);
+ return rune?{url:"https://ddragon.leagueoflegends.com/cdn/img/"+rune.icon,name:rune.name,tree:rune.tree}:null;
+}
+function secondaryTreeFor(primary){
+ const choices={Domination:"Sorcery",Sorcery:"Precision",Precision:"Resolve",Resolve:"Precision",Inspiration:"Resolve"};
+ return choices[primary]||"Resolve";
+}
+
 function championAsset(name){
  const champ=Object.values(riotAssets.champions).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
  return champ?ddragonRoot+riotAssets.version+"/img/champion/"+champ.image.full:null;
@@ -555,16 +565,18 @@ function renderItemRow(title,items){
  }).join("")+'</div></section>';
 }
 function renderRuneBlock(data){
- const rune=runeAsset(data[2]), secondary=data[7]||"";
+ const rune=runeAsset(data[2]),primaryTree=rune?rune.tree:"";
+ const secondary=secondaryTreeFor(primaryTree);
+ const secondaryIcon=runeAsset(secondary);
  const healing=/heal|shield/i.test(data[0]+" "+data[8]);
  const revitalize=healing?runeAsset("Revitalize"):null;
  const primaryIcon=rune?'<img src="'+rune.url+'" alt="'+data[2]+'">':'<span class="rune-fallback">✦</span>';
- const secondaryIcon=runeAsset(secondary);
- return '<section class="guide-section"><h3>Runes</h3><div class="guide-rune-row"><div class="guide-rune"><div class="guide-rune-icon">'+primaryIcon+'</div><div><b>'+data[2]+'</b><small>Keystone</small></div></div>'+
+ return '<section class="guide-section"><h3>Runes</h3><div class="guide-rune-row"><div class="guide-rune"><div class="guide-rune-icon">'+primaryIcon+'</div><div><b>'+data[2]+'</b><small>Keystone · '+(primaryTree||"Primary tree")+'</small></div></div>'+
  (secondary?'<div class="guide-rune"><div class="guide-rune-icon">'+(secondaryIcon?'<img src="'+secondaryIcon.url+'" alt="'+secondary+'">':'<span class="rune-fallback">✦</span>')+'</div><div><b>'+secondary+'</b><small>Suggested secondary tree</small></div></div>':'')+
  (healing?'<div class="guide-rune"><div class="guide-rune-icon">'+(revitalize?'<img src="'+revitalize.url+'" alt="Revitalize">':'<span class="rune-fallback">✚</span>')+'</div><div><b>Revitalize</b><small>Healing build rune</small></div></div>':'')+
  '</div></section>';
 }
+
 function renderBuildCard(data){
  const champ=championAsset(data[1]);
  const notes=data[8]||"";
