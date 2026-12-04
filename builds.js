@@ -1,10 +1,6 @@
-/* Summoner's Roulette build library.
-   Item/rune/champion art is resolved from Riot Data Dragon at runtime.
-   Unmatched legacy/custom items are shown as text, never fabricated artwork. */
-window.SR_BUILDS = {
- versionFallback: "16.23.1",
- lanes: {
- top: {
+/* Summoner's Roulette build library. Riot Data Dragon assets are used for real game icons. Unmatched legacy/custom items remain text-only. */
+window.SR_BUILDS = {versionFallback:'16.23.1',lanes:{
+top:{
   "Mathematically Correct Pantheon":[["Mathematically Correct Pantheon","Pantheon","Press the Attack","Q → E → W",["Blade of the Ruined King","Kraken Slayer","Dusk and Dawn","Guinsoo's Rageblade"],["Eclipse","Statikk Shiv","Cyclosword","Black Cleaver","Titanic Hydra"],"","Precision",""],],
   "Tank / Norm Fiddle":[
    ["Tank Fiddlesticks","Fiddlesticks","Deathfire Touch","W → Q → E",["Frozen Heart","Spirit Visage"],["Zhonya's Hourglass","Liandry's Torment","Abyssal Mask","Jak'Sho","Kaenic Rookern"],"","Resolve",""],
@@ -46,7 +42,7 @@ window.SR_BUILDS = {
   "On Hit Bard":[["On-hit Bard","Bard","Lethal Tempo","W → Q → E",["Statikk Shiv","Guinsoo's Rageblade","Nashor's Tooth"],["Dusk and Dawn","Kraken Slayer","Blade of the Ruined King","Lich Bane"],"","Precision",""]],
   "Crit Olaf":[["Crit Olaf","Olaf","Lethal Tempo","E max",["Yun Tal Wildarrows","Fiendhunter Bolts","Infinity Edge"],["Kraken Slayer","Lord Dominik's Regards","Ravenous Hydra","Hexplate"],"","Precision",""]]
  },
- jungle: {
+jungle:{
   "Fizz":[["AP Fizz","Fizz","Press the Attack","W → E → Q",["Dusk and Dawn","Nashor's Tooth","Shadowflame"],["Shadowflame","Mejai's Soulstealer","Rabadon's Deathcap","Zhonya's Hourglass","Stormsurge","Void Staff"],"","Precision",""]],
   "Bad AP or Good AP Shen":[
    ["Damage Shen","Shen","Grasp of the Undying","Q → E → W",["Heartsteel","Titanic Hydra","Infinity Edge","Lord Dominik's Regards"],["Dusk and Dawn","Overlord's Bloodmail","Sterak's Gage","Sundered Sky"],"","Resolve",""],
@@ -67,7 +63,7 @@ window.SR_BUILDS = {
   "Mathematically Correct Warwick":[["Mathematically Correct Warwick","Warwick","Lethal Tempo","Q → W → E",["Statikk Shiv","Kraken Slayer","Blade of the Ruined King"],["Titanic Hydra OR Ravenous Hydra","Black Cleaver","Guinsoo's Rageblade","Hullbreaker"],"","Precision",""]],
   "Lethality Sion":[["Lethality Sion","Sion","Stormraider's Surge","Q → W → E",["Youmuu's Ghostblade","Axiom Arc","The Collector","Lord Dominik's Regards"],["Heartsteel","Edge of Night","Infinity Edge","Cyclosword"],"","Sorcery",""]]
  },
- mid: {
+mid:{
   "Full AP Galio":[["Full AP Galio","Galio","Electrocute","Q → W → E",["Stormsurge","Shadowflame","Rabadon's Deathcap"],["Zhonya's Hourglass","Hextech Rocketbelt","Imperial Mandate","Mejai's Soulstealer","Lich Bane","Void Staff"],"","Domination",""]],
   "Tank Azir":[["Tank Azir","Azir","Grasp of the Undying","W → Q → E",["Liandry's Torment","Frozen Heart","Abyssal Mask"],["Morellonomicon","Mejai's Soulstealer","Jak'Sho","Randuin's Omen","Zhonya's Hourglass","Wit's End"],"","Resolve",""]],
   "Triple Tear Ryze":[["Triple Tear Ryze","Ryze","Phase Rush","Q → E → W",["Archangel's Staff","Manamune","Winter's Approach"],["Rod of Ages","Rabadon's Deathcap","Actualizer","Frozen Heart","Zhonya's Hourglass","Cosmic Drive","Whispering Circlet"],"Tear","Sorcery","Start Tear; buy each next Tear item as the previous Tear item finishes stacking."]],
@@ -86,7 +82,7 @@ window.SR_BUILDS = {
   "AD LeBlanc":[["AD LeBlanc","LeBlanc","Press the Attack","W → Q → E",["Essence Reaver","Stormrazor","Cyclosword"],["Lord Dominik's Regards","Statikk Shiv","Rapid Firecannon","Luden's Companion"],"","Precision",""]],
   "Lethality / AP Wukong":[["Lethality / AD Wukong","Wukong","Electrocute","E → Q → W",["Profane Hydra","Cyclosword","Bastionbreaker"],["The Collector","Lord Dominik's Regards","Edge of Night","Infinity Edge","Youmuu's Ghostblade","Axiom Arc","Hubris"],"","Domination",""]]
  },
- adc: {
+adc:{
   "Lethality Vayne":[["Lethality Vayne","Vayne","Press the Attack","Q → W → E",["Essence Reaver","Cyclosword","Lord Dominik's Regards","Infinity Edge"],["Umbral Glaive","Stormrazor","Edge of Night","Bastionbreaker","Youmuu's Ghostblade","Axiom Arc","Hexoptics"],"","Precision",""]],
   "Lethality Jinx":[["Lethality Jinx","Jinx","Dark Harvest","W → Q → E",["Hubris","The Collector","Axiom Arc"],["Infinity Edge","Lord Dominik's Regards","Serylda's Grudge","Manamune","Bastionbreaker","Youmuu's Ghostblade"],"","Domination",""]],
   "Chinese AP Kai'Sa":[["Chinese AP Kai'Sa","Kai'Sa","Lethal Tempo","Q → W → E",["Statikk Shiv","Cyclosword","Luden's Companion"],["Nashor's Tooth","Rabadon's Deathcap","Shadowflame","Zhonya's Hourglass","Dusk and Dawn","Terminus","Guinsoo's Rageblade"],"","Precision",""]],
@@ -101,7 +97,7 @@ window.SR_BUILDS = {
   "Riven":[["Riven","Riven","Conqueror","Q → E → W",["Axiom Arc","Endless Hunger"],["Death's Dance","Eclipse","Lord Dominik's Regards","Hexdrinker","Guardian Angel"],"","Precision",""]],
   "Crit Jayce":[["Crit Jayce","Jayce","Hail of Blades","W → Q → E",["Hexoptics","Infinity Edge","Lord Dominik's Regards"],["The Collector","Immortal Shieldbow","Essence Reaver","Mortal Reminder","Bloodthirster","Guardian Angel"],"","Domination",""]]
  },
- support: {
+support:{
   "Sett":[["Sett Support","Sett","Conqueror","W → Q → E",["Zeke's Convergence","Stridebreaker"],["Heartsteel","Overlord's Bloodmail","Knight's Vow","Dead Man's Plate","Bandlepipes"],"","Precision",""]],
   "Full AP Amumu":[["Full AP Amumu","Amumu","Dark Harvest","Q → E → W",["Malignance","Stormsurge"],["Shadowflame","Liandry's Torment","Hextech Rocketbelt","Imperial Mandate","Rabadon's Deathcap","Void Staff"],"","Domination",""]],
   "Heartsteel Pyke":[["Heartsteel Pyke","Pyke","Hail of Blades","Q → E → W",["Heartsteel","Umbral Glaive","Edge of Night"],["Youmuu's Ghostblade","Axiom Arc","Overlord's Bloodmail","Dead Man's Plate","Cyclosword"],"","Domination",""]],
@@ -124,4 +120,4 @@ window.SR_BUILDS = {
    ["Enchanter Jarvan IV","Jarvan IV","Summon Aery","E → Q → W",["Ardent Censer","Zeke's Convergence","Redemption"],["Whispering Circlet","Bandlepipes","Moonstone Renewer","Zhonya's Hourglass","Echoes of Helia"],"","Resolve","Shield allies with Aery and use flag attack speed to trigger it."]
   ]
  }
-};
+}};
