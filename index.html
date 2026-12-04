@@ -566,7 +566,7 @@ function renderItemRow(title,items){
 }
 function renderRuneBlock(data){
  const rune=runeAsset(data[2]),primaryTree=rune?rune.tree:"";
- const secondary=secondaryTreeFor(primaryTree);
+ const secondary=data[7]||secondaryTreeFor(primaryTree);
  const secondaryIcon=runeAsset(secondary);
  const healing=/heal|shield/i.test(data[0]+" "+data[8]);
  const revitalize=healing?runeAsset("Revitalize"):null;
@@ -574,6 +574,7 @@ function renderRuneBlock(data){
  return '<section class="guide-section"><h3>Runes</h3><div class="guide-rune-row"><div class="guide-rune"><div class="guide-rune-icon">'+primaryIcon+'</div><div><b>'+data[2]+'</b><small>Keystone · '+(primaryTree||"Primary tree")+'</small></div></div>'+
  (secondary?'<div class="guide-rune"><div class="guide-rune-icon">'+(secondaryIcon?'<img src="'+secondaryIcon.url+'" alt="'+secondary+'">':'<span class="rune-fallback">✦</span>')+'</div><div><b>'+secondary+'</b><small>Suggested secondary tree</small></div></div>':'')+
  (healing?'<div class="guide-rune"><div class="guide-rune-icon">'+(revitalize?'<img src="'+revitalize.url+'" alt="Revitalize">':'<span class="rune-fallback">✚</span>')+'</div><div><b>Revitalize</b><small>Healing build rune</small></div></div>':'')+
+ (data[9]||[]).map(name=>{const asset=runeAsset(name);return '<div class="guide-rune"><div class="guide-rune-icon">'+(asset?'<img src="'+asset.url+'" alt="'+name+'">':'<span class="rune-fallback">✦</span>')+'</div><div><b>'+name+'</b><small>Secondary rune</small></div></div>';}).join("")+
  '</div></section>';
 }
 
