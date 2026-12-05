@@ -449,6 +449,7 @@ function drawWheel(){
    ctx.fillStyle=mist;ctx.fillRect(0,0,600,600);
    ctx.restore();
   }
+  ctx.beginPath();
   ctx.lineWidth=3;ctx.strokeStyle="#d8c18a";ctx.stroke();
   const mid=angle+sweep/2,available=Math.max(11,Math.min(23,Math.floor(520/currentEntries.length)));
   ctx.save();ctx.translate(c,c);ctx.rotate(mid);
