@@ -420,7 +420,36 @@ function drawWheel(){
  currentEntries.forEach((entry,i)=>{
   const sweep=entry.weight/total*Math.PI*2;
   ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,angle,angle+sweep);ctx.closePath();
-  ctx.fillStyle=entry.color||colors[i%colors.length];ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#d8c18a";ctx.stroke();
+  const codyChoice=entry.label==="Cody’s Choice"||entry.label==="Cody's Choice";
+  if(codyChoice){
+   const glow=ctx.createRadialGradient(c-35,c-55,18,c,c,330);
+   glow.addColorStop(0,"#2cae55");glow.addColorStop(.48,"#126c36");glow.addColorStop(1,"#052817");
+   ctx.fillStyle=glow;
+  }else ctx.fillStyle=entry.color||colors[i%colors.length];
+  ctx.fill();
+  if(codyChoice){
+   ctx.save();ctx.clip();
+   const strands=[
+    [[-35,105],[115,35],[210,170],[365,75],[635,145]],
+    [[-25,220],[120,310],[245,135],[390,265],[630,205]],
+    [[-20,390],[120,275],[260,455],[430,330],[630,420]],
+    [[35,20],[145,120],[255,5],[395,115],[585,35]],
+    [[5,525],[145,430],[260,560],[430,440],[610,535]],
+    [[85,-25],[180,75],[300,35],[430,120],[560,80]]
+   ];
+   strands.forEach((pts,j)=>{
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+    ctx.bezierCurveTo(pts[1][0],pts[1][1],pts[2][0],pts[2][1],pts[3][0],pts[3][1]);
+    ctx.quadraticCurveTo(pts[4][0],pts[4][1],pts[4][0]+18,pts[4][1]+(j%2?28:-24));
+    ctx.strokeStyle=j%2?"rgba(78,255,117,.48)":"rgba(157,255,105,.72)";
+    ctx.lineWidth=j%3===0?3.2:1.7;ctx.shadowColor="#39ff68";ctx.shadowBlur=j%3===0?16:9;ctx.stroke();
+   });
+   const mist=ctx.createRadialGradient(300,300,15,300,300,260);
+   mist.addColorStop(0,"rgba(45,255,95,.10)");mist.addColorStop(1,"rgba(0,0,0,0)");
+   ctx.fillStyle=mist;ctx.fillRect(0,0,600,600);
+   ctx.restore();
+  }
+  ctx.lineWidth=3;ctx.strokeStyle="#d8c18a";ctx.stroke();
   const mid=angle+sweep/2,available=Math.max(11,Math.min(23,Math.floor(520/currentEntries.length)));
   ctx.save();ctx.translate(c,c);ctx.rotate(mid);
   ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle="#fff";ctx.shadowColor="#000";ctx.shadowBlur=4;
