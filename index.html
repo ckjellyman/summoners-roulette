@@ -299,7 +299,7 @@ const mainEntries=[
  {id:"fun",label:"Fun wheel",weight:1.4,color:"#4438c8"},
  {id:"jackpot",label:"Jackpot wheel",weight:0.25,color:"#a89a00"},
  {id:"choiceRules",label:"Rules Wheel",weight:0.8,color:"#8523a8"},
- {id:"ownChoice",label:"",weight:1,color:"#159b35"},
+ {id:"ownChoice",label:"",weight:0.1,color:"#159b35"},
  {id:"choice",label:"",weight:0.5,color:"#20bcae"},
  {id:"choiceAlt",label:"",weight:0.5,color:"#c47a32"},
  {id:"low",label:"The low wheel",weight:1.2,color:"#4b2110"}
@@ -707,7 +707,7 @@ function goMain(){
  canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  titleBox.textContent="Main Wheel";subtitleBox.textContent="Spin to decide your challenge for this game.";stepBox.textContent="1";
  spinButton.classList.remove("hidden");spinButton.disabled=false;spinButton.textContent="🎡 Spin the Main Wheel";
- resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.25 · Rules 0.8 · Your choice 1.0 · Friend choice 0.5 · Other friend 0.5 · Low Mastery 1.2.";
+ resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.25 · Rules 0.8 · Your choice 0.1 · Friend choice 0.5 · Other friend 0.5 · Low Mastery 1.2.";
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
