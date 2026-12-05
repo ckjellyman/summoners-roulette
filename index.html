@@ -88,7 +88,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .flow-panel{text-align:center;overflow:hidden}
 .flow-panel .section-head{text-align:left}
 .built-wheel-area{position:relative;width:min(100%,440px);margin:12px auto 8px;aspect-ratio:1}
-#activeWheelCanvas{display:block;width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 0 16px rgba(10,200,185,.2));transform:rotate(0deg);transition:transform 5.2s cubic-bezier(.12,.72,.08,1);will-change:transform}
+#activeWheelCanvas{display:block;width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 0 16px rgba(10,200,185,.2));transform:rotate(0deg);transition:transform 5.2s cubic-bezier(.12,.72,.08,1);will-change:transform}#activeWheelCanvas{cursor:pointer}#activeWheelCanvas:focus-visible{outline:3px solid #c8aa6e;outline-offset:7px}
 .built-wheel-pointer{position:absolute;z-index:2;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:34px solid #f0e6d2;filter:drop-shadow(0 2px 5px #000)}
 .wheel-controls{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
 #spinActiveWheel{min-width:min(100%,260px);font-size:.95rem}
@@ -210,7 +210,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
   </div>
   <div class="built-wheel-area">
     <div class="built-wheel-pointer" aria-hidden="true"></div>
-    <canvas id="activeWheelCanvas" width="600" height="600" role="img" aria-label="Interactive roulette wheel"></canvas>
+    <canvas id="activeWheelCanvas" width="600" height="600" role="button" tabindex="0" aria-label="Spin the wheel"></canvas>
   </div>
   <div class="wheel-controls">
     <button class="btn" id="spinActiveWheel" type="button">🎡 Spin the Main Wheel</button>
@@ -714,6 +714,8 @@ function goMain(){
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
 document.getElementById("difficultySelect").addEventListener("change",e=>{maxRerolls=Number(e.target.value);resetSessions();goMain();resultBox.textContent="Difficulty changed · New session started.";});
 document.getElementById("newSession").addEventListener("click",()=>{resetSessions();goMain();resultBox.textContent="New session started · All rerolls and used results reset.";});
+canvas.addEventListener("click",()=>{if(!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden"))spin();});
+canvas.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden")){e.preventDefault();spin();}});
 rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if(busy||data.rerollsLeft<=0)return;
  if(!currentWheelKind){goMain();data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spin();}
  else{
