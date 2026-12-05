@@ -389,7 +389,8 @@ function resetSessions(){
  refreshSessionStatus();
 }
 const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
-const getMainEntries=()=>mainEntries.map(e=>({...e,label:e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label}));
+const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#39e600","Matt’s Choice":"#5940c8"};
+const getMainEntries=()=>mainEntries.map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="low"?"#173b6c":choiceColors[label]||e.color;return {...e,label,color};});
 const championColors={
  "Urgot":"#8b8c75","Pantheon":"#b96b35","Fiddle":"#344c35","Karma":"#36a58b","Nasus":"#b28a42","Lulu":"#b36bd1","Thresh":"#38a58b","Gangplank":"#c87932","Mordekaiser":"#633a9b","Skarner":"#8050c8","Nidalee":"#c99b52","Lee Sin":"#d58a43","Fizz":"#39b8c4","Teemo":"#75a84b","Tahm":"#477c62","Illaoi":"#258d83","Trynd":"#b84c46","Bard":"#d5a84c","Olaf":"#6d9fca",
  "Shen":"#478c9d","Twitch":"#80a64b","Malphite":"#8a929b","Gnar":"#c77a45","Briar":"#b9324a","Daisy":"#5c9a5a","Kha'Zix":"#7650a8","Elise":"#a83f4b","Sylas":"#4f8fbd","Nuclear Bear":"#b97842","Volibear":"#6f9fc9","Rammus":"#b98a43","Zac":"#5da65a","Warwick":"#598c56","Sion":"#a63b3b",
