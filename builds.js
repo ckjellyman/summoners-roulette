@@ -1,7 +1,7 @@
 /* Summoner's Roulette build library. Riot Data Dragon assets are used for real game icons. Unmatched legacy/custom items remain text-only. */
 window.SR_BUILDS = {versionFallback:'16.23.1',lanes:{
 top:{
-  "Mathematically Correct Pantheon":[["Mathematically Correct Pantheon","Pantheon","Press the Attack","Q → E → W",["Blade of the Ruined King","Kraken Slayer","Dusk and Dawn","Guinsoo's Rageblade"],["Eclipse","Statikk Shiv","Voltaic Cyclosword","Black Cleaver","Titanic Hydra"],"","Precision",""],],
+  "Mathematically Correct Pantheon":[["Mathematically Correct Pantheon","Pantheon","Press the Attack","Q → E → W",["Blade of the Ruined King","Kraken Slayer","Dusk and Dawn","Guinsoo's Rageblade"],["Eclipse","Statikk Shiv","Voltaic Cyclosword","Black Cleaver","Titanic Hydra"],"","",""],],
   "Tank / Norm Fiddle":[
    ["Tank Fiddlesticks","Fiddlesticks","Deathfire Touch","W → Q → E",["Frozen Heart","Spirit Visage"],["Zhonya's Hourglass","Liandry's Torment","Abyssal Mask","Jak'Sho","Kaenic Rookern"],"","Domination","",["Ultimate Hunter"] ],
    ["AP Fiddlesticks","Fiddlesticks","Arcane Comet","W → Q → E",["Malignance","Liandry's Torment"],["Shadowflame","Rabadon's Deathcap","Hextech Rocketbelt","Zhonya's Hourglass","Void Staff"],"","Domination","",["Ultimate Hunter"] ]
@@ -9,36 +9,36 @@ top:{
   "Grasp Karma":[["Grasp Karma","Karma","Grasp of the Undying","Q → E → W",["Malignance OR Rod of Ages","Winter's Approach","Spirit Visage"],["Frozen Heart","Iceborn Gauntlet","Cosmic Drive","Randuin's Omen","Moonstone Renewer","Heartsteel"],"Tear","Sorcery",""]],
   "3 Cull Urgot":[["3 Cull Urgot","Urgot","Press the Attack","W → Q → E",["Cull ×3","Black Cleaver","Sterak's Gage"],["Youmuu's Ghostblade","Dead Man's Plate","Stridebreaker","Jak'Sho"],"Cull","Inspiration",""]],
   "AP / Big A Nasus":[
-   ["AP Nasus","Nasus","Summon Aery","E → W → Q",["Blackfire Torch","Liandry's Torment"],["Rylai's Crystal Scepter","Shadowflame","Bloodletter's Curse","Rabadon's Deathcap","Luden's Companion","Morellonomicon","Void Staff"],"Doran's Ring","Sorcery",""],
-   ["Big Bonk Nasus","Nasus","Fleet Footwork","Q → W → E",["Essence Reaver","Fiendhunter Bolts","Lord Dominik's Regards","Infinity Edge"],["Spirit Visage","Jak'Sho","Death's Dance","The Collector","Voltaic Cyclosword"],"","Precision",""]
+   ["AP Nasus","Nasus","Summon Aery","E → W → Q",["Blackfire Torch","Liandry's Torment"],["Rylai's Crystal Scepter","Shadowflame","Bloodletter's Curse","Rabadon's Deathcap","Luden's Companion","Morellonomicon","Void Staff"],"Doran's Ring","",""],
+   ["Big Bonk Nasus","Nasus","Fleet Footwork","Q → W → E",["Essence Reaver","Fiendhunter Bolts","Lord Dominik's Regards","Infinity Edge"],["Spirit Visage","Jak'Sho","Death's Dance","The Collector","Voltaic Cyclosword"],"","",""]
   ],
   "On Hit Lulu":[
    ["On-hit Lulu","Lulu","Lethal Tempo","Q → E → W",["Kraken Slayer OR Nashor's Tooth","Blade of the Ruined King","Guinsoo's Rageblade"],[],"","Inspiration",""],
-   ["AP Lulu","Lulu","Electrocute","Q → E → W",["Luden's Companion","Hextech Rocketbelt"],["Lich Bane","Zhonya's Hourglass","Rabadon's Deathcap","Mejai's Soulstealer","Nashor's Tooth"],"","Domination",""]
+   ["AP Lulu","Lulu","Electrocute","Q → E → W",["Luden's Companion","Hextech Rocketbelt"],["Lich Bane","Zhonya's Hourglass","Rabadon's Deathcap","Mejai's Soulstealer","Nashor's Tooth"],"","",""]
   ],
   "AD/AP Thresh":[
    ["Bruiser Thresh","Thresh","Grasp of the Undying","Q max",["Heartsteel","Titanic Hydra"],["Thornmail","Kaenic Rookern","Statikk Shiv","Hollow Radiance","Jak'Sho","Protoplasm"],"","Resolve",""],
    ["Crit Thresh","Thresh","Dark Harvest","E max",["Statikk Shiv","Stormrazor","Infinity Edge"],["The Collector","Rapid Firecannon","Lord Dominik's Regards","Essence Reaver","Bloodthirster"],"","Resolve",""]
   ],
   "Tankplank":[
-   ["Tankplank","Gangplank","Grasp of the Undying","Q → E → W",["Iceborn Gauntlet","Winter's Approach","Spirit Visage"],["Spear of Shojin","Liandry's Torment","Randuin's Omen","Unending Despair","Immortal Shieldbow"],"","Resolve",""],
-   ["AP Gangplank","Gangplank","Deathfire Touch","Q → E → W",["Lich Bane","Malignance","Liandry's Torment"],["Shadowflame","Stormsurge","Rabadon's Deathcap","Axiom Arc","Cryptbloom"],"","Sorcery",""]
+   ["Tankplank","Gangplank","Grasp of the Undying","Q → E → W",["Iceborn Gauntlet","Winter's Approach","Spirit Visage"],["Spear of Shojin","Liandry's Torment","Randuin's Omen","Unending Despair","Immortal Shieldbow"],"","",""],
+   ["AP Gangplank","Gangplank","Deathfire Touch","Q → E → W",["Lich Bane","Malignance","Liandry's Torment"],["Shadowflame","Stormsurge","Rabadon's Deathcap","Axiom Arc","Cryptbloom"],"","",""]
   ],
   "AP / Full Shred / Heal Morde for the End":[
-   ["AD Mordekaiser","Mordekaiser","Conqueror","Q → E → W",["Eclipse","Spear of Shojin"],["Sundered Sky","Sterak's Gage","Black Cleaver","Death's Dance","Overlord's Bloodmail"],"","Precision",""],
+   ["AD Mordekaiser","Mordekaiser","Conqueror","Q → E → W",["Eclipse","Spear of Shojin"],["Sundered Sky","Sterak's Gage","Black Cleaver","Death's Dance","Overlord's Bloodmail"],"","",""],
    ["Heal Mordekaiser","Mordekaiser","Conqueror","Q → E → W",["Dawncore","Spirit Visage"],["Redemption","Dusk and Dawn","Riftmaker","Hextech Gunblade"],"","Resolve","Healing-focused Resolve secondary; include Revitalize."]
   ],
   "AP Skarner":[["AP Skarner","Skarner","Arcane Comet","W max",["Liandry's Torment","Winter's Approach","Riftmaker"],["Blackfire Torch","Abyssal Mask","Bloodletter's Curse","Spear of Shojin","Cosmic Drive"],"Tear","Inspiration","",["Approach Velocity"] ]],
-  "AD Nidalee":[["AD Nidalee","Nidalee","Grasp of the Undying","Q → E → W",["Trinity Force OR Iceborn Gauntlet","Hullbreaker","Spear of Shojin"],["Sundered Sky","Blade of the Ruined King","Zhonya's Hourglass","Jak'Sho"],"","Resolve",""]],
-  "Heal Lee Sin":[["Heal Lee Sin","Lee Sin","Conqueror","W max",["Lifesteal Boots","Endless Hunger","Spirit Visage"],["Eclipse","Black Cleaver","Death's Dance","Sundered Sky"],"","Precision",""]],
-  "AD Fizz":[["AD Fizz","Fizz","Press the Attack","W → Q → E",["Blade of the Ruined King","Kraken Slayer OR Trinity Force","Dusk and Dawn"],["Wit's End","Terminus","Death's Dance","Sterak's Gage"],"","Domination",""]],
+  "AD Nidalee":[["AD Nidalee","Nidalee","Grasp of the Undying","Q → E → W",["Trinity Force OR Iceborn Gauntlet","Hullbreaker","Spear of Shojin"],["Sundered Sky","Blade of the Ruined King","Zhonya's Hourglass","Jak'Sho"],"","",""]],
+  "Heal Lee Sin":[["Heal Lee Sin","Lee Sin","Conqueror","W max",["Lifesteal Boots","Endless Hunger","Spirit Visage"],["Eclipse","Black Cleaver","Death's Dance","Sundered Sky"],"","",""]],
+  "AD Fizz":[["AD Fizz","Fizz","Press the Attack","W → Q → E",["Blade of the Ruined King","Kraken Slayer OR Trinity Force","Dusk and Dawn"],["Wit's End","Terminus","Death's Dance","Sterak's Gage"],"","",""]],
   "Tank HS / AD Teemo":[
    ["Tank Heartsteel Teemo","Teemo","Grasp of the Undying","E → Q → W",["Heartsteel","Swifties","Riftmaker"],["Statikk Shiv","Warmog's Armor","Malignance","Liandry's Torment","Dusk and Dawn"],"","Domination",""],
-   ["AD Teemo","Teemo","Press the Attack","E → Q → W",["Blade of the Ruined King","Kraken Slayer","Guinsoo's Rageblade"],["Nashor's Tooth","Statikk Shiv","Wit's End","Infinity Edge","Runaan's Hurricane","Lord Dominik's Regards"],"","Precision",""]
+   ["AD Teemo","Teemo","Press the Attack","E → Q → W",["Blade of the Ruined King","Kraken Slayer","Guinsoo's Rageblade"],["Nashor's Tooth","Statikk Shiv","Wit's End","Infinity Edge","Runaan's Hurricane","Lord Dominik's Regards"],"","",""]
   ],
   "AP Tahm":[["AP Tahm Kench","Tahm Kench","Stormraider's Surge","Q → W → E",["Dusk and Dawn","Riftmaker","Rabadon's Deathcap"],["Heartsteel","Rod of Ages","Shadowflame","Stormsurge","Void Staff"],"","Resolve",""]],
   "Lethality Illaoi":[["Lethality Illaoi","Illaoi","Dark Harvest","Q max",["Hubris","Voltaic Cyclosword","Serylda's Grudge"],["Youmuu's Ghostblade","Axiom Arc","Bastionbreaker","Endless Hunger","The Collector"],"","Precision",""]],
-  "AP Trynd":[["AP Tryndamere","Tryndamere","Grasp of the Undying","Q max",["Hextech Gunblade","Dusk and Dawn","Statikk Shiv"],["Rabadon's Deathcap","Lich Bane","Other AP items"],"","Resolve",""]],
+  "AP Trynd":[["AP Tryndamere","Tryndamere","Grasp of the Undying","Q max",["Hextech Gunblade","Dusk and Dawn","Statikk Shiv"],["Rabadon's Deathcap","Lich Bane","Other AP items"],"","",""]],
   "On Hit Bard":[["On-hit Bard","Bard","Lethal Tempo","W → Q → E",["Statikk Shiv","Guinsoo's Rageblade","Nashor's Tooth"],["Dusk and Dawn","Kraken Slayer","Blade of the Ruined King","Lich Bane"],"","Sorcery",""]],
   "Crit Olaf":[["Crit Olaf","Olaf","Lethal Tempo","E max",["Yun Tal Wildarrows","Fiendhunter Bolts","Infinity Edge"],["Kraken Slayer","Lord Dominik's Regards","Ravenous Hydra","Hexplate"],"","Domination",""]]
  },
