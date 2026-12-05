@@ -298,9 +298,10 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 const mainEntries=[
  {id:"fun",label:"Fun wheel",weight:1.4,color:"#4438c8"},
  {id:"jackpot",label:"Jackpot wheel",weight:0.25,color:"#a89a00"},
- {id:"choiceRules",label:"",weight:0.8,color:"#8523a8"},
- {id:"choice",label:"",weight:1,color:"#159b35"},
- {id:"choiceAlt",label:"",weight:0.3,color:"#20bcae"},
+ {id:"choiceRules",label:"Rules Wheel",weight:0.8,color:"#8523a8"},
+ {id:"ownChoice",label:"",weight:1,color:"#159b35"},
+ {id:"choice",label:"",weight:1,color:"#20bcae"},
+ {id:"choiceAlt",label:"",weight:0.5,color:"#c47a32"},
  {id:"low",label:"The low wheel",weight:1.2,color:"#4b2110"}
 ];
 const wheelData={
@@ -386,8 +387,8 @@ function resetSessions(){
  for(const p of Object.keys(sessions)){sessions[p]={rerollsLeft:maxRerolls,used:{fun:[],low:[]}};}
  refreshSessionStatus();
 }
-const playerChoiceLabels=()=>currentPlayer==="adam"?{choice:"Adam’s Choice",other:"Cody’s Choice"}:currentPlayer==="cody"?{choice:"Cody’s Choice",other:"Matt’s Choice"}:{choice:"Matt’s Choice",other:"Adam’s Choice"};
-const getMainEntries=()=>mainEntries.map(e=>({...e,label:e.id==="choice"?playerChoiceLabels().other:e.id==="choiceRules"?playerChoiceLabels().choice+" / Rules Wheel":e.id==="choiceAlt"?playerChoiceLabels().choice:e.label}));
+const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
+const getMainEntries=()=>mainEntries.map(e=>({...e,label:e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label}));
 const championColors={
  "Urgot":"#8b8c75","Pantheon":"#b96b35","Fiddle":"#344c35","Karma":"#36a58b","Nasus":"#b28a42","Lulu":"#b36bd1","Thresh":"#38a58b","Gangplank":"#c87932","Mordekaiser":"#633a9b","Skarner":"#8050c8","Nidalee":"#c99b52","Lee Sin":"#d58a43","Fizz":"#39b8c4","Teemo":"#75a84b","Tahm":"#477c62","Illaoi":"#258d83","Trynd":"#b84c46","Bard":"#d5a84c","Olaf":"#6d9fca",
  "Shen":"#478c9d","Twitch":"#80a64b","Malphite":"#8a929b","Gnar":"#c77a45","Briar":"#b9324a","Daisy":"#5c9a5a","Kha'Zix":"#7650a8","Elise":"#a83f4b","Sylas":"#4f8fbd","Nuclear Bear":"#b97842","Volibear":"#6f9fc9","Rammus":"#b98a43","Zac":"#5da65a","Warwick":"#598c56","Sion":"#a63b3b",
@@ -467,6 +468,7 @@ function playWheelTicks(){
 }
 function spin(){
  if(busy||!currentEntries.length)return;
+ const wasMainSpin=currentStage==="main";
  busy=true;
  playWheelTicks();spinButton.disabled=true;resultBox.textContent="The wheel is spinning...";
  const index=chooseWeighted(),total=currentEntries.reduce((s,e)=>s+e.weight,0);
@@ -495,6 +497,10 @@ function spin(){
    refreshSessionStatus();
   }
   handleResult(chosen.label);
+  if(wasMainSpin&&sessions[currentPlayer].rerollsLeft>0){
+   rerollButton.classList.remove("hidden");
+   rerollButton.textContent="↻ Reroll Main Wheel ("+sessions[currentPlayer].rerollsLeft+" left)";
+  }
  };
  canvas.addEventListener("transitionend",finish);
 }
@@ -691,7 +697,7 @@ function handleResult(label){
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
  if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Rumble is currently the most likely.");return;}
- if(label.endsWith(" / Rules Wheel")){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
+ if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
  backButton.classList.remove("hidden");
@@ -701,15 +707,20 @@ function goMain(){
  canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  titleBox.textContent="Main Wheel";subtitleBox.textContent="Spin to decide your challenge for this game.";stepBox.textContent="1";
  spinButton.classList.remove("hidden");spinButton.disabled=false;spinButton.textContent="🎡 Spin the Main Wheel";
- resultBox.textContent="Ready when you are.";weightNote.textContent="Weighted outcomes · Original Main Wheel odds preserved.";
+ resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.25 · Rules 0.8 · Your choice 1.0 · Friend choice 1.0 · Other friend 0.5 · Low Mastery 1.2.";
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
 document.getElementById("difficultySelect").addEventListener("change",e=>{maxRerolls=Number(e.target.value);resetSessions();goMain();resultBox.textContent="Difficulty changed · New session started.";});
 document.getElementById("newSession").addEventListener("click",()=>{resetSessions();goMain();resultBox.textContent="New session started · All rerolls and used results reset.";});
-rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if(busy||data.rerollsLeft<=0||!currentEntries.length)return;
- if(currentWheelKind&&lastRolledLabel){data.used[currentWheelKind]=data.used[currentWheelKind].filter(name=>name!==lastRolledLabel);lastRolledLabel=null;currentEntries=normalizeEntries(currentWheelBase.filter(item=>!data.used[currentWheelKind].includes(Array.isArray(item)?item[0]:item)));currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";}
- data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spinButton.classList.remove("hidden");spinButton.disabled=false;spin();});
+rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if(busy||data.rerollsLeft<=0)return;
+ if(!currentWheelKind){goMain();data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spin();}
+ else{
+  if(!currentEntries.length)return;
+  if(lastRolledLabel){data.used[currentWheelKind]=data.used[currentWheelKind].filter(name=>name!==lastRolledLabel);lastRolledLabel=null;currentEntries=normalizeEntries(currentWheelBase.filter(item=>!data.used[currentWheelKind].includes(Array.isArray(item)?item[0]:item)));currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";}
+  data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spinButton.classList.remove("hidden");spinButton.disabled=false;spin();
+ }
+});
 currentEntries=normalizeEntries(getMainEntries());drawWheel();refreshSessionStatus();
 spinButton.addEventListener("click",spin);
 document.querySelectorAll("#flowRoles .role").forEach(btn=>btn.addEventListener("click",()=>{
