@@ -364,7 +364,7 @@ const rules=[
  "Ping the jungler every 2 minutes",
  "Play with the map at max scale"
 ];
-const jackpot=[["Ezreal",0.6],["Rumble",3],["Mel",1]];
+const jackpot=[["Ezreal",90],["Rumble",9],["Yuumi",1]];
 const roleNames={top:"Top",jungle:"Jungle",mid:"Mid",adc:"ADC",support:"Support"};
 const colors=["#4438c8","#a89a00","#159b35","#8523a8","#20bcae","#4b2110","#0d7f71","#d34b25","#2768bd","#7c3db5","#c49b22","#167d35","#1e94a8","#a7252d","#7542ad","#d1bb17","#2b9c71","#2a547b"];
 const canvas=document.getElementById("activeWheelCanvas"),ctx=canvas.getContext("2d");
@@ -696,7 +696,7 @@ function handleResult(label){
  if(currentStage!=="main")return;
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
- if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Rumble is currently the most likely.");return;}
+ if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Ezreal 90% · Rumble 9% · Yuumi 1%.");return;}
  if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
