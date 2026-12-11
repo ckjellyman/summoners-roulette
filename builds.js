@@ -102,6 +102,7 @@ adc:{
 
  },
 support:{
+   "Kayle Support":[["Kayle Support","Kayle","Guardian","",[ "Locket of the Iron Solari"],["Moonstone Renewer","Frozen Heart","Knight's Vow","Zeke's Convergence","Ardent Censer","Redemption","Dawncore","Echoes of Helia"],"","Domination","",["Sixth Sense","Ultimate Hunter"]]],
   "Sett":[["Sett Support","Sett","Conqueror","W → Q → E",["Zeke's Convergence","Stridebreaker"],["Heartsteel","Overlord's Bloodmail","Knight's Vow","Dead Man's Plate","Bandlepipes"],"","Resolve",""]],
   "Full AP Amumu":[["Full AP Amumu","Amumu","Dark Harvest","Q → E → W",["Malignance","Stormsurge"],["Shadowflame","Liandry's Torment","Hextech Rocketbelt","Imperial Mandate","Rabadon's Deathcap","Void Staff"],"","Sorcery",""]],
   "Heartsteel Pyke":[["Heartsteel Pyke","Pyke","Hail of Blades","Q → E → W",["Heartsteel","Umbral Glaive","Edge of Night"],["Youmuu's Ghostblade","Axiom Arc","Overlord's Bloodmail","Dead Man's Plate","Voltaic Cyclosword"],"","Sorcery",""]],
