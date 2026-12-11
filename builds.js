@@ -65,6 +65,7 @@ jungle:{
   "Lethality Sion":[["Lethality Sion","Sion","Stormraider's Surge","Q → W → E",["Youmuu's Ghostblade","Axiom Arc","The Collector","Lord Dominik's Regards"],["Heartsteel","Edge of Night","Infinity Edge","Voltaic Cyclosword"],"","Inspiration",""]]
  },
 mid:{
+   "Nuclear Blitzcrank":[["Nuclear Blitzcrank","Blitzcrank","Hail of Blades","Q → E → W",["Statikk Shiv","Dusk and Dawn","Shadowflame","Stormsurge","Rabadon's Deathcap"],["Void Staff","Zhonya's Hourglass","Banshee's Veil","Hextech Rocketbelt"],"","Sorcery",""]],
    "HP Regen Sett":[["HP Regen Sett","Sett","Conqueror","",[ "Rejuvenation Bead","Rejuvenation Bead","Rejuvenation Bead","Rejuvenation Bead","Rejuvenation Bead","Heartsteel","Warmog's Armor","Spirit Visage"],["Hollow Radiance","Kaenic Rookern","Jak'Sho, The Protean","Overlord's Bloodmail"],"Doran's Shield","Resolve","",["Second Wind"]]],
   "Full AP Galio":[["Full AP Galio","Galio","Electrocute","Q → W → E",["Stormsurge","Shadowflame","Rabadon's Deathcap"],["Zhonya's Hourglass","Hextech Rocketbelt","Imperial Mandate","Mejai's Soulstealer","Lich Bane","Void Staff"],"","Resolve",""]],
   "Tank Azir":[["Tank Azir","Azir","Grasp of the Undying","W → Q → E",["Liandry's Torment","Frozen Heart","Abyssal Mask"],["Morellonomicon","Mejai's Soulstealer","Jak'Sho","Randuin's Omen","Zhonya's Hourglass","Wit's End"],"","Precision",""]],
