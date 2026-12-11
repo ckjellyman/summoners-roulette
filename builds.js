@@ -1,6 +1,7 @@
 /* Summoner's Roulette build library. Riot Data Dragon assets are used for real game icons. Unmatched legacy/custom items remain text-only. */
 window.SR_BUILDS = {versionFallback:'16.23.1',lanes:{
 top:{
+   "Thief Ornn":[["Thief Ornn","Ornn","Unsealed Spellbook","",["Copy whatever your opponent builds"],[],"","Resolve",""]],
   "Mathematically Correct Pantheon":[["Mathematically Correct Pantheon","Pantheon","Press the Attack","Q → E → W",["Blade of the Ruined King","Kraken Slayer","Dusk and Dawn","Guinsoo's Rageblade"],["Eclipse","Statikk Shiv","Voltaic Cyclosword","Black Cleaver","Titanic Hydra"],"","",""],],
   "Tank / Norm Fiddle":[
    ["Tank Fiddlesticks","Fiddlesticks","Deathfire Touch","W → Q → E",["Frozen Heart","Spirit Visage"],["Zhonya's Hourglass","Liandry's Torment","Abyssal Mask","Jak'Sho","Kaenic Rookern"],"","Domination","",["Ultimate Hunter"] ],
