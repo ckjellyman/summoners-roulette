@@ -125,6 +125,7 @@ support:{
    ["AD Jarvan IV","Jarvan IV","Hail of Blades","Q → E → W",["Umbral Glaive","Zeke's Convergence","Voltaic Cyclosword"],["Eclipse","Locket of the Iron Solari","Sundered Sky","Profane Hydra","Hubris"],"","Inspiration",""],
    ["Enchanter Jarvan IV","Jarvan IV","Summon Aery","E → Q → W",["Ardent Censer","Zeke's Convergence","Redemption"],["Whispering Circlet","Bandlepipes","Moonstone Renewer","Zhonya's Hourglass","Echoes of Helia"],"","Resolve","Shield allies with Aery and use flag attack speed to trigger it."]
   ],
-  "Orianna":[["Orianna Support","Orianna","Summon Aery","Q → W → E",["Echoes of Helia","Whispering Circlet","Moonstone Renewer"],["Mikael's Blessing","Malignance","Staff of Flowing Water","Zhonya's Hourglass","Redemption","Knight's Vow"],"","Resolve",""]]
+  "Orianna":[["Orianna Support","Orianna","Summon Aery","Q → W → E",["Echoes of Helia","Whispering Circlet","Moonstone Renewer"],["Mikael's Blessing","Malignance","Staff of Flowing Water","Zhonya's Hourglass","Redemption","Knight's Vow"],"","Resolve",""]],
+  "Lethality Ezreal":[["Lethality Ezreal","Ezreal","First Strike","Q → W → E",["Umbral Glaive","Voltaic Cyclosword"],["Bastionbreaker","Edge of Night","Hubris","Serpent's Fang","Serylda's Grudge"],"","Precision",""]]
  }
 }};
