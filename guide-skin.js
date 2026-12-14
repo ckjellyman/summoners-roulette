@@ -50,7 +50,7 @@ const css=`
  .gs-panel{padding:10px 12px 14px}
  .gs-row{gap:10px}
  .gs-tile{width:62px;height:62px}
- .gs-bottom{grid-template-columns:1fr;gap:18px;padding:14px 10px}
+ .gs-bottom,.gs-bottom[style*="--cols:3"]{grid-template-columns:1fr;gap:18px;padding:14px 10px}
  .gs-col{padding:0}
  .gs-col+.gs-col{border-left:0;border-top:1px solid rgba(200,165,95,.45);padding-top:14px}
  .gs-key img{width:70px;height:70px}
