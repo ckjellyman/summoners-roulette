@@ -5,7 +5,8 @@ const HEAD="Oswald,'Arial Narrow',Impact,sans-serif";
 const TITLE="Cinzel,'Trajan Pro',Georgia,serif";
 const css=`
 .guide-card{width:min(96vw,780px)!important;border-radius:14px;border:1px solid #8c7648}
-.gs-wrap{position:relative;isolation:isolate;background:#0a0f1a 70% top/cover no-repeat;overflow:hidden}
+.gs-wrap{position:relative;isolation:isolate;background:#0a0f1a;overflow:hidden}
+.gs-bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:65% top}
 .gs-wrap:before{content:"";position:absolute;inset:0;z-index:0;background:
  radial-gradient(ellipse at 50% 30%,rgba(6,6,14,.15),rgba(6,6,14,.55) 70%),
  linear-gradient(180deg,rgba(6,6,14,.25),rgba(6,6,14,.45) 45%,rgba(6,6,14,.8))}
@@ -14,7 +15,6 @@ const css=`
 .gs-title{margin:0;font:700 clamp(2rem,7vw,3.4rem)/1.05 ${TITLE};text-align:center;
  background:linear-gradient(180deg,#fbe7b0 0%,#e2bd6b 45%,#b98a3e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 6px rgba(0,0,0,.9)) drop-shadow(0 0 18px rgba(0,0,0,.6))}
-.gs-patch{color:#f0e6d2;font-size:1.05rem;margin-top:6px;letter-spacing:.04em;text-shadow:0 2px 8px #000}
 .gs-panel{width:fit-content;max-width:100%;padding:12px 22px 18px;border:1.5px solid #b8955a;border-radius:12px;
  background:linear-gradient(180deg,rgba(14,12,20,.82),rgba(8,8,14,.78));box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 10px 28px rgba(0,0,0,.55)}
 .gs-panel h4,.gs-col h4{margin:0 0 12px;text-align:center;font:700 clamp(1.15rem,3.4vw,1.55rem)/1 ${HEAD};letter-spacing:.07em;text-transform:uppercase;
@@ -27,6 +27,7 @@ const css=`
 .gs-or{color:#e0c27f;font:700 .85rem ${HEAD};letter-spacing:.08em;text-transform:uppercase}
 .gs-group{display:flex;align-items:center;gap:8px}
 .gs-bottom{width:100%;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));padding:16px 6px 20px}
+.gs-bottom[style*="--cols:3"]{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.45fr)}
 .gs-col{padding:0 16px;display:flex;flex-direction:column;align-items:center}
 .gs-col+.gs-col{border-left:1px solid rgba(200,165,95,.45)}
 .gs-key{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f0e6d2;font-size:.95rem;text-align:center}
@@ -61,7 +62,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 const lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Oswald:wght@500;700&display=swap";document.head.appendChild(lk);
 
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const STARTERS=/^(doran|tear|cull|dark seal|world atlas|long sword|amplifying tome|corrupting|scorchclaw|mosstomper|gustwalker)/i;
+const STARTERS=/^(doran|tear|cull|dark seal|world atlas|long sword|amplifying tome|scorchclaw|mosstomper|gustwalker)/i;
 
 function tile(name){
  const a=itemAsset(name);
@@ -76,7 +77,8 @@ function itemPanel(title,list){
  }).join("")+'</div></section>';
 }
 function startItems(d){
- const s=String(d[6]||"").trim();
+ const own=String(d[6]||"").trim();
+ const s=own||String((window.SR_BUILDS.starters||{})[d[0]]||"").trim();
  if(!s)return [];
  /* A real starter item gets a Health Potion beside it, like the in-game shop's recommended start. */
  return STARTERS.test(s)?[s,"Health Potion"]:[s];
@@ -111,7 +113,7 @@ async function skillCol(d){
 }
 function notesCol(d){
  const t=typeof d[8]==="string"?d[8].trim():"";
- let lines=t.length>3?t.split(/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
+ let lines=t.length>3?t.split(t.includes("\n")?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
  if(!lines.length){
   /* No written notes: summarise the build from its own data. */
   const core=(d[4]||[]).map(x=>String(x).split(" OR ")[0]);
@@ -123,16 +125,34 @@ function notesCol(d){
  if(!lines.length)return "";
  return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>';
 }
-function patchLabel(){
- const v=String(riotAssets.version||"").split(".");
- return v.length>1&&!isNaN(v[0])?(Number(v[0])+10)+"."+v[1]:String(riotAssets.version||"");
+/* Background: a random skin's splash art for the champion. Splash images live at an
+   unversioned Data Dragon path (cdn/img/champion/splash/<Id>_<skinNum>.jpg). */
+const SPLASH="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/";
+const skinCache={};
+function champFor(name){
+ return Object.values(riotAssets.champions||{}).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
+}
+async function randomSplash(name){
+ const c=champFor(name);
+ if(!c)return null;
+ if(!skinCache[c.id]){
+  try{
+   const j=await fetch(ddragonRoot+riotAssets.version+"/data/en_US/champion/"+c.id+".json").then(r=>r.json());
+   skinCache[c.id]=(j.data?.[c.id]?.skins||[]).map(s=>s.num);
+  }catch(e){skinCache[c.id]=[0];}
+ }
+ const nums=skinCache[c.id].length?skinCache[c.id]:[0];
+ const n=nums[Math.floor(Math.random()*nums.length)];
+ return {url:SPLASH+c.id+"_"+n+".jpg",fallback:SPLASH+c.id+"_0.jpg"};
 }
 window.renderBuildCard=async function(d){
- const splash=championSplashAsset(d[1]);
+ const splash=await randomSplash(d[1]);
  const lane=roleNames[activeGuideLane]||"";
  const cols=[runeCol(d),await skillCol(d),notesCol(d)].filter(Boolean);
- return '<div class="gs-wrap"'+(splash?' style="background-image:url('+splash+')"':'')+'><div class="gs-inner">'+
-  '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3><div class="gs-patch">Patch '+esc(patchLabel())+'</div></header>'+
+ return '<div class="gs-wrap">'+
+  (splash?'<img class="gs-bg" alt="" src="'+splash.url+'" onerror="if(this.src!==\''+splash.fallback+'\')this.src=\''+splash.fallback+'\';else this.remove()">':'')+
+  '<div class="gs-inner">'+
+  '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3></header>'+
   itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+
   (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+
   '</div></div>';
