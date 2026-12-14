@@ -1,96 +1,162 @@
 (function(){
-const F="Oswald,'Arial Narrow',Impact,sans-serif";
+/* Fun build infographic: full splash art, gold title, stacked item panels, and a
+   runes / skill order / build notes footer panel. Overrides renderBuildCard in index.html. */
+const HEAD="Oswald,'Arial Narrow',Impact,sans-serif";
+const TITLE="Cinzel,'Trajan Pro',Georgia,serif";
 const css=`
-.guide-card{width:min(96vw,580px)!important;border-radius:12px;border:1px solid #8c7648}
-.gs-wrap{position:relative;isolation:isolate;background:#0a0f1a center top/cover no-repeat}
-.gs-wrap:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(3,8,16,.3),rgba(3,8,16,.62) 40%,rgba(3,8,16,.84))}
-.gs-inner{position:relative;z-index:1;padding:28px 16px 18px;display:grid;gap:12px;justify-items:center}
-.gs-title{margin:0;font:700 clamp(1.8rem,6vw,2.6rem)/1.05 ${F};color:#d9b86a;text-align:center;text-shadow:0 3px 14px #000}
-.gs-patch{color:#f0e6d2;font-size:.85rem;margin-top:-6px;text-shadow:0 2px 8px #000}
-.gs-panel{width:fit-content;max-width:100%;min-width:min(100%,220px);padding:10px 14px 12px;border:1px solid rgba(200,170,110,.4);border-radius:12px;background:rgba(5,9,16,.62);backdrop-filter:blur(2px)}
-.gs-panel h4{margin:0 0 8px;text-align:center;font:700 1rem ${F};letter-spacing:.06em;text-transform:uppercase;color:#cdb98a}
-.gs-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:flex-start}
-.gs-item{width:78px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.66rem;color:#dbe4ef}
-.gs-item img,.gs-ph{width:66px;height:66px;object-fit:cover;border:2px solid #b8955a;background:#0a0f1a}
-.gs-ph{display:grid;place-items:center;font-size:.6rem;padding:3px;overflow-wrap:anywhere;color:#f1d99a}
-.gs-or{align-self:center;color:#c8aa6e;font-style:normal;font-size:.75rem}
-.gs-runes{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;text-align:left}
-.gs-rg h5{margin:0 0 6px;color:#c8aa6e;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
-.gs-rune{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:.8rem;color:#f0e6d2}
-.gs-ri{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#101c2c;border:1px solid #8c7648;display:grid;place-items:center;overflow:hidden}
-.gs-ri img{width:100%;height:100%;object-fit:contain}
-.gs-rune.big{font-weight:700}
-.gs-rune.big .gs-ri{width:44px;height:44px;flex-basis:44px;border:2px solid #c8aa6e}
-.gs-two{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
-.gs-skills{display:flex;align-items:center;justify-content:center;gap:6px}
-.gs-sk{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.8rem;color:#f4d27d}
-.gs-sk img,.gs-sk .gs-ph{width:50px;height:50px;border:2px solid #b8955a}
-.gs-ar{color:#c8aa6e;font-style:normal}
-.gs-notes{margin:0;padding-left:18px;font-size:.82rem;color:#e5ebf3;max-width:270px}
-.gs-notes li{margin:3px 0}
+.guide-card{width:min(96vw,780px)!important;border-radius:14px;border:1px solid #8c7648}
+.gs-wrap{position:relative;isolation:isolate;background:#0a0f1a;overflow:hidden}
+.gs-bg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:65% top}
+.gs-wrap:before{content:"";position:absolute;inset:0;z-index:0;background:
+ radial-gradient(ellipse at 50% 30%,rgba(6,6,14,.15),rgba(6,6,14,.55) 70%),
+ linear-gradient(180deg,rgba(6,6,14,.25),rgba(6,6,14,.45) 45%,rgba(6,6,14,.8))}
+.gs-inner{position:relative;z-index:1;padding:34px 18px 22px;display:grid;gap:16px;justify-items:center}
+.gs-head{text-align:center;margin-bottom:4px}
+.gs-title{margin:0;font:700 clamp(2rem,7vw,3.4rem)/1.05 ${TITLE};text-align:center;
+ background:linear-gradient(180deg,#fbe7b0 0%,#e2bd6b 45%,#b98a3e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 3px 6px rgba(0,0,0,.9)) drop-shadow(0 0 18px rgba(0,0,0,.6))}
+.gs-panel{width:fit-content;max-width:100%;padding:12px 22px 18px;border:1.5px solid #b8955a;border-radius:12px;
+ background:linear-gradient(180deg,rgba(14,12,20,.82),rgba(8,8,14,.78));box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 10px 28px rgba(0,0,0,.55)}
+.gs-panel h4,.gs-col h4{margin:0 0 12px;text-align:center;font:700 clamp(1.15rem,3.4vw,1.55rem)/1 ${HEAD};letter-spacing:.07em;text-transform:uppercase;
+ background:linear-gradient(180deg,#f7e2a6,#cfa453);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gs-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;align-items:center}
+.gs-tile{width:86px;height:86px;border:2px solid #c9a25b;background:#0a0f1a;box-shadow:0 0 0 1px #000,0 4px 12px rgba(0,0,0,.6);display:block}
+.gs-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.gs-ph{display:grid;place-items:center;text-align:center;font:600 .68rem/1.15 system-ui,sans-serif;padding:4px;overflow-wrap:anywhere;color:#f1d99a;
+ background:radial-gradient(circle at 50% 35%,#2a2240,#0c0a16)}
+.gs-or{color:#e0c27f;font:700 .85rem ${HEAD};letter-spacing:.08em;text-transform:uppercase}
+.gs-group{display:flex;align-items:center;gap:8px}
+.gs-bottom{width:100%;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));padding:16px 6px 20px}
+.gs-bottom[style*="--cols:3"]{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.45fr)}
+.gs-col{padding:0 16px;display:flex;flex-direction:column;align-items:center}
+.gs-col+.gs-col{border-left:1px solid rgba(200,165,95,.45)}
+.gs-key{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f0e6d2;font-size:.95rem;text-align:center}
+.gs-key img{width:86px;height:86px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(255,190,80,.55))}
+.gs-key .gs-noimg{width:70px;height:70px;border-radius:50%;border:2px solid #c9a25b;display:grid;place-items:center;color:#f1d99a;font-size:1.6rem}
+.gs-minis{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.gs-mini{width:42px;height:42px;border-radius:50%;border:1.5px solid #b08a4c;background:radial-gradient(circle,#3a2a14,#120c06);display:grid;place-items:center;overflow:hidden}
+.gs-mini img{width:82%;height:82%;object-fit:contain}
+.gs-mini span{font-size:.55rem;color:#f1d99a;text-align:center;line-height:1}
+.gs-sec{margin-top:8px;color:#bfb39a;font-size:.78rem;letter-spacing:.04em;text-align:center}
+.gs-skills{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin-top:6px}
+.gs-sk{display:flex;flex-direction:column;align-items:center;gap:8px;color:#f0e6d2;font:500 1.35rem ${HEAD}}
+.gs-sk .gs-tile{width:58px;height:58px}
+.gs-sk .gs-ph{font-size:1.2rem}
+.gs-ar{color:#f0e6d2;font-style:normal;font-size:1.3rem;margin-top:64px}
+.gs-notes{margin:0;padding-left:18px;font-size:.92rem;line-height:1.35;color:#eef1f6;text-align:left}
+.gs-notes li{margin:4px 0}
+@media(max-width:640px){
+ .gs-inner{padding:26px 10px 16px;gap:12px}
+ .gs-panel{padding:10px 12px 14px}
+ .gs-row{gap:10px}
+ .gs-tile{width:62px;height:62px}
+ .gs-bottom,.gs-bottom[style*="--cols:3"]{grid-template-columns:1fr;gap:18px;padding:14px 10px}
+ .gs-col{padding:0}
+ .gs-col+.gs-col{border-left:0;border-top:1px solid rgba(200,165,95,.45);padding-top:14px}
+ .gs-key img{width:70px;height:70px}
+ .gs-sk .gs-tile{width:52px;height:52px}
+ .gs-ar{margin-top:16px}
+}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
-const lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap";document.head.appendChild(lk);
+const lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Oswald:wght@500;700&display=swap";document.head.appendChild(lk);
+
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const SHARD_ICONS={"adaptive force":"StatModsAdaptiveForceIcon.png","attack speed":"StatModsAttackSpeedIcon.png","ability haste":"StatModsCDRScalingIcon.png","move speed":"StatModsMovementSpeedIcon.png","movement speed":"StatModsMovementSpeedIcon.png","health scaling":"StatModsHealthScalingIcon.png","health":"StatModsHealthPlusIcon.png","tenacity and slow resist":"StatModsTenacityIcon.png","armor":"StatModsArmorIcon.png","magic resist":"StatModsMagicResIcon.png"};
+const STARTERS=/^(doran's|tear|cull|dark seal|world atlas|long sword|amplifying tome|scorchclaw|mosstomper|gustwalker)/i;
+
 function tile(name){
  const a=itemAsset(name);
- return '<div class="gs-item">'+(a?'<img src="'+a.url+'" alt="'+esc(name)+'" title="'+esc(name)+'">':'<b class="gs-ph">'+esc(name)+'</b>')+'<span>'+esc(name)+'</span></div>';
+ return a?'<span class="gs-tile" title="'+esc(name)+'"><img src="'+a.url+'" alt="'+esc(name)+'"></span>'
+         :'<span class="gs-tile gs-ph" title="'+esc(name)+'">'+esc(name)+'</span>';
 }
 function itemPanel(title,list){
  if(!list||!list.length)return "";
- return '<section class="gs-panel"><h4>'+title+'</h4><div class="gs-row">'+list.map(x=>String(x).split(" OR ").map(tile).join('<i class="gs-or">or</i>')).join("")+'</div></section>';
+ return '<section class="gs-panel"><h4>'+title+'</h4><div class="gs-row">'+list.map(x=>{
+  const parts=String(x).split(" OR ");
+  return parts.length>1?'<span class="gs-group">'+parts.map(tile).join('<i class="gs-or">or</i>')+'</span>':tile(parts[0]);
+ }).join("")+'</div></section>';
 }
-function runeRow(name,big){
+function startItems(d){
+ const own=String(d[6]||"").trim();
+ const pick=own||(window.SR_BUILDS.starters||{})[d[0]]||"";
+ if(Array.isArray(pick))return pick.filter(Boolean);
+ const s=String(pick).trim();
+ if(!s)return [];
+ /* A real starter item gets a Health Potion beside it, like the in-game shop's recommended start. */
+ return STARTERS.test(s)?[s,"Health Potion"]:[s];
+}
+function mini(name){
  const a=runeAsset(name);
- return '<div class="gs-rune'+(big?' big':'')+'"><span class="gs-ri">'+(a?'<img src="'+a.url+'" alt="">':'')+'</span><span>'+esc(name)+'</span></div>';
+ return '<span class="gs-mini" title="'+esc(name)+'">'+(a?'<img src="'+a.url+'" alt="'+esc(name)+'">':'<span>'+esc(name)+'</span>')+'</span>';
 }
-function shardRow(name){
- const f=SHARD_ICONS[String(name).toLowerCase()];
- return '<div class="gs-rune"><span class="gs-ri">'+(f?'<img src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/'+f+'" alt="" onerror="this.remove()">':'')+'</span><span>'+esc(name)+'</span></div>';
-}
-function runeGroup(title,rows){return rows?'<div class="gs-rg"><h5>'+esc(title)+'</h5>'+rows+'</div>':"";}
-function runePanel(d){
+function runeCol(d){
  const r=d[10]||{};
  const prim=r.primary||(d[2]?[d[2]]:[]);
+ const key=prim[0];
+ const ka=key?runeAsset(key):null;
  const sec=r.secondary||d[9]||[];
- const pTree=prim[0]&&runeAsset(prim[0])?runeAsset(prim[0]).tree:"Primary";
- const sTree=d[7]||(sec[0]&&runeAsset(sec[0])?runeAsset(sec[0]).tree:"");
- const secRows=sec.length?sec.map(n=>runeRow(n)).join(""):(d[7]?runeRow(d[7]):"");
- const shards=r.shards||[];
- return '<section class="gs-panel"><h4>Runes</h4><div class="gs-runes">'+
-  runeGroup(pTree,prim.map((n,i)=>runeRow(n,i===0)).join(""))+
-  runeGroup("Secondary"+(sTree?" · "+sTree:""),secRows)+
-  (shards.length?runeGroup("Shards",shards.map(shardRow).join("")):"")+
-  '</div></section>';
+ const secTree=d[7]||(sec[0]&&runeAsset(sec[0])?runeAsset(sec[0]).tree:"");
+ const minis=prim.slice(1).concat(sec);
+ const treeIcon=secTree&&!minis.length?mini(secTree):"";
+ return '<div class="gs-col"><h4>Runes</h4>'+
+  (key?'<div class="gs-key">'+(ka?'<img src="'+ka.url+'" alt="">':'<span class="gs-noimg">✦</span>')+'<span>'+esc(key)+'</span></div>':'')+
+  (minis.length||treeIcon?'<div class="gs-minis">'+minis.map(mini).join("")+treeIcon+'</div>':'')+
+  (secTree?'<div class="gs-sec">Secondary · '+esc(secTree)+'</div>':'')+
+  '</div>';
 }
-async function skillPanel(d){
+async function skillCol(d){
  const order=String(d[3]||"").match(/[QWER]/gi)||[];
  if(!order.length)return "";
  const sp=await championSpellAssets(d[1]);
- return '<section class="gs-panel"><h4>Skill order</h4><div class="gs-skills">'+order.map((l,i)=>{
-  const s=sp["QWER".indexOf(l.toUpperCase())];
-  return (i?'<i class="gs-ar">→</i>':'')+'<div class="gs-sk">'+(s?'<img src="'+s.url+'" alt="'+esc(s.name)+'">':'<b class="gs-ph">'+l.toUpperCase()+'</b>')+'<span>'+l.toUpperCase()+'</span></div>';
- }).join("")+'</div></section>';
+ return '<div class="gs-col"><h4>Skill order</h4><div class="gs-skills">'+order.map((l,i)=>{
+  const L=l.toUpperCase(),s=sp["QWER".indexOf(L)];
+  return (i?'<i class="gs-ar">→</i>':'')+'<div class="gs-sk">'+(s?'<span class="gs-tile"><img src="'+s.url+'" alt="'+esc(s.name)+'"></span>':'<span class="gs-tile gs-ph">'+L+'</span>')+'<span>'+L+'</span></div>';
+ }).join("")+'</div>'+(/max/i.test(d[3])&&order.length===1?'<div class="gs-sec">'+esc(d[3])+'</div>':'')+'</div>';
 }
-function notesPanel(d){
+function notesCol(d){
  const t=typeof d[8]==="string"?d[8].trim():"";
- if(t.length<4)return "";
- const lines=t.split(/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean);
- return '<section class="gs-panel"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></section>';
+ let lines=t.length>3?t.split(t.includes("\n")?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
+ if(!lines.length){
+  /* No written notes: summarise the build from its own data. */
+  const core=(d[4]||[]).map(x=>String(x).split(" OR ")[0]);
+  if(d[2])lines.push(d[2]+" keystone"+(d[7]?" with "+d[7]+" secondary":""));
+  if(core[0])lines.push("Rush "+core[0]+" first");
+  if(core.length>1)lines.push("Complete "+core.slice(1).join(", ")+" next");
+  if((d[5]||[]).length)lines.push("Flex situational items to the game");
+ }
+ if(!lines.length)return "";
+ return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>';
 }
-function patchLabel(){
- const v=String(riotAssets.version||"").split(".");
- return v.length>1&&!isNaN(v[0])?(Number(v[0])+10)+"."+v[1]:String(riotAssets.version||"");
+/* Background: a random skin's splash art for the champion. Splash images live at an
+   unversioned Data Dragon path (cdn/img/champion/splash/<Id>_<skinNum>.jpg). */
+const SPLASH="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/";
+const skinCache={};
+function champFor(name){
+ return Object.values(riotAssets.champions||{}).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
+}
+async function randomSplash(name){
+ const c=champFor(name);
+ if(!c)return null;
+ if(!skinCache[c.id]){
+  try{
+   const j=await fetch(ddragonRoot+riotAssets.version+"/data/en_US/champion/"+c.id+".json").then(r=>r.json());
+   skinCache[c.id]=(j.data?.[c.id]?.skins||[]).map(s=>s.num);
+  }catch(e){skinCache[c.id]=[0];}
+ }
+ const nums=skinCache[c.id].length?skinCache[c.id]:[0];
+ const n=nums[Math.floor(Math.random()*nums.length)];
+ return {url:SPLASH+c.id+"_"+n+".jpg",fallback:SPLASH+c.id+"_0.jpg"};
 }
 window.renderBuildCard=async function(d){
- const splash=championSplashAsset(d[1]);
+ const splash=await randomSplash(d[1]);
  const lane=roleNames[activeGuideLane]||"";
- const skills=await skillPanel(d),notes=notesPanel(d);
- return '<div class="gs-wrap"'+(splash?' style="background-image:url('+splash+')"':'')+'><div class="gs-inner">'+
-  '<h3 class="gs-title">'+esc(d[0])+'</h3><div class="gs-patch">Patch '+esc(patchLabel())+(lane?' · '+esc(lane):'')+'</div>'+
-  itemPanel("Start items",d[6]?[d[6]]:[])+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+runePanel(d)+
-  (skills||notes?'<div class="gs-two">'+skills+notes+'</div>':'')+
+ const cols=[runeCol(d),await skillCol(d),notesCol(d)].filter(Boolean);
+ return '<div class="gs-wrap">'+
+  (splash?'<img class="gs-bg" alt="" src="'+splash.url+'" onerror="if(this.src!==\''+splash.fallback+'\')this.src=\''+splash.fallback+'\';else this.remove()">':'')+
+  '<div class="gs-inner">'+
+  '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3></header>'+
+  itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+
+  (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+
   '</div></div>';
 };
 })();
