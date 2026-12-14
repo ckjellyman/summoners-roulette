@@ -130,6 +130,7 @@ support:{
  }
 },
 /* Starter items for builds that don't list one in slot 7 (a build's own start item wins).
+   A single item gets a Health Potion shown next to it; a list like ["Long Sword","Refillable Potion"] is shown exactly as written.
    General rule of thumb: Doran's Blade for AD/on-hit, Doran's Ring for AP, Doran's Shield for tanky/sustain,
    a jungle pet for jungle, World Atlas for support. Edit any of these freely. */
 starters:{
@@ -178,7 +179,7 @@ starters:{
   "Tank Azir":"Doran's Ring",
   "AP Ezreal":"Doran's Ring",
   "On-hit Ahri":"Doran's Blade",
-  "AP Irelia":"Doran's Ring",
+  "AP Irelia":["Long Sword","Refillable Potion"],
   "AP / Attack Speed Akshan":"Doran's Ring",
   "AP Kog'Maw":"Doran's Ring",
   "Lethality Vi":"Doran's Blade",

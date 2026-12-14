@@ -62,7 +62,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 const lk=document.createElement("link");lk.rel="stylesheet";lk.href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Oswald:wght@500;700&display=swap";document.head.appendChild(lk);
 
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const STARTERS=/^(doran|tear|cull|dark seal|world atlas|long sword|amplifying tome|scorchclaw|mosstomper|gustwalker)/i;
+const STARTERS=/^(doran's|tear|cull|dark seal|world atlas|long sword|amplifying tome|scorchclaw|mosstomper|gustwalker)/i;
 
 function tile(name){
  const a=itemAsset(name);
@@ -78,7 +78,9 @@ function itemPanel(title,list){
 }
 function startItems(d){
  const own=String(d[6]||"").trim();
- const s=own||String((window.SR_BUILDS.starters||{})[d[0]]||"").trim();
+ const pick=own||(window.SR_BUILDS.starters||{})[d[0]]||"";
+ if(Array.isArray(pick))return pick.filter(Boolean);
+ const s=String(pick).trim();
  if(!s)return [];
  /* A real starter item gets a Health Potion beside it, like the in-game shop's recommended start. */
  return STARTERS.test(s)?[s,"Health Potion"]:[s];
