@@ -538,7 +538,11 @@ function spin(){
  playWheelTicks();spinButton.disabled=true;resultBox.textContent="The wheel is spinning...";
  const index=chooseWeighted(),total=currentEntries.reduce((s,e)=>s+e.weight,0);
  const before=currentEntries.slice(0,index).reduce((s,e)=>s+e.weight,0);
- const target=((before+currentEntries[index].weight/2)/total)*360;
+ /* Landing spot inside the chosen slice. About 40% of spins are a near miss: the wheel
+    creeps just over the line from the previous slice and stops barely inside the winner. */
+ const w=currentEntries[index].weight,nearMiss=currentEntries.length>1&&Math.random()<0.4;
+ const frac=nearMiss?1-(0.03+Math.random()*0.05):0.2+Math.random()*0.6;
+ const target=((before+w*frac)/total)*360;
  const targetMod=(360-target)%360;
  const currentMod=((currentRotation%360)+360)%360;
  const delta=(targetMod-currentMod+360)%360;
