@@ -44,7 +44,8 @@ const css=`
 .gs-sk .gs-ph{font-size:1.2rem}
 .gs-ar{color:#f0e6d2;font-style:normal;font-size:1.3rem;margin-top:64px}
 .gs-notes{margin:0;padding-left:18px;font-size:.92rem;line-height:1.35;color:#eef1f6;text-align:left}
-.gs-notes li{margin:4px 0}
+.gs-notes li{margin:5px 0}
+.gs-notes b{color:#f1d99a}
 @media(max-width:640px){
  .gs-inner{padding:26px 10px 16px;gap:12px}
  .gs-panel{padding:10px 12px 14px}
@@ -124,9 +125,35 @@ function notesCol(d){
   if(core.length>1)lines.push("Complete "+core.slice(1).join(", ")+" next");
   if((d[5]||[]).length)lines.push("Flex situational items to the game");
  }
+ const kt=KEYSTONE_TIPS[d[2]];
+ if(kt&&!lines.some(x=>x.toLowerCase().includes(String(d[2]).toLowerCase())&&!/keystone with/.test(x)))lines.push(d[2]+": "+kt);
+ else if(kt)lines=lines.map(x=>/keystone with/.test(x)?x+". "+kt:x);
  if(!lines.length)return "";
- return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>';
+ return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>{
+  const m=x.match(/^(How it works|Strong when|Weak when|Tip|[A-Z][\w' ]{2,24}):\s+(.*)$/);
+  return '<li>'+(m?'<b>'+esc(m[1])+':</b> '+esc(m[2]):esc(x))+'</li>';
+ }).join("")+'</ul></div>';
 }
+/* One-line reminder of what each keystone wants you to do, added to every build's notes. */
+const KEYSTONE_TIPS={
+ "Electrocute":"hit a champion with 3 separate attacks or abilities within 3 seconds for a burst of extra damage. Plan your combo around it",
+ "Press the Attack":"3 auto attacks in a row on a champion makes them take extra damage, so commit to the trade once it procs",
+ "Lethal Tempo":"attack speed stacks up as you hit champions. It's made for longer fights, not quick pokes",
+ "Conqueror":"stacks up during long fights and heals you at full stacks. Stay in the fight",
+ "Fleet Footwork":"your energized auto heals you and gives a burst of move speed. Use it to win trades and escape",
+ "Dark Harvest":"finishing off low-health champions gives permanent bonus damage. Go for low targets",
+ "Hail of Blades":"your first 3 auto attacks on a champion are super fast. Open the fight with them",
+ "Arcane Comet":"hitting a champion with an ability calls a comet. Poke with your longest-range skill",
+ "Summon Aery":"damaging enemies or shielding allies sends Aery. Poke often in lane",
+ "Deathfire Touch":"your ability damage burns enemies over time. Keep hitting abilities on them",
+ "Stormraider's Surge":"dealing a big chunk of a champion's health quickly gives a burst of move speed. Use it to chase or escape",
+ "Grasp of the Undying":"every few seconds in combat your next auto deals extra damage, heals you and gives permanent health. Keep auto trading",
+ "Aftershock":"after you stun or knock up a champion you get extra tanky, then it explodes for damage. Engage first",
+ "Guardian":"stay close to an ally. When one of you takes a burst of damage, you both get shielded",
+ "First Strike":"hitting a champion first in a trade gives bonus damage and gold. Start the fight",
+ "Unsealed Spellbook":"you can swap your summoner spells during the game. Change them to suit the fight",
+ "Glacial Augment":"slowing a champion with your items or attacks drops slowing ice. Kite them"
+};
 /* Background: a random skin's splash art for the champion. Splash images live at an
    unversioned Data Dragon path (cdn/img/champion/splash/<Id>_<skinNum>.jpg). */
 const SPLASH="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/";
