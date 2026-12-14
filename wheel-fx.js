@@ -80,6 +80,42 @@ window.playWheelTicks=function(){
  })(performance.now());
 };
 
+/* Winning slice glow: when the wheel lands, an overlay copies the wheel and pulses a glow
+   on the winning slice for a few seconds. The copy keeps the result visible even when the
+   wheel underneath is redrawn (used results removed) or swapped for the next wheel. */
+const glowCss=`
+.win-glow{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none;z-index:1;transition:opacity .6s}
+.win-glow.fade{opacity:0}
+.win-glow-hl{animation:winPulse .55s ease-in-out infinite alternate}
+@keyframes winPulse{from{opacity:.35}to{opacity:1}}`;
+const gs=document.createElement("style");gs.textContent=glowCss;document.head.appendChild(gs);
+let glowEls=[];
+function clearGlow(){glowEls.forEach(e=>e.remove());glowEls=[];}
+function showGlow(){
+ const entries=(typeof currentEntries!=="undefined"?currentEntries:[])||[];
+ const total=entries.reduce((s,e)=>s+e.weight,0);
+ if(!total)return;
+ let acc=0;const bounds=entries.map(e=>(acc+=e.weight)/total*360);
+ const rot=angleNow(),i=segmentAt(rot,bounds);
+ if(i>=entries.length)return;
+ const start=(i?bounds[i-1]:0)*Math.PI/180-Math.PI/2,end=bounds[i]*Math.PI/180-Math.PI/2;
+ clearGlow();
+ const parent=canvas.parentNode,transform=getComputedStyle(canvas).transform;
+ const mk=cls=>{const c=document.createElement("canvas");c.width=600;c.height=600;c.className="win-glow "+cls;c.style.transform=transform==="none"?"":transform;parent.appendChild(c);glowEls.push(c);return c;};
+ // Frozen copy of the wheel as it landed
+ const base=mk("");base.getContext("2d").drawImage(canvas,0,0);
+ // Pulsing highlight on the winning slice
+ const hl=mk("win-glow-hl"),x=hl.getContext("2d");
+ x.beginPath();x.moveTo(300,300);x.arc(300,300,282,start,end);x.closePath();
+ x.fillStyle="rgba(255,240,190,.32)";x.fill();
+ x.lineWidth=7;x.strokeStyle="#ffe08a";x.shadowColor="#ffd25a";x.shadowBlur=28;x.stroke();x.stroke();
+ setTimeout(()=>glowEls.forEach(e=>e.classList.add("fade")),2600);
+ setTimeout(clearGlow,3300);
+}
+canvas.addEventListener("transitionend",e=>{if(e.propertyName==="transform"&&typeof busy!=="undefined"&&busy)showGlow();});
+const _ticks=window.playWheelTicks;
+window.playWheelTicks=function(){clearGlow();return _ticks.apply(this,arguments);};
+
 /* Secret surprise celebration */
 const css=`
 .surprise-card{position:relative;border:3px solid transparent!important;background:linear-gradient(145deg,#1a1030,#0b0a1c) padding-box,linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#e40303) border-box!important;background-size:100% 100%,300% 100%!important;animation:surprisePop .45s cubic-bezier(.2,.9,.3,1.35),rainbowBorder 2.5s linear infinite!important}
