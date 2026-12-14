@@ -535,7 +535,9 @@ function spin(){
    rerollButton.textContent="↻ Reroll Main Wheel ("+sessions[currentPlayer].rerollsLeft+" left)";
   }
  };
- canvas.addEventListener("transitionend",finish);
+const stuckTimer=setTimeout(()=>{if(busy)finish();},5600);
+canvas.addEventListener("transitionend",()=>clearTimeout(stuckTimer),{once:true});
+canvas.addEventListener("transitionend",finish);
 }
 function setWheel(title,subtitle,entries,buttonText,note,kind=null,role=null){
  currentWheelKind=kind;currentWheelRole=role;currentWheelBase=entries.slice();
