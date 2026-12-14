@@ -16,7 +16,7 @@ const css=`
  background:linear-gradient(180deg,#fbe7b0 0%,#e2bd6b 45%,#b98a3e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 6px rgba(0,0,0,.9)) drop-shadow(0 0 18px rgba(0,0,0,.6))}
 .gs-panel{width:fit-content;max-width:100%;padding:12px 22px 18px;border:1.5px solid #b8955a;border-radius:12px;
- background:linear-gradient(180deg,rgba(14,12,20,.82),rgba(8,8,14,.78));box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 10px 28px rgba(0,0,0,.55)}
+ background:linear-gradient(180deg,rgba(14,12,20,.7),rgba(8,8,14,.64));box-shadow:inset 0 0 0 1px rgba(255,220,150,.08),0 10px 28px rgba(0,0,0,.55)}
 .gs-panel h4,.gs-col h4{margin:0 0 12px;text-align:center;font:700 clamp(1.15rem,3.4vw,1.55rem)/1 ${HEAD};letter-spacing:.07em;text-transform:uppercase;
  background:linear-gradient(180deg,#f7e2a6,#cfa453);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gs-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;align-items:center}
