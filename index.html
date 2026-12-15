@@ -235,7 +235,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 <section class="panel flow-panel" id="wheelFlow">
   <div class="section-head main-wheel-heading"><span class="num" id="flowStep">1</span><div class="main-wheel-heading-copy"><h2 id="flowTitle">Main Wheel</h2><div class="sub" id="flowSubtitle">Spin to decide your challenge for this game.</div></div><button class="btn secondary small" id="newSession" type="button">↻ New Session</button></div>
   <div class="session-controls">
-    <div class="player-picker"><label for="playerSelect">Who is playing?</label><select id="playerSelect"><option value="adam">Adam</option><option value="cody">Cody</option><option value="matt">Matt</option></select></div>
+    <div class="player-picker"><label for="playerSelect">Who is playing?</label><select id="playerSelect"><option value="adam">Adam</option><option value="cody">Cody</option><option value="matt">Matt</option><option value="jack">Jack</option></select></div>
     <div class="player-picker"><label for="difficultySelect">Difficulty · Rerolls</label><select id="difficultySelect"><option value="7">Easy · 7 rerolls</option><option value="5" selected>Normal · 5 rerolls</option><option value="3">Hard · 3 rerolls</option></select></div>
     <div class="session-status" id="sessionStatus">Adam · 5 rerolls remaining</div>
     
@@ -346,27 +346,36 @@ const wheelData={
  },
 };
 const list=(names)=>names.map((name,i)=>[name,Math.round((1.5-i*0.1)*10)/10]);
+/* Lowest-mastery champions per role, from championmastery.gg (updated 2026-12-15).
+   Each champion counts only in its main role. Weight 1.5 for the lowest, 0.1 less per rank; champions tied on points share a weight. */
 const playerLow={
  adam:{
-  top:list(["Zaahen","Kled","Kennen","Heimerdinger","Gnar","K'Sante","Singed","Tahm Kench","Trundle","Rumble"]),
-  jungle:list(["Rek'Sai","Nunu","Ivern","Elise","Shyvana","Udyr","Bel'Veth","Shaco","Fiddlesticks","Talon"]),
-  mid:list(["Lissandra","Cassiopeia","Locke","Kassadin","Aurelion Sol","Vex","Twisted Fate","Orianna","Azir","Ryze"]),
-  adc:list(["Tristana","Nilah","Aphelios","Sivir","Corki","Kog'Maw","Vayne","Twitch","Draven","Varus"]),
-  support:list(["Milio","Neeko","Janna","Bard","Taric","Zilean","Vel'Koz","Lulu","Sona","Blitzcrank"])
+  top:[["Zaahen",1.5],["Kennen",1.4],["Kled",1.3],["Gnar",1.2],["K'Sante",1.1],["Singed",1],["Heimerdinger",0.9],["Tahm Kench",0.8],["Trundle",0.7],["Dr. Mundo",0.6]],
+  jungle:[["Nunu",1.5],["Rek'Sai",1.4],["Elise",1.3],["Shyvana",1.2],["Udyr",1.1],["Bel'Veth",1],["Ivern",0.9],["Fiddlesticks",0.8],["Shaco",0.7],["Xin Zhao",0.6]],
+  mid:[["Lissandra",1.5],["Cassiopeia",1.4],["Locke",1.3],["Kassadin",1.2],["Aurelion Sol",1.1],["Vex",1],["Twisted Fate",0.9],["Orianna",0.8],["Ryze",0.7],["Anivia",0.6]],
+  adc:[["Tristana",1.5],["Nilah",1.4],["Aphelios",1.3],["Sivir",1.2],["Corki",1.1],["Kog'Maw",1],["Vayne",0.9],["Twitch",0.8],["Draven",0.7],["Varus",0.6]],
+  support:[["Milio",1.5],["Neeko",1.4],["Bard",1.3],["Taric",1.2],["Zilean",1.1],["Vel'Koz",1],["Lulu",0.9],["Janna",0.8],["Sona",0.7],["Blitzcrank",0.6]]
  },
  cody:{
-  top:list(["Kayle","Ornn","Olaf","Kled","K'Sante","Shen","Mordekaiser","Gnar","Tahm Kench","Rumble"]),
-  jungle:list(["Ivern","Sejuani","Diana","Elise","Zac","Kindred","Xin Zhao","Hecarim","Karthus","Nidalee"]),
-  mid:list(["Vex","Cassiopeia","Anivia","Taliyah","Ziggs","Mel","Xerath","Twisted Fate","Ryze","Orianna"]),
-  adc:list(["Sivir","Yunara","Draven","Kalista","Xayah","Aphelios","Nilah","Miss Fortune","Kog'Maw","Kai'Sa"]),
-  support:list(["Yuumi","Milio","Taric","Rakan","Sona","Soraka","Seraphine","Renata","Nautilus","Braum"])
+  top:[["Kayle",1.5],["Olaf",1.4],["Kled",1.3],["K'Sante",1.2],["Ornn",1.1],["Shen",1],["Mordekaiser",0.9],["Gwen",0.8],["Gnar",0.7],["Tahm Kench",0.6]],
+  jungle:[["Sejuani",1.5],["Ivern",1.4],["Diana",1.3],["Elise",1.2],["Zac",1.1],["Kindred",1],["Karthus",0.9],["Hecarim",0.8],["Nidalee",0.7],["Xin Zhao",0.6]],
+  mid:[["Vex",1.5],["Cassiopeia",1.4],["Anivia",1.3],["Taliyah",1.2],["Ziggs",1.1],["Mel",1],["Ryze",0.9],["Twisted Fate",0.8],["Aurelion Sol",0.7],["Akali",0.6]],
+  adc:[["Sivir",1.5],["Yunara",1.4],["Draven",1.3],["Kalista",1.2],["Xayah",1.1],["Aphelios",1],["Nilah",0.9],["Miss Fortune",0.8],["Kog'Maw",0.7],["Kai'Sa",0.6]],
+  support:[["Yuumi",1.5],["Milio",1.4],["Taric",1.3],["Rakan",1.2],["Soraka",1.1],["Maokai",1],["Sona",0.9],["Lux",0.8],["Rell",0.7],["Seraphine",0.6]]
  },
  matt:{
-  top:[["Tryndamere",1.5],["Quinn",1.5],["Trundle",1.5],["Irelia",1.2],["Malphite",1.1],["Jax",1],["Aatrox",0.9],["Sett",0.8],["Renekton",0.7],["Urgot",0.6]],
-  jungle:list(["Talon","Diana","Hecarim","Kayn","Rek'Sai","Lee Sin","Viego","Vi","Graves","Master Yi"]),
-  mid:list(["Ryze","Sylas","LeBlanc","Yone","Kassadin","Fizz","Vladimir","Katarina","Yasuo","Orianna"]),
-  adc:list(["Yunara","Corki","Lucian","Zeri","Draven","Aphelios","Vayne","Jinx","Kog'Maw","Kalista"]),
-  support:list(["Vel'Koz","Swain","Sona","Thresh","Nautilus","Brand","Senna","Lux","Zyra","Morgana"])
+  top:[["Quinn",1.5],["Trundle",1.5],["Tryndamere",1.5],["Irelia",1.2],["Malphite",1.1],["Jax",1],["Sett",0.9],["Aatrox",0.8],["Renekton",0.7],["Urgot",0.6]],
+  jungle:[["Talon",1.5],["Diana",1.4],["Hecarim",1.3],["Rek'Sai",1.2],["Lee Sin",1.1],["Volibear",1],["Viego",0.9],["Vi",0.8],["Graves",0.7],["Kayn",0.6]],
+  mid:[["Ryze",1.5],["Sylas",1.4],["LeBlanc",1.3],["Yone",1.2],["Kassadin",1.1],["Fizz",1],["Vladimir",0.9],["Locke",0.8],["Katarina",0.7],["Yasuo",0.6]],
+  adc:[["Yunara",1.5],["Corki",1.4],["Lucian",1.3],["Zeri",1.2],["Draven",1.1],["Aphelios",1],["Vayne",0.9],["Jinx",0.8],["Kog'Maw",0.7],["Kalista",0.6]],
+  support:[["Vel'Koz",1.5],["Swain",1.4],["Sona",1.3],["Thresh",1.2],["Senna",1.1],["Nautilus",1],["Lux",0.9],["Zyra",0.8],["Morgana",0.7],["Seraphine",0.6]]
+ },
+ jack:{
+  top:[["Irelia",1.5],["Heimerdinger",1.4],["Gragas",1.3],["Gangplank",1.2],["Camille",1.1],["Ornn",1],["Singed",0.9],["Kled",0.8],["K'Sante",0.7],["Zaahen",0.6]],
+  jungle:[["Ivern",1.5],["Sejuani",1.4],["Elise",1.3],["Shaco",1.2],["Rengar",1.1],["Karthus",1],["Evelynn",0.9],["Bel'Veth",0.8],["Nidalee",0.7],["Jarvan IV",0.6]],
+  mid:[["Taliyah",1.5],["Zoe",1.5],["Yasuo",1.3],["Azir",1.2],["LeBlanc",1.1],["Qiyana",1],["Zed",0.9],["Locke",0.8],["Aurora",0.7],["Naafiri",0.6]],
+  adc:[["Nilah",1.5],["Aphelios",1.4],["Zeri",1.3],["Corki",1.2],["Jhin",1.1],["Lucian",1],["Draven",0.9],["Smolder",0.8],["Caitlyn",0.7],["Ezreal",0.6]],
+  support:[["Lulu",1.5],["Alistar",1.4],["Zyra",1.3],["Taric",1.2],["Bard",1.1],["Rakan",1],["Blitzcrank",0.9],["Lux",0.8],["Zilean",0.7],["Leona",0.6]]
  }
 };
 
@@ -396,7 +405,8 @@ const rules=[
  "Ping the jungler every 2 minutes",
  "Play with the map at max scale"
 ];
-const jackpot=[["Ezreal",90],["Rumble",9],["Yuumi",1]];
+/* Jackpot wheel per player: the 90% champion differs, Rumble and Yuumi stay the same. */
+const jackpots={adam:[["Ezreal",90],["Rumble",9],["Yuumi",1]],cody:[["Talon",90],["Rumble",9],["Yuumi",1]],matt:[["Cho'Gath",90],["Rumble",9],["Yuumi",1]],jack:[["Tryndamere",90],["Rumble",9],["Yuumi",1]]};
 const roleNames={top:"Top",jungle:"Jungle",mid:"Mid",adc:"ADC",support:"Support"};
 const colors=["#4438c8","#a89a00","#159b35","#8523a8","#20bcae","#4b2110","#0d7f71","#d34b25","#2768bd","#7c3db5","#c49b22","#167d35","#1e94a8","#a7252d","#7542ad","#d1bb17","#2b9c71","#2a547b"];
 const canvas=document.getElementById("activeWheelCanvas"),ctx=canvas.getContext("2d");
@@ -407,20 +417,20 @@ const backButton=document.getElementById("backToMain"),againButton=document.getE
 let currentPlayer="adam",currentEntries=mainEntries,currentRotation=0,busy=false,currentStage="main",pendingKind=null,selectedRole=null;
 let currentWheelKind=null,currentWheelRole=null,currentWheelBase=[],lastRolledLabel=null;
 let maxRerolls=5;
-const sessions=Object.fromEntries(["adam","cody","matt"].map(p=>[p,{rerollsLeft:5,used:{fun:[],low:[]}}]));
+const sessions=Object.fromEntries(["adam","cody","matt","jack"].map(p=>[p,{rerollsLeft:5,used:{fun:[],low:[]}}]));
 const rerollButton=document.getElementById("useReroll");
 const sessionStatus=document.getElementById("sessionStatus");
 function refreshSessionStatus(){
  const data=sessions[currentPlayer];
  sessionStatus.textContent=playerNames[currentPlayer]+" · "+data.rerollsLeft+" reroll"+(data.rerollsLeft===1?"":"s")+" remaining";
 }
-const playerNames={adam:"Adam",cody:"Cody",matt:"Matt"};
+const playerNames={adam:"Adam",cody:"Cody",matt:"Matt",jack:"Jack"};
 function resetSessions(){
  for(const p of Object.keys(sessions)){sessions[p]={rerollsLeft:maxRerolls,used:{fun:[],low:[]}};}
  refreshSessionStatus();
 }
-const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
-const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8"};
+const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
+const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8","Jack’s Choice":"#d9480f"};
 const getMainEntries=()=>mainEntries.map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="fun"?"#173b6c":e.id==="low"?"#754052":choiceColors[label]||e.color;return {...e,label,color};});
 const championColors={
  "Urgot":"#8b8c75","Pantheon":"#b96b35","Fiddle":"#344c35","Karma":"#36a58b","Nasus":"#b28a42","Lulu":"#b36bd1","Thresh":"#38a58b","Gangplank":"#c87932","Mordekaiser":"#633a9b","Skarner":"#8050c8","Nidalee":"#c99b52","Lee Sin":"#d58a43","Fizz":"#39b8c4","Teemo":"#75a84b","Tahm":"#477c62","Illaoi":"#258d83","Trynd":"#b84c46","Bard":"#d5a84c","Olaf":"#6d9fca",
@@ -767,7 +777,7 @@ function handleResult(label){
  if(currentStage!=="main")return;
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
- if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Ezreal 90% · Rumble 9% · Yuumi 1%.");return;}
+ if(label==="Jackpot wheel"){{const jp=jackpots[currentPlayer]||jackpots.adam;setWheel("Jackpot Wheel","A jackpot champion is waiting.",jp,"💎 Spin Jackpot","Weighted odds · "+jp.map(([c,w])=>c+" "+w+"%").join(" · ")+".");}return;}
  if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
