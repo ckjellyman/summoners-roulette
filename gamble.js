@@ -82,37 +82,38 @@ function rng(seedStr){
 const pickOf=(R,arr)=>arr[Math.floor(R()*arr.length)];
 window.srRng=rng;
 
-/* ---------- Gold wallet ---------- */
-/* Also kept in this browser, so gold still works if the database can't be reached. */
-const GOLD=DB+"/"+(window.SR_GOLD_PATH||"gold");
-let gold={};try{gold=JSON.parse(localStorage.getItem("srGold")||"{}")||{};}catch(e){}
-const saveGold=()=>{try{localStorage.setItem("srGold",JSON.stringify(gold));}catch(e){}};
-const goldOf=id=>typeof gold[id]==="number"?gold[id]:START_GOLD;
+/* ---------- Gold wallet ----------
+   Gold belongs to the session, so nobody walks in rich from an old night:
+   - in a room it lives in rooms/<CODE>/gold. A new room, or the room's 12-hour fresh start,
+     puts everyone back at 500, and so does the leader's ↻ New Session.
+   - playing solo it lives in this browser, and ↻ New Session resets it.
+   Each player only changes their own gold. */
+let soloGold={};try{soloGold=JSON.parse(localStorage.getItem("srGoldSolo")||"{}")||{};}catch(e){}
+const saveSolo=()=>{try{localStorage.setItem("srGoldSolo",JSON.stringify(soloGold));}catch(e){}};
+const goldMap=()=>API.room()?(API.state().gold||{}):soloGold;
+const goldOf=id=>{const v=goldMap()[id];return typeof v==="number"?v:START_GOLD;};
 let goldChain=Promise.resolve();
 function addGold(delta,why,id){
  id=id||me();delta=Math.round(delta);
  if(!delta)return goldChain;
- gold[id]=Math.max(0,goldOf(id)+delta);saveGold();redraw();
  if(why)API.toast('<span class="gb-gold">'+(delta>0?"+":"")+delta+' 💰</span> '+esc(why),3200);
+ const room=API.room();
+ if(!room){soloGold[id]=Math.max(0,goldOf(id)+delta);saveSolo();redraw();return goldChain;}
+ const st=API.state();st.gold=st.gold||{};st.gold[id]=Math.max(0,goldOf(id)+delta);redraw();
+ const u=DB+"/rooms/"+room+"/gold/"+id+".json";
  goldChain=goldChain.then(async()=>{
-  const res=await fetch(GOLD+"/"+id+".json");if(!res.ok)return;
+  const res=await fetch(u);if(!res.ok)return;
   const v=await res.json(),cur=typeof v==="number"?v:START_GOLD;
-  const nv=Math.max(0,cur+delta);
-  const w=await fetch(GOLD+"/"+id+".json",{method:"PUT",body:JSON.stringify(nv)});
-  if(w.ok){gold[id]=nv;saveGold();redraw();}
+  await fetch(u,{method:"PUT",body:JSON.stringify(Math.max(0,cur+delta))});
  }).catch(()=>{});
  return goldChain;
 }
-function listenGold(){
- try{
-  const es=new EventSource(GOLD+".json");
-  const on=e=>{try{const m=JSON.parse(e.data);
-   if(m.path==="/"){if(e.type==="put")gold=Object.assign({},m.data||{});else Object.assign(gold,m.data||{});}
-   else{const id=m.path.replace(/^\//,"").split("/")[0];if(m.data===null)delete gold[id];else gold[id]=m.data;}
-   saveGold();redraw();}catch(err){}};
-  es.addEventListener("put",on);es.addEventListener("patch",on);
- }catch(e){}
-}
+/* ↻ New Session: solo resets your gold; in a room the leader can reset everyone's. */
+document.getElementById("newSession").addEventListener("click",()=>{
+ if(!API.room()){soloGold={};saveSolo();redraw();API.toast("New session · gold back to "+START_GOLD);return;}
+ if(isHost()&&confirm("New session for the whole room? Everyone's gold goes back to "+START_GOLD+"."))
+  {API.remove("gold");if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
+});
 window.srGold={of:goldOf,add:addGold,cap:BET_CAP};
 
 /* ---------- Where the round lives: the room, or this browser when playing alone ---------- */
@@ -733,6 +734,5 @@ const GAMES={
  }
 };
 
-listenGold();
 redraw();tick();
 })();
