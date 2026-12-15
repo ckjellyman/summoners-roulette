@@ -7,9 +7,10 @@
    so there is no SDK to load. Data lives under rooms/<CODE>:
      players/<id>  {name, seen}           seen = server time of the last heartbeat
      feed/<push>   {by, name, wheel, text, ts}
-     inbox/<id>/<push> {from, rule, ts}    rules passed to that player */
+     inbox/<id>/<push> {from, rule, ts}    rules passed to that player
+   A room nobody has used for 12 hours is wiped when someone next joins it (fresh start). */
 const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
-const ONLINE_MS=60000,BEAT_MS=20000,FEED_KEEP=40;
+const ONLINE_MS=60000,BEAT_MS=20000,FEED_KEEP=40,STALE_MS=12*3600*1000;
 const TS={".sv":"timestamp"};
 
 const css=`
@@ -150,6 +151,16 @@ async function join(code){
  const q=new URLSearchParams(location.search);q.set("room",code);history.replaceState(null,"","?"+q.toString());
  /* Clock skew vs the server, so "online" and "x minutes ago" are right on every phone. */
  try{const r=await fetch(DB+"/.info/serverTimeOffset.json");skew=Number(await r.json())||0;}catch(e){}
+ /* Fresh start: if nobody has used this room for STALE_MS, clear the old cards, history and
+    passed rules, so the same code can be reused every game night. */
+ try{
+  const old=await (await fetch(url())).json();
+  if(old){
+   const times=[...Object.values(old.players||{}).map(x=>x.seen),...Object.values(old.current||{}).map(x=>x.ts),...Object.values(old.feed||{}).map(x=>x.ts)].filter(Number);
+   const lastUsed=times.length?Math.max(...times):0;
+   if(Date.now()+skew-lastUsed>STALE_MS)await fetch(url(),{method:"DELETE"});
+  }
+ }catch(e){}
  heartbeat();clearInterval(beat);beat=setInterval(heartbeat,BEAT_MS);
  listen();drawBar();toast("Joined room <b>"+code+"</b>");
 }
