@@ -27,7 +27,23 @@ const css=`
 .gs-or{color:#e0c27f;font:700 .85rem ${HEAD};letter-spacing:.08em;text-transform:uppercase}
 .gs-group{display:flex;align-items:center;gap:8px}
 .gs-bottom{width:100%;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));padding:16px 6px 20px}
-.gs-bottom[style*="--cols:3"]{grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.45fr)}
+.gs-bottom[style*="--cols:2"]{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)}
+.gs-runes{width:100%}
+.gs-rp{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 30px}
+.gs-rblock{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gs-rblock+.gs-rblock{border-left:1px solid rgba(200,165,95,.45);padding-left:30px}
+.gs-tree{display:flex;align-items:center;gap:6px;color:#e9d29a;font:600 .82rem ${HEAD};letter-spacing:.08em;text-transform:uppercase}
+.gs-tree img{width:22px;height:22px}
+.gs-rrow{display:flex;align-items:center;gap:12px}
+.gs-runes .gs-key img{width:64px;height:64px}
+.gs-runes .gs-key{font-size:.82rem;max-width:92px}
+.gs-runes .gs-minis{margin-top:0;flex-wrap:nowrap}
+.gs-rn{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;text-align:center;color:#d9ceb4;font-size:.64rem;line-height:1.1}
+.gs-runes .gs-minis{align-items:flex-start;gap:4px}
+.gs-runes .gs-rrow{align-items:flex-start}
+.gs-shards{gap:8px;margin-top:4px}
+.gs-shard{display:flex;flex-direction:column;align-items:center;gap:3px;color:#cfc3a6;font-size:.66rem;width:54px;text-align:center}
+.gs-shard img{width:28px;height:28px;border-radius:50%;background:#120c06;border:1.5px solid #b08a4c;padding:3px}
 .gs-col{padding:0 16px;display:flex;flex-direction:column;align-items:center}
 .gs-col+.gs-col{border-left:1px solid rgba(200,165,95,.45)}
 .gs-key{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f0e6d2;font-size:.95rem;text-align:center}
@@ -51,7 +67,9 @@ const css=`
  .gs-panel{padding:10px 12px 14px}
  .gs-row{gap:10px}
  .gs-tile{width:62px;height:62px}
- .gs-bottom,.gs-bottom[style*="--cols:3"]{grid-template-columns:1fr;gap:18px;padding:14px 10px}
+ .gs-rblock+.gs-rblock{border-left:0;padding-left:0}
+ .gs-rp{flex-direction:column;align-items:center}
+ .gs-bottom,.gs-bottom[style*="--cols:2"]{grid-template-columns:1fr;gap:18px;padding:14px 10px}
  .gs-col{padding:0}
  .gs-col+.gs-col{border-left:0;border-top:1px solid rgba(200,165,95,.45);padding-top:14px}
  .gs-key img{width:70px;height:70px}
@@ -90,20 +108,37 @@ function mini(name){
  const a=runeAsset(name);
  return '<span class="gs-mini" title="'+esc(name)+'">'+(a?'<img src="'+a.url+'" alt="'+esc(name)+'">':'<span>'+esc(name)+'</span>')+'</span>';
 }
-function runeCol(d){
- const r=d[10]||{};
- const prim=r.primary||(d[2]?[d[2]]:[]);
- const key=prim[0];
- const ka=key?runeAsset(key):null;
- const sec=r.secondary||d[9]||[];
- const secTree=d[7]||(sec[0]&&runeAsset(sec[0])?runeAsset(sec[0]).tree:"");
- const minis=prim.slice(1).concat(sec);
- const treeIcon=secTree&&!minis.length?mini(secTree):"";
- return '<div class="gs-col"><h4>Runes</h4>'+
-  (key?'<div class="gs-key">'+(ka?'<img src="'+ka.url+'" alt="">':'<span class="gs-noimg">✦</span>')+'<span>'+esc(key)+'</span></div>':'')+
-  (minis.length||treeIcon?'<div class="gs-minis">'+minis.map(mini).join("")+treeIcon+'</div>':'')+
-  (secTree?'<div class="gs-sec">Secondary · '+esc(secTree)+'</div>':'')+
-  '</div>';
+/* Stat shard icons (Data Dragon has no shard list, so map our names to Riot's icon files). */
+const SHARD_ICONS={"adaptive force":"AdaptiveForceIcon","attack speed":"AttackSpeedIcon","ability haste":"CDRScalingIcon",
+ "move speed":"MovementSpeedIcon","health scaling":"HealthScalingIcon","health":"HealthPlusIcon","tenacity and slow resist":"TenacityIcon"};
+const SHARD_LABEL={"adaptive force":"Adaptive","attack speed":"Att. speed","ability haste":"Haste","move speed":"Move speed",
+ "health scaling":"Scaling HP","health":"Health","tenacity and slow resist":"Tenacity"};
+function shard(n){
+ const f=SHARD_ICONS[n];
+ return '<span class="gs-shard" title="'+esc(n)+'">'+(f?'<img src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/StatMods'+f+'.png" alt="">':'')+'<small>'+esc(SHARD_LABEL[n]||n)+'</small></span>';
+}
+function runePage(d){
+ return (window.SR_BUILDS.runes||{})[d[0]]||d[10]||null;
+}
+function namedMini(n){return '<span class="gs-rn">'+mini(n)+'<small>'+esc(n)+'</small></span>';}
+function runePanel(d){
+ const r=runePage(d);
+ const prim=(r&&r.primary)||(d[2]?[d[2]]:[]);
+ const key=prim[0];if(!key)return "";
+ const ka=runeAsset(key);
+ const sec=(r&&r.secondary)||d[9]||[];
+ const pTree=ka?ka.tree:"";
+ const sTree=(sec[0]&&runeAsset(sec[0])?runeAsset(sec[0]).tree:"")||d[7]||"";
+ const tree=(name,label)=>{const a=name?runeAsset(name):null;return '<div class="gs-tree">'+(a?'<img src="'+a.url+'" alt="">':'')+esc(label)+'</div>';};
+ return '<section class="gs-panel gs-runes"><h4>Runes</h4><div class="gs-rp">'+
+  '<div class="gs-rblock">'+tree(pTree,pTree||"Primary")+'<div class="gs-rrow">'+
+   '<span class="gs-key">'+(ka?'<img src="'+ka.url+'" alt="">':'<span class="gs-noimg">✦</span>')+'<span>'+esc(key)+'</span></span>'+
+   (prim.length>1?'<span class="gs-minis">'+prim.slice(1).map(namedMini).join("")+'</span>':'')+'</div></div>'+
+  '<div class="gs-rblock">'+
+   (sec.length||sTree?tree(sTree,sTree||"Secondary")+'<div class="gs-rrow"><span class="gs-minis">'+sec.map(namedMini).join("")+'</span></div>':'')+
+   (r&&r.shards?'<div class="gs-rrow gs-shards">'+r.shards.map(shard).join("")+'</div>':'')+
+  '</div>'+
+ '</div></section>';
 }
 async function skillCol(d){
  const order=String(d[3]||"").match(/[QWER]/gi)||[];
@@ -117,17 +152,10 @@ async function skillCol(d){
 function notesCol(d){
  const t=typeof d[8]==="string"?d[8].trim():"";
  let lines=t.length>3?t.split(t.includes("\n")?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
- if(!lines.length){
-  /* No written notes: summarise the build from its own data. */
-  const core=(d[4]||[]).map(x=>String(x).split(" OR ")[0]);
-  if(d[2])lines.push(d[2]+" keystone"+(d[7]?" with "+d[7]+" secondary":""));
-  if(core[0])lines.push("Rush "+core[0]+" first");
-  if(core.length>1)lines.push("Complete "+core.slice(1).join(", ")+" next");
-  if((d[5]||[]).length)lines.push("Flex situational items to the game");
- }
  const kt=KEYSTONE_TIPS[d[2]];
- if(kt&&!lines.some(x=>x.toLowerCase().includes(String(d[2]).toLowerCase())&&!/keystone with/.test(x)))lines.push(d[2]+": "+kt);
- else if(kt)lines=lines.map(x=>/keystone with/.test(x)?x+". "+kt:x);
+ /* Generic keystone reminder unless the build's own tips already talk about it. */
+ const kn=String(d[2]).toLowerCase(),abbr={"press the attack":"pta","hail of blades":"hob"}[kn];
+ if(kt&&!lines.some(x=>{const l=x.toLowerCase();return l.includes(kn)||(abbr&&new RegExp('\\b'+abbr+'\\b').test(l));}))lines.push(d[2]+": "+kt);
  if(!lines.length)return "";
  return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>{
   const m=x.match(/^(How it works|Strong when|Weak when|Tip|[A-Z][\w' ]{2,24}):\s+(.*)$/);
@@ -177,12 +205,12 @@ async function randomSplash(name){
 window.renderBuildCard=async function(d){
  const splash=await randomSplash(d[1]);
  const lane=roleNames[activeGuideLane]||"";
- const cols=[runeCol(d),await skillCol(d),notesCol(d)].filter(Boolean);
+ const cols=[await skillCol(d),notesCol(d)].filter(Boolean);
  return '<div class="gs-wrap">'+
   (splash?'<img class="gs-bg" alt="" src="'+splash.url+'" onerror="if(this.src!==\''+splash.fallback+'\')this.src=\''+splash.fallback+'\';else this.remove()">':'')+
   '<div class="gs-inner">'+
   '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3></header>'+
-  itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+
+  itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+runePanel(d)+
   (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+
   '</div></div>';
 };
