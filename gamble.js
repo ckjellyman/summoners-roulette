@@ -14,7 +14,7 @@
    Gold lives in gold/<player> so it follows each friend across rooms and nights. Each player
    only ever changes their own gold, so two phones never overwrite each other. */
 const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
-const START_GOLD=500,BET_CAP=200,SOLO_CAP=150,OBJECT_MS=60000,HOUSE_BONUS=0.5,FREE_BET=50,MAX_TOKENS=3;
+const START_GOLD=500,BET_CAP=200,SOLO_CAP=150,OBJECT_MS=60000,FREE_BET=50,MAX_TOKENS=3;
 const API=window.squadAPI;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -56,6 +56,20 @@ const css=`
 .gb-strip .s div{width:56px;flex:none;display:grid;place-items:center;font:900 1.1rem system-ui;color:#fff;border-right:1px solid #000}
 .gb-strip i{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1px;background:#ffe08a;box-shadow:0 0 10px #ffd25a}
 .gb-plinko{display:block;width:100%;max-width:330px;margin:0 auto;border-radius:10px;background:#08111d}
+.gb-crash{font:900 3rem Impact,system-ui;color:#4fd18b;text-shadow:0 0 18px #4fd18b88}.gb-crash.bust{color:#ff6b6b;text-shadow:0 0 18px #ff6b6b}.gb-crash.cash{color:#ffd56a}
+.gb-mines{display:grid;grid-template-columns:repeat(4,58px);gap:6px;justify-content:center;margin:8px 0}
+.gb-mines button{width:58px;height:58px;border-radius:9px;border:1px solid #45566d;background:linear-gradient(160deg,#24497a,#14233a);font-size:1.6rem;cursor:pointer}
+.gb-mines button.safe{background:#1f4d33;border-color:#4fd18b}.gb-mines button.bomb{background:#3a1216}.gb-mines button.hit{background:#7a2026;border-color:#ff6b6b}
+.gb-slots{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.gb-reel{width:84px;height:84px;border:3px solid #c8aa6e;border-radius:10px;overflow:hidden;background:#05080f}.gb-reel img{width:100%;height:100%;display:block}
+.gb-reel.stop{box-shadow:0 0 14px #ffd25a}
+.gb-scratch{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;margin:8px 0}
+.gb-scratch button{position:relative;width:72px;height:72px;padding:0;border:2px solid #c8aa6e;border-radius:10px;overflow:hidden;cursor:pointer;background:#05080f}
+.gb-scratch button img{width:100%;height:100%;display:block}
+.gb-scratch button:after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 1.8rem system-ui;color:#5a4a2a;background:repeating-linear-gradient(45deg,#c9b27a,#c9b27a 6px,#b39a60 6px,#b39a60 12px);transition:opacity .25s}
+.gb-scratch button.open:after{opacity:0}
+.gb-potbar{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #8e7547;border-radius:10px;background:linear-gradient(90deg,#2a2212,#0b1421);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:#f1d99a}
+.gb-potcount{font-weight:800;color:#f0e6d2}
 .gb-stakes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -121,7 +135,7 @@ function U(obj){
  for(const k in obj)setPath(loc,k,obj[k]);saveLoc();redraw();return Promise.resolve();
 }
 const TS={".sv":"timestamp"};
-const round=()=>{const r=S().round;return r&&r.n?r:{n:1,phase:"pick"};};
+const round=()=>{const r=S().round;return r&&r.n?r:Object.assign({n:1,phase:"pick"},r||{});};
 const onlineIds=()=>inRoom()?API.online():[me()];
 const card=id=>(S().current||{})[id]||null;
 const lockedFor=(id,r)=>{const c=card(id);return !!(c&&c.locked&&c.lockedRound===(r||round()).n);};
@@ -226,7 +240,8 @@ function makePreds(n){
 let shownOpen={};
 function openBets(){
  const r=round();
- U({round:{n:r.n,phase:"bet",preds:makePreds(r.n),opened:TS}});
+ /* Only these fields, so chips already in the lobby pot stay. */
+ U({"round/n":r.n,"round/phase":"bet","round/preds":makePreds(r.n),"round/opened":TS});
  if(window.squadPost)window.squadPost("everyone's locked in. Bets are open!","🎲 Bets");
 }
 function tick(){
@@ -240,6 +255,7 @@ function tick(){
   if(inRoom()&&(!r.opened||now()-r.opened<120000))everyoneLocked();
  }
  if(r.phase==="done")payout();
+ potTick();
 }
 function everyoneLocked(){
  const ids=lockedIds();
@@ -282,7 +298,7 @@ function voided(k){
 }
 const windowOpen=()=>{const o=round().outcome;return inRoom()&&o&&now()<(o.ts||0)+OBJECT_MS;};
 /* What a player gets back from the bets: free bet +50 if right, predictions split the losers'
-   pot (by how much each winner put in) plus a house bonus of half their wager. Voided bets refund. */
+   you bet against the house, so a right call doubles your wager no matter how others bet. Voided bets refund. */
 function payoutFor(id){
  const r=round(),o=r.outcome,bets=r.bets||{},b=bets[id]||{};let total=0;const lines=[];
  if(!o)return{total,lines};
@@ -290,9 +306,8 @@ function payoutFor(id){
  ["p0","p1"].forEach((k,i)=>{
   const x=b[k];if(!x||!x.amt)return;
   if(voided(k)){total+=x.amt;lines.push("Bet "+(i+1)+" refunded");return;}
-  const res=o[k]?"yes":"no",all=Object.values(bets).map(v=>v&&v[k]).filter(v=>v&&v.amt);
-  const winSum=all.filter(v=>v.side===res).reduce((s,v)=>s+v.amt,0),loseSum=all.filter(v=>v.side!==res).reduce((s,v)=>s+v.amt,0);
-  if(x.side===res){const got=x.amt+Math.floor(loseSum*x.amt/winSum)+Math.round(x.amt*HOUSE_BONUS);total+=got;lines.push("Bet "+(i+1)+" +"+(got-x.amt));}
+  const res=o[k]?"yes":"no";
+  if(x.side===res){total+=x.amt*2;lines.push("Bet "+(i+1)+" +"+x.amt);}
   else lines.push("Bet "+(i+1)+" −"+x.amt);
  });
  return{total,lines};
@@ -308,13 +323,14 @@ function payout(){
  if(total)addGold(total,"Bets paid out: "+lines.join(" · "));
  else if(lines.length)API.toast("Bets: "+lines.join(" · "));
 }
-/* K/D/A gold: base 50, plus a K/D/A score (assists count 70%, so supports don't always top it)
-   capped at 150, +50 for a win, +30 for finishing your challenge, +40 for suffering through a
-   lowest-mastery champion. */
+/* K/D/A gold: each kill 30, each assist 18, each death −15 (never below 0), so a 20/5/3 carry and a
+   1/2/30 enchanter both land around 550. Plus 50 for playing, 100 for a win, 50 for finishing your
+   challenge and 50 for suffering through your lowest-mastery champion. Capped at 750 a game. */
+const KDA_MAX=750;
 function kdaGold(k,d,a,won,rule,lock){
- const score=Math.min(150,Math.round((k+0.7*a)/Math.max(d,1)*20));
- const pity=lock&&lock.kind==="low"&&lock.weight>=1.5?40:0;
- return{score,pity,total:50+score+(won?50:0)+(rule?30:0)+pity};
+ const score=Math.max(0,30*k+18*a-15*d);
+ const pity=lock&&lock.kind==="low"&&lock.weight>=1.5?50:0;
+ return{score,pity,total:Math.min(KDA_MAX,50+score+(won?100:0)+(rule?50:0)+pity)};
 }
 function submitKda(){
  const r=round(),v=id=>Math.max(0,Math.min(99,Math.round(Number(panel.querySelector(id).value)||0)));
@@ -332,16 +348,79 @@ function nextGame(){
  if(window.squadPost)window.squadPost("started game "+(r.n+1)+". Spin your wheels!","👑 Leader");
 }
 
+/* ---------- Lobby pot: a vote at the top of the room, any time ----------
+   Tap "I'm in". Once everyone online (2+) is in, everyone automatically throws in 75 gold
+   (or all they have, gold never goes negative) and the pot wheel picks one winner.
+   rooms/<CODE>/potVote/<id> = true, rooms/<CODE>/potSpin = {id, amounts:{player:gold}, winner, ts} */
+const POT_IN=75;
+const potBar=document.createElement("div");potBar.className="gb-potbar hidden";
+const sqBar=document.querySelector(".sq-bar");if(sqBar)sqBar.insertAdjacentElement("afterend",potBar);
+function drawPotBar(){
+ if(!inRoom()){potBar.classList.add("hidden");return;}
+ const on=onlineIds(),votes=Object.keys(S().potVote||{}).filter(id=>on.includes(id)),mine=votes.includes(me());
+ const h='🎰 <b>Lobby pot</b> <span class="gb-tally">Everyone online throws in '+POT_IN+' gold (or all they have) and one winner takes it all.</span> '+
+  '<span class="gb-potcount">'+votes.length+'/'+on.length+' in'+(votes.length?': '+votes.map(nameOf).map(esc).join(", "):'')+'</span>'+
+  '<button class="gb-pick'+(mine?' on':'')+'" data-pot="1" type="button">'+(mine?'✅ I\'m in (tap to cancel)':'I\'m in')+'</button>';
+ potBar.classList.remove("hidden");
+ if(potBar._h!==h){potBar._h=h;potBar.innerHTML=h;}
+}
+potBar.addEventListener("click",e=>{if(!e.target.closest("[data-pot]"))return;
+ if((S().potVote||{})[me()])API.remove("potVote/"+me());else{API.write("potVote/"+me(),true);if(window.squadPost)window.squadPost("wants a lobby pot 🎰","🎰 Lobby pot");}});
+let potSeen={};
+function potTick(){
+ if(!inRoom())return;
+ const on=onlineIds(),votes=S().potVote||{},sp=S().potSpin;
+ /* Host starts the spin once everyone online has voted. */
+ if(isHost()&&on.length>=2&&on.every(id=>votes[id])&&!(sp&&now()-(sp.ts||0)<15000)){
+  const amounts={};on.forEach(id=>amounts[id]=Math.min(POT_IN,goldOf(id)));
+  const ids=on.filter(id=>amounts[id]>0).sort();
+  if(ids.length>=2){
+   const pid=API.key(),winner=ids[Math.floor(rng((API.room()||"")+":"+pid)()*ids.length)];
+   const upd={potSpin:{id:pid,amounts,winner,ts:TS}};on.forEach(id=>upd["potVote/"+id]=null);
+   U(upd);
+   if(window.squadPost)window.squadPost("🎰 Lobby pot is spinning!","🎰 Lobby pot");
+  }
+ }
+ /* Everyone pays their own share; the winner collects. Each spin is handled once per player. */
+ if(sp&&sp.id&&!potSeen[sp.id]){
+  potSeen[sp.id]=true;
+  let done={};try{done=JSON.parse(localStorage.getItem("srPotDone")||"{}");}catch(e){}
+  const amt=(sp.amounts||{})[me()];
+  if(amt!=null&&!done[sp.id]){
+   const total=Object.values(sp.amounts).reduce((a,b)=>a+b,0);
+   const net=(sp.winner===me()?total:0)-amt;
+   setTimeout(()=>{let d2={};try{d2=JSON.parse(localStorage.getItem("srPotDone")||"{}");}catch(e){}if(d2[sp.id])return;d2[sp.id]=1;try{localStorage.setItem("srPotDone",JSON.stringify(d2));}catch(e){}
+    if(net)addGold(net,sp.winner===me()?"You won the lobby pot!":"Lobby pot");},3600);
+   if(now()-(sp.ts||0)<60000)potWheel(Object.keys(sp.amounts).filter(id=>sp.amounts[id]>0).sort(),sp.winner,total);
+  }
+ }
+}
+function potWheel(ids,w,total){
+ const strip=[];for(let i=0;i<28;i++)strip.push(nameOf(ids[i%ids.length]));strip.push(nameOf(w),nameOf(ids[0]));
+ const o=document.createElement("div");o.className="mg-overlay";
+ o.innerHTML='<div class="mg-card"><div class="mg-kicker">Lobby pot · '+total+' gold</div><h2>🎰 Who takes the pot?</h2>'+
+  '<div class="mg-reel"><div class="mg-reel-strip">'+strip.map(x=>'<div>'+esc(x)+'</div>').join("")+'</div><i></i></div><div class="mg-status">&nbsp;</div><button class="btn hidden" type="button">Nice</button></div>';
+ document.body.appendChild(o);
+ const el=o.querySelector(".mg-reel-strip"),rowH=56,target=(strip.length-2)*rowH,dur=3400,t0=performance.now();let last=-1;
+ (function f(t){
+  const k=Math.min(1,(t-t0)/dur),y=target*(1-Math.pow(1-k,4));el.style.transform="translateY("+(-y)+"px)";
+  const row=Math.floor(y/rowH);if(row!==last){last=row;if(window.wheelClick)window.wheelClick(1-k);}
+  if(k<1)requestAnimationFrame(f);
+  else{if(window.wheelChime)window.wheelChime();o.querySelector(".mg-reel").classList.add("hit");
+   o.querySelector(".mg-status").innerHTML=(w===me()?"🏆 You win ":"🏆 "+esc(nameOf(w))+" wins ")+'<span class="gb-gold">'+total+' gold</span>!';
+   const b=o.querySelector("button");b.classList.remove("hidden");b.onclick=()=>o.remove();}
+ })(t0);
+}
 /* ---------- The panel under the wheel ---------- */
 function betBlock(k,q,b,r){
  const open=r.phase==="bet",x=b[k]||{},all=Object.values(r.bets||{}).map(v=>v&&v[k]).filter(Boolean);
- const yes=all.filter(v=>v.side==="yes"),no=all.filter(v=>v.side==="no"),pot=all.reduce((s,v)=>s+(v.amt||0),0);
+ const yes=all.filter(v=>v.side==="yes"),no=all.filter(v=>v.side==="no");
  const o=r.outcome,res=o?(voided(k)?'<span class="gb-res void">Voided</span>':'<span class="gb-res '+(o[k]?'yes':'no')+'">'+(o[k]?'YES':'NO')+'</span>'):"";
  return '<div class="gb-bet"><div class="q">🔮 '+esc(q)+' '+res+'</div><div class="gb-row">'+
   '<button class="gb-pick'+(x.side==="yes"?' on':'')+'" data-side="'+k+':yes" '+(open?'':'disabled')+'>Yes</button>'+
   '<button class="gb-pick no'+(x.side==="no"?' on':'')+'" data-side="'+k+':no" '+(open?'':'disabled')+'>No</button>'+
   '<label>Wager <input type="number" id="amt_'+k+'" min="0" max="'+BET_CAP+'" step="10" value="'+(x.amt||0)+'" '+(open?'':'disabled')+'> 💰</label>'+
-  '<span class="gb-tally">'+yes.length+' yes · '+no.length+' no · pot '+pot+'</span></div></div>';
+  '<span class="gb-tally">'+yes.length+' yes · '+no.length+' no</span></div></div>';
 }
 function freeBlock(b,r){
  const open=r.phase==="bet",all=Object.values(r.bets||{}).map(v=>v&&v.win).filter(Boolean);
@@ -366,7 +445,7 @@ function panelHtml(){
    '<p class="gb-tally">Bets open when everyone online is locked in.</p>';
   if(host&&inRoom()&&lockedIds().length&&waiting.length)h+='<div class="gb-actions"><button class="btn secondary small" data-act="open" type="button">Open bets now</button></div>';
  }else if(r.phase==="bet"||r.phase==="play"){
-  h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. Winners split the losers\' gold, plus a 50% house bonus.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
+  h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   h+='<div class="gb-actions">'+(r.phase==="bet"?'<button class="btn" data-act="place" type="button">💰 Save my bets</button>':'')+
    (host&&r.phase==="bet"?'<button class="btn secondary" data-act="close" type="button">▶ Close bets · game starting</button>':'')+
@@ -379,13 +458,17 @@ function panelHtml(){
   if(windowOpen()){
    const ob=(round().objections||{})[me()]||{};
    h+='<p>Paying out in <b class="gb-count" data-until="'+((r.outcome.ts||0)+OBJECT_MS)+'"></b>. Wrong result? Object (2 objections void a bet):</p><div class="gb-actions">'+
-    [["win","Do we win"],["p0","Bet 1"],["p1","Bet 2"]].map(([k,t])=>'<button class="btn secondary small" data-obj="'+k+'" '+(ob[k]||host?'disabled':'')+' type="button">✋ '+t+(ob[k]?' (objected)':'')+'</button>').join("")+'</div>';
+    [["win","Do we win"],["p0","Bet 1"],["p1","Bet 2"]].map(([k,t])=>{
+     /* Show who objected and how many it takes to void the bet. */
+     const who=Object.keys(r.objections||{}).filter(id=>(r.objections[id]||{})[k]),need=Math.max(1,Math.min(2,lockedCount()-1));
+     return '<button class="btn secondary small" data-obj="'+k+'" '+(ob[k]||host?'disabled':'')+' type="button">✋ '+t+(ob[k]?' (objected)':'')+'</button>'+
+      '<span class="gb-tally">'+who.length+'/'+need+(who.length?': '+who.map(nameOf).map(esc).join(", "):'')+(who.length>=need?' · voided':'')+'</span>';}).join("")+'</div>';
   }else{
    const p=(r.paid||{})[me()];
    h+='<p>'+(p?'💰 Your bets paid <b class="gb-gold">'+p.total+'</b> gold.':'💰 Paying out…')+'</p>';
   }
   const kda=r.kda||{};
-  if(!kda[me()])h+='<div class="gb-bet"><div class="q">🏁 Your K/D/A <small>Earn gold for playing: base 50 + K/D/A score (up to 150) + 50 for a win + 30 if you completed your challenge</small></div><div class="gb-kda">'+
+  if(!kda[me()])h+='<div class="gb-bet"><div class="q">🏁 Your K/D/A <small>Kills 30 · assists 18 · deaths −15 · +50 for playing · +100 for a win · +50 if you completed your challenge · max 750</small></div><div class="gb-kda">'+
    '<label>K <input type="number" id="kdaK" min="0" max="99" value=""></label><label>D <input type="number" id="kdaD" min="0" max="99" value=""></label><label>A <input type="number" id="kdaA" min="0" max="99" value=""></label>'+
    '<label><input type="checkbox" id="kdaRule"> I completed my challenge</label><button class="btn small" data-act="kda" type="button">Submit</button></div></div>';
   const rows=Object.keys(kda);
@@ -442,7 +525,7 @@ function redraw(board){
  gambleBtn.textContent="🎲 Solo gamble ("+t+")";
  /* Only before you spin: on the Main Wheel with nothing rolled yet. */
  gambleBtn.classList.toggle("hidden",!(t>0&&currentStage==="main"&&!busy&&!pending&&!lockedFor(me())&&$("#flowTitle").textContent==="Main Wheel"&&!$("#spinActiveWheel").classList.contains("hidden")));
- enforceLock();drawPanel();
+ enforceLock();drawPanel();drawPotBar();
  if(board!==false&&inRoom())API.redraw();
 }
 window.srGambleRedraw=redraw;
@@ -451,7 +534,7 @@ setInterval(()=>{redraw(false);tick();countdown();},1000);
 window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw};
 
 /* ---------- Solo gamble ---------- */
-const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"]];
+const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
 let gOverlay=null,gCard=null;
 function gModal(html){
  if(!gOverlay){gOverlay=document.createElement("div");gOverlay.className="mg-overlay";gCard=document.createElement("div");gCard.className="mg-card";gOverlay.appendChild(gCard);document.body.appendChild(gOverlay);}
@@ -505,7 +588,67 @@ function settleGamble(stake,mult,game){
 const SUITS=["♠","♥","♦","♣"],RANKS=["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
 function deck(){const d=[];for(const s of SUITS)for(let r=0;r<13;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 const cardHtml=(c,back)=>'<div class="gb-card'+(back?' back':'')+(c&&(c.s==="♥"||c.s==="♦")?' red':'')+'">'+(back||!c?'':RANKS[c.r]+c.s)+'</div>';
+const champImg=id=>'https://ddragon.leagueoflegends.com/cdn/'+((typeof riotAssets!=="undefined"&&riotAssets.version)||"16.24.1")+'/img/champion/'+id+'.png';
 const GAMES={
+ /* Crash: the multiplier climbs until it crashes at a random point. Cash out before it does. */
+ crash(stake,done){
+  const u=Math.random(),point=Math.max(1,Math.min(20,Math.floor(0.97/(1-u)*100)/100));
+  const c=gModal('<div class="mg-kicker">Crash · stake '+stakeText(stake)+'</div><h2>🚀 Cash out before it crashes</h2><div class="gb-crash" id="gbM">×1.00</div><canvas class="gb-plinko" width="330" height="140"></canvas>'+
+   '<p class="mg-sub">It can crash any moment, even right away.</p><div class="mg-row"><button class="btn" id="gbGo" type="button">🚀 Launch</button><button class="btn hidden" id="gbOut" type="button">💰 Cash out</button></div><div class="mg-status" id="gbSt">&nbsp;</div>');
+  const M=c.querySelector("#gbM"),cv=c.querySelector("canvas"),x=cv.getContext("2d");let over=false,m=1,t0=0;const pts=[];
+  const draw=()=>{x.clearRect(0,0,330,140);x.strokeStyle=over&&m>=point?"#ff6b6b":"#4fd18b";x.lineWidth=3;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();};
+  c.querySelector("#gbGo").onclick=e=>{e.target.classList.add("hidden");const out=c.querySelector("#gbOut");out.classList.remove("hidden");t0=performance.now();
+   (function f(t){if(over)return;const s=(t-t0)/1000;m=Math.floor(Math.exp(0.32*s)*100)/100;
+    if(m>=point){m=point;over=true;M.textContent="💥 ×"+point.toFixed(2);M.classList.add("bust");out.disabled=true;draw();c.querySelector("#gbSt").textContent="Crashed!";setTimeout(()=>done(0),1100);return;}
+    M.textContent="×"+m.toFixed(2);pts.push([Math.min(325,5+s*32),135-Math.min(130,Math.log(m)*60)]);draw();requestAnimationFrame(f);})(t0);
+   out.onclick=()=>{if(over)return;over=true;out.disabled=true;M.classList.add("cash");c.querySelector("#gbSt").textContent="Cashed out at ×"+m.toFixed(2)+" (it would've crashed at ×"+point.toFixed(2)+")";setTimeout(()=>done(m),1300);};
+  };
+ },
+ /* Mines: 16 tiles, 3 hide Teemo mushrooms. Every safe tile raises your payout; cash out any time. */
+ mines(stake,done){
+  const N=16,B=3,bombs=new Set();while(bombs.size<B)bombs.add(Math.floor(Math.random()*N));
+  const mult=k=>{let v=0.97;for(let i=0;i<k;i++)v*=(N-i)/(N-B-i);return Math.min(20,Math.floor(v*100)/100);};
+  let safe=0,over=false;
+  const c=gModal('<div class="mg-kicker">Mines · stake '+stakeText(stake)+'</div><h2>🍄 Avoid the mushrooms</h2><p class="mg-sub">3 of these 16 tiles are Teemo mushrooms. Each safe tile pays more.</p>'+
+   '<div class="gb-mines">'+Array.from({length:N},(_,i)=>'<button data-t="'+i+'" type="button"></button>').join("")+'</div>'+
+   '<div class="mg-row"><button class="btn" id="gbOut" disabled type="button">💰 Cash out</button></div><div class="mg-status" id="gbSt">Next tile: ×'+mult(1)+'</div>');
+  const out=c.querySelector("#gbOut"),stt=c.querySelector("#gbSt"),tiles=[...c.querySelectorAll("[data-t]")];
+  const reveal=()=>tiles.forEach((t,i)=>{if(bombs.has(i)){t.textContent="🍄";t.classList.add("bomb");}});
+  tiles.forEach(t=>t.onclick=()=>{
+   if(over||t.classList.contains("safe"))return;const i=+t.dataset.t;
+   if(bombs.has(i)){over=true;reveal();t.classList.add("hit");stt.textContent="Mushroom! Teemo got you.";out.disabled=true;setTimeout(()=>done(0),1300);return;}
+   safe++;t.textContent="💎";t.classList.add("safe");out.disabled=false;out.textContent="💰 Cash out ×"+mult(safe);
+   if(safe===N-B){over=true;stt.textContent="Cleared the board!";setTimeout(()=>done(mult(safe)),900);}else stt.textContent="Next tile: ×"+mult(safe+1);
+  });
+  out.onclick=()=>{if(over||!safe)return;over=true;reveal();stt.textContent="Cashed out at ×"+mult(safe);setTimeout(()=>done(mult(safe)),1100);};
+ },
+ /* Slots: 3 reels of champions. A pair pays ×1.8, three of a kind ×5, three Yuumis ×20. */
+ slots(stake,done){
+  const S=["Teemo","Yasuo","Jinx","Garen","Lux","Yuumi"];
+  const c=gModal('<div class="mg-kicker">Slots · stake '+stakeText(stake)+'</div><h2>🎰 Pull the lever</h2><div class="gb-slots">'+[0,1,2].map(i=>'<div class="gb-reel" id="gbR'+i+'"><img src="'+champImg(S[i])+'" alt=""></div>').join("")+'</div>'+
+   '<p class="mg-sub">Pair ×1.8 · Three of a kind ×5 · Three Yuumis ×20</p><div class="mg-row"><button class="btn" id="gbPull" type="button">🎰 Pull</button></div><div class="mg-status" id="gbSt">&nbsp;</div>');
+  c.querySelector("#gbPull").onclick=e=>{
+   e.target.disabled=true;const res=[0,1,2].map(()=>S[Math.floor(Math.random()*S.length)]);let stopped=0;
+   [0,1,2].forEach(i=>{const img=c.querySelector("#gbR"+i+" img");const iv=setInterval(()=>{img.src=champImg(S[Math.floor(Math.random()*S.length)]);if(window.wheelClick)window.wheelClick(0.7);},90);
+    setTimeout(()=>{clearInterval(iv);img.src=champImg(res[i]);img.parentElement.classList.add("stop");stopped++;
+     if(stopped===3){const n=Math.max(...res.map(x=>res.filter(y=>y===x).length));
+      const m=n===3?(res[0]==="Yuumi"?20:5):n===2?1.8:0;c.querySelector("#gbSt").textContent=n===3?"THREE "+res[0].toUpperCase()+"S!":n===2?"A pair!":"Nothing.";setTimeout(()=>done(m),1100);}},900+i*600);});
+  };
+ },
+ /* Scratch card: scratch 6 tiles. Three or more of the same champion wins (four doubles it). */
+ scratch(stake,done){
+  const S=[["Yuumi",1,15],["Lux",2,6],["Jinx",3,4],["Yasuo",4,2.5],["Garen",5,2],["Teemo",6,0]],tot=S.reduce((a,x)=>a+x[1],0);
+  const roll=()=>{let v=Math.random()*tot;for(const x of S){v-=x[1];if(v<0)return x[0];}return "Teemo";};
+  const tiles=Array.from({length:6},roll);let open=0;
+  const c=gModal('<div class="mg-kicker">Scratch card · stake '+stakeText(stake)+'</div><h2>🎫 Scratch all 6</h2><div class="gb-scratch">'+tiles.map((t,i)=>'<button data-s="'+i+'" type="button"><img src="'+champImg(t)+'" alt=""></button>').join("")+'</div>'+
+   '<p class="mg-sub">3 of a kind: Yuumi ×15 · Lux ×6 · Jinx ×4 · Yasuo ×2.5 · Garen ×2 · Teemo ×0. Four of a kind doubles it.</p><div class="mg-row"><button class="btn secondary small" id="gbAll" type="button">Scratch all</button></div><div class="mg-status" id="gbSt">&nbsp;</div>');
+  const finish=()=>{let best=0,name="";for(const [n,,m] of S){const k=tiles.filter(t=>t===n).length;if(k>=3&&m*(k>=4?2:1)>best){best=m*(k>=4?2:1);name=n;}}
+   const tri=S.find(([n])=>tiles.filter(t=>t===n).length>=3);
+   c.querySelector("#gbSt").textContent=best?"Three "+name+"s! ×"+best:tri&&tri[0]==="Teemo"?"Three Teemos. Of course.":"No match.";setTimeout(()=>done(best),1200);};
+  const scratch=b=>{if(b.classList.contains("open"))return;b.classList.add("open");if(window.wheelClick)window.wheelClick(0.6);open++;if(open===6)finish();};
+  c.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>scratch(b));
+  c.querySelector("#gbAll").onclick=e=>{e.target.disabled=true;[...c.querySelectorAll("[data-s]")].forEach((b,i)=>setTimeout(()=>scratch(b),i*180));};
+ },
  coin(stake,done){
   const c=gModal('<div class="mg-kicker">Coin flip · stake '+stakeText(stake)+'</div><h2>🪙 Call it</h2><div class="gb-coin" id="gbCoin">🪙</div><p class="mg-sub">Pays ×2.</p><div class="mg-row"><button class="btn" data-c="Heads" type="button">Heads</button><button class="btn" data-c="Tails" type="button">Tails</button></div><div class="mg-status" id="gbSt">&nbsp;</div>');
   c.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
