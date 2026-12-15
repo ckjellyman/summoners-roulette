@@ -20,24 +20,28 @@ function noiseBuffer(a){
  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
  return noise;
 }
-/* Soft wooden "tock" instead of a sharp click. Ticks are capped at about 12 per second so the
-   fast start of a spin doesn't turn into a buzz, and fast ticks are quieter than slow ones. */
+/* Prize-wheel flapper "clack": a short bright plastic snap plus a little body.
+   Volume follows speed: a quiet rattle while the wheel is fast, clear clacks as it slows.
+   Capped at ~25 clacks a second. */
 let lastClick=0;
 function click(speed){
  const a=audio();if(!a)return;
  const now=performance.now();
- if(now-lastClick<85)return;
+ if(now-lastClick<40)return;
  lastClick=now;
  const t=a.currentTime,fast=Math.min(Math.max(speed,0),1);
- const vol=0.16-fast*0.08;
- const o=a.createOscillator();o.type="sine";
- o.frequency.setValueAtTime(520+Math.random()*40,t);o.frequency.exponentialRampToValueAtTime(260,t+.05);
- const og=a.createGain();og.gain.setValueAtTime(vol,t);og.gain.exponentialRampToValueAtTime(.0008,t+.07);
+ const vol=0.035+0.115*Math.pow(1-fast,2);
+ // Snap: filtered noise burst, very short
  const src=a.createBufferSource();src.buffer=noiseBuffer(a);
- const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1200;
- const ng=a.createGain();ng.gain.setValueAtTime(vol*.6,t);ng.gain.exponentialRampToValueAtTime(.0008,t+.02);
- o.connect(og);og.connect(a.destination);src.connect(lp);lp.connect(ng);ng.connect(a.destination);
- o.start(t);o.stop(t+.08);src.start(t);
+ const hp=a.createBiquadFilter();hp.type="highpass";hp.frequency.value=1800;
+ const bp=a.createBiquadFilter();bp.type="peaking";bp.frequency.value=3200;bp.gain.value=6;
+ const ng=a.createGain();ng.gain.setValueAtTime(vol,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.012);
+ src.connect(hp);hp.connect(bp);bp.connect(ng);ng.connect(a.destination);src.start(t);src.stop(t+.03);
+ // Body: tiny pitched knock so it sounds like plastic on a peg, not static
+ const o=a.createOscillator();o.type="triangle";
+ o.frequency.setValueAtTime(1400+Math.random()*120,t);o.frequency.exponentialRampToValueAtTime(700,t+.025);
+ const og=a.createGain();og.gain.setValueAtTime(vol*.5,t);og.gain.exponentialRampToValueAtTime(.0005,t+.03);
+ o.connect(og);og.connect(a.destination);o.start(t);o.stop(t+.035);
 }
 function tone(freq,at,len,vol,type){
  const a=audio();if(!a)return;
@@ -75,7 +79,8 @@ window.playWheelTicks=function(){
  if(!total||entries.length<2)return;
  let acc=0;const bounds=entries.map(e=>(acc+=e.weight)/total*360);
  const id=++spinId;
- let prev=angleNow(),seg=segmentAt(prev,bounds),last=performance.now(),started=performance.now(),moved=false;
+ const PEG=15; /* a peg every 15 degrees (24 around the wheel), like a real prize wheel */
+ let prev=angleNow(),turned=0,peg=0,last=performance.now(),started=performance.now(),moved=false;
  audio();
  (function frame(now){
   if(id!==spinId)return;
@@ -84,8 +89,9 @@ window.playWheelTicks=function(){
   const speed=Math.abs(delta)/Math.max(1,now-last)*16.7/40;
   prev=a;last=now;
   if(Math.abs(delta)>.01)moved=true;
-  const s=segmentAt(a,bounds);
-  if(s!==seg){seg=s;click(speed);}
+  turned+=Math.abs(delta);
+  const p=Math.floor(turned/PEG);
+  if(p!==peg){peg=p;click(speed);}
   const done=moved&&Math.abs(delta)<.001&&now-started>800;
   if(done||now-started>6500){if(done)chime();return;}
   requestAnimationFrame(frame);
