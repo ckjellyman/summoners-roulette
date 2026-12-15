@@ -31,6 +31,12 @@ const css=`
 .mg-target.red{background:radial-gradient(circle,#c0414a,#5a1218);box-shadow:0 0 14px #ff5a5a}
 @keyframes mgPop{from{transform:scale(.3)}to{transform:scale(1)}}
 .mg-rule{margin:-4px auto 10px;padding:8px 12px;border-left:3px solid #c8aa6e;background:#0b1421;font-weight:700;text-align:left;max-width:380px}
+.mg-announce h2{font-size:2.1rem!important;animation:wiggle .5s ease-in-out 3 alternate}
+.mg-announce.pass h2{color:#5cc8ff!important}.mg-announce.double h2{color:#ff9a5c!important}
+.mg-reel{position:relative;height:56px;overflow:hidden;margin:12px auto 4px;max-width:380px;border:3px solid #c8aa6e;border-radius:10px;background:linear-gradient(180deg,#05080f,#152238 50%,#05080f);box-shadow:inset 0 10px 14px #000,inset 0 -10px 14px #000}
+.mg-reel-strip div{height:56px;display:grid;place-items:center;padding:0 12px;font-weight:800;line-height:1.15;color:#f0e6d2}
+.mg-reel i{position:absolute;inset:0;pointer-events:none;border-top:2px solid rgba(255,224,138,.25);border-bottom:2px solid rgba(255,224,138,.25)}
+.mg-reel.hit{box-shadow:0 0 22px #ffd25a,inset 0 10px 14px #000,inset 0 -10px 14px #000}
 .mg-friends{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .mg-stakes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-size:.8rem;font-weight:700}
 .mg-stakes span{background:#0b1421;border:1px solid #45566d;border-radius:99px;padding:4px 10px}
@@ -282,33 +288,62 @@ function pickFriend(names,rule,cb){
  card.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{overlay.remove();overlay=null;cb(b.dataset.f);});
 }
 
-/* Rules Wheel twist: after landing on a rule there's a RULE_GAME_CHANCE chance of a minigame.
-   Half the time it's "Pass it on" (win = give the rule to a friend, lose = keep it),
-   half the time it's "Double trouble" (win = just this rule, lose = spin a second rule). */
+/* Rules Wheel twist. After the wheel lands on a rule there's a RULE_GAME_CHANCE chance of a twist:
+   - Pass it on (hard/short games): win = give the rule to a friend, lose = keep it.
+   - Double trouble (other games): win = only this rule, lose = a slot reel adds a second rule. */
 const RULE_GAME_CHANCE=0.4;
-let secondRuleFor=null;
+const PASS_GAMES=["smite","dodge","quiz"],DOUBLE_GAMES=["rps","ttt","chess","arcade"];
+function modal(html){
+ if(overlay)overlay.remove();
+ overlay=document.createElement("div");overlay.className="mg-overlay";
+ card=document.createElement("div");card.className="mg-card";overlay.appendChild(card);document.body.appendChild(overlay);
+ card.innerHTML=html;return card;
+}
+function closeModal(){if(overlay){overlay.remove();overlay=null;}}
+function announce(pass,rule,go){
+ modal('<div class="mg-announce '+(pass?'pass':'double')+'"><div class="mg-kicker">Twist!</div><h2>'+(pass?'🎯 Pass it on!':'⚠️ Double trouble!')+'</h2>'+
+  '<div class="mg-rule">📜 '+rule+'</div><p class="mg-sub">'+(pass?'Win this challenge and you can give your rule to a friend.':'Lose this game and you get a second rule on top.')+'</p>'+
+  '<button class="btn" id="mgGo" type="button">Let\'s go</button></div>');
+ card.querySelector("#mgGo").onclick=go;
+}
+/* Slot reel: a front-facing reel under your first rule that scrolls to the second rule. */
+function slotReel(first,options,cb){
+ const pick=options[Math.floor(Math.random()*options.length)];
+ const strip=[];for(let i=0;i<34;i++)strip.push(options[Math.floor(Math.random()*options.length)]);strip.push(pick,options[0]);
+ modal('<div class="mg-kicker">Double trouble</div><h2>Second rule incoming...</h2><div class="mg-rule">📜 Rule 1: '+first+'</div>'+
+  '<div class="mg-reel"><div class="mg-reel-strip">'+strip.map(r=>'<div>'+r+'</div>').join("")+'</div><i></i></div>'+
+  '<div class="mg-status" id="mgStatus">&nbsp;</div><button class="btn hidden" id="mgDone" type="button">Got it</button>');
+ const el=card.querySelector(".mg-reel-strip"),rowH=56,target=(strip.length-2)*rowH;
+ const dur=3200,t0=performance.now();let lastRow=-1;
+ (function f(now){
+  const k=Math.min(1,(now-t0)/dur),ease=1-Math.pow(1-k,4),y=target*ease;
+  el.style.transform="translateY("+(-y)+"px)";
+  const row=Math.floor(y/rowH);if(row!==lastRow){lastRow=row;if(window.wheelClick)window.wheelClick(1-k);}
+  if(k<1)requestAnimationFrame(f);
+  else{if(window.wheelChime)window.wheelChime();card.querySelector(".mg-reel").classList.add("hit");
+   card.querySelector("#mgStatus").textContent="📜 Rule 2: "+pick;const b=card.querySelector("#mgDone");b.classList.remove("hidden");b.onclick=()=>{closeModal();cb(pick);};}
+ })(t0);
+}
 const baseHandleResult=window.handleResult;
 window.handleResult=function(label){
  const title=document.getElementById("flowTitle"),result=document.getElementById("activeWheelResult");
- if(!title||title.textContent!=="Rules Wheel"){secondRuleFor=null;return baseHandleResult.apply(this,arguments);}
- if(secondRuleFor){result.textContent="📜 Your rules: "+secondRuleFor+" + "+label;secondRuleFor=null;return;}
- if(Math.random()>=RULE_GAME_CHANCE)return baseHandleResult.apply(this,arguments);
+ if(!title||title.textContent!=="Rules Wheel"||Math.random()>=RULE_GAME_CHANCE)return baseHandleResult.apply(this,arguments);
  const pass=Math.random()<0.5;
+ /* Friends = the players you aren't */
  const friends=Object.keys(playerNames).filter(p=>p!==currentPlayer).map(p=>playerNames[p]);
+ const pool=pass?PASS_GAMES:DOUBLE_GAMES,game=pool[Math.floor(Math.random()*pool.length)];
  const stake=pass?{rule:label,win:"Win: give this rule to a friend",lose:"Lose: you keep it"}
-                 :{rule:label,win:"Win: only this rule",lose:"Lose: spin a SECOND rule"};
- result.textContent="🎮 Minigame for your rule: "+label;
- setTimeout(()=>openMinigame(won=>{
+                 :{rule:label,win:"Win: only this rule",lose:"Lose: a second rule gets added"};
+ result.textContent="📜 Your rule: "+label;
+ setTimeout(()=>announce(pass,label,()=>openMinigame(won=>{
   if(pass){
    if(won)pickFriend(friends,label,name=>{result.textContent="📜 "+label+" → passed to "+name+"! You're free this game.";});
-   else result.textContent="📜 Your rule: "+label;
+   else result.textContent="📜 Your rule: "+label+" (you keep it)";
   }else if(won)result.textContent="📜 Your rule: "+label+" (only one!)";
   else{
-   secondRuleFor=label;
-   currentEntries=currentEntries.filter(e=>e.label!==label);drawWheel();
-   result.textContent="📜 Rule 1: "+label+" · Spinning your second rule...";
-   setTimeout(()=>spin(),800);
+   const others=(typeof rulesForPlayer==="function"?rulesForPlayer():[]).filter(r=>r!==label);
+   slotReel(label,others,second=>{result.textContent="📜 Your rules: "+label+" + "+second;});
   }
- },undefined,stake),900);
+ },game,stake)),1300);
 };
 })();
