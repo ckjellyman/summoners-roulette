@@ -95,7 +95,9 @@ function drawBoard(){
 }
 function addStep(id,wheel,result,fresh){
  if(!room)return;
- const prev=fresh?[]:(((state.current||{})[id]||{}).steps||[]);
+ let prev=fresh?[]:(((state.current||{})[id]||{}).steps||[]);
+ /* A reroll replaces that wheel's old result (and anything rolled after it) instead of adding a line. */
+ const again=prev.findIndex(x=>x.wheel===wheel);if(again>=0)prev=prev.slice(0,again);
  const steps=prev.concat([{wheel,result}]).slice(-8);
  apply("current/"+id,{steps,ts:Date.now()+skew},false);drawBoard();
  put("current/"+id,{steps,ts:TS});
