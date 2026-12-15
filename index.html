@@ -412,8 +412,8 @@ const rules=[
  "Ping the jungler every 2 minutes",
  "Play with the map at max scale"
 ];
-/* Jackpot wheel per player: the 90% champion differs, Rumble and Yuumi stay the same. */
-const jackpots={adam:[["Ezreal",90],["Rumble",9],["Yuumi",1]],cody:[["Talon",90],["Rumble",9],["Yuumi",1]],matt:[["Cho'Gath",90],["Rumble",9],["Yuumi",1]],jack:[["Tryndamere",90],["Rumble",9],["Yuumi",1]],lane:[["Ezreal",90],["Rumble",9],["Yuumi",1]]};
+/* Jackpot wheel per player: 90% main pick, 9% second, 1% Yuumi. */
+const jackpots={adam:[["Ezreal",90],["Rumble",9],["Yuumi",1]],cody:[["Talon",90],["Rumble",9],["Yuumi",1]],matt:[["Cho'Gath",90],["Rumble",9],["Yuumi",1]],jack:[["Tryndamere",90],["Rumble",9],["Yuumi",1]],lane:[["Yasuo",90],["Master Yi",9],["Yuumi",1]]};
 const roleNames={top:"Top",jungle:"Jungle",mid:"Mid",adc:"ADC",support:"Support"};
 const colors=["#4438c8","#a89a00","#159b35","#8523a8","#20bcae","#4b2110","#0d7f71","#d34b25","#2768bd","#7c3db5","#c49b22","#167d35","#1e94a8","#a7252d","#7542ad","#d1bb17","#2b9c71","#2a547b"];
 const canvas=document.getElementById("activeWheelCanvas"),ctx=canvas.getContext("2d");
