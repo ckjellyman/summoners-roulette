@@ -1,7 +1,7 @@
 (function(){
 /* Minigames: a quick random game that pops up from the Main Wheel's "Minigame" slice.
    openMinigame(done) shows one random game and calls done(true) on a win, done(false) on a loss.
-   Games: Rock Paper Scissors, Tic Tac Toe, Mate in One, Minion Smash. */
+   Games: Rock Paper Scissors, Tic Tac Toe, Mate in One, Minion Smash, Smite the Baron, Item Quiz, Skillshot Dodge, Lightning Round. */
 const css=`
 .mg-overlay{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.8);backdrop-filter:blur(5px)}
 .mg-card{width:min(100%,460px);max-height:94vh;overflow:auto;padding:22px 20px;text-align:center;background:linear-gradient(155deg,#17243a,#09111e);border:2px solid #c8aa6e;border-radius:14px;box-shadow:0 0 35px rgba(10,200,185,.3),0 20px 60px #000b;color:#f0e6d2;animation:surprisePop .35s cubic-bezier(.2,.9,.3,1.25)}
@@ -28,6 +28,9 @@ const css=`
 .mg-timer i{display:block;height:100%;background:linear-gradient(90deg,#0ac8b9,#e4c77f);width:100%}
 .mg-arena{position:relative;height:300px;border:1px solid #45566d;border-radius:10px;background:radial-gradient(circle at 50% 40%,#16314a,#08111d);overflow:hidden;touch-action:manipulation}
 .mg-target{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:none;border-radius:50%;font-size:2rem;line-height:54px;background:radial-gradient(circle,#3d6fb6,#1b3557);box-shadow:0 0 14px #4aa3ff;cursor:pointer;animation:mgPop .15s ease-out}
+.mg-minion{background:radial-gradient(circle,#2a3346,#0d1320);box-shadow:0 0 10px #000;padding:0;width:64px;height:64px;margin:-32px 0 0 -32px}
+.mg-minion img{width:100%;height:100%;display:block;pointer-events:none}
+.mg-minion.splat{transform:scale(1.3);opacity:0;transition:.12s}
 .mg-target.red{background:radial-gradient(circle,#c0414a,#5a1218);box-shadow:0 0 14px #ff5a5a}
 @keyframes mgPop{from{transform:scale(.3)}to{transform:scale(1)}}
 .mg-rule{margin:-4px auto 10px;padding:8px 12px;border-left:3px solid #c8aa6e;background:#0b1421;font-weight:700;text-align:left;max-width:380px}
@@ -51,6 +54,26 @@ const css=`
 .mg-quiz-item img{width:72px;height:72px;border:2px solid #c9a25b}
 .mg-choices button img{width:28px;height:28px;vertical-align:middle;margin-right:6px;border:1px solid #8c7648}
 .mg-dodge{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:34/30;border:1px solid #45566d;border-radius:10px;background:radial-gradient(circle at 50% 40%,#1d2f2a,#08110d);touch-action:none;cursor:none}
+.mg-micro{position:relative;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.mg-mtitle{font:900 2.4rem Impact,'Arial Narrow',sans-serif;letter-spacing:.06em;color:#ffe08a;text-shadow:0 3px 0 #7a4a10,0 0 18px #ffb84a;animation:mgPop .2s ease-out}
+.mg-ready{font:900 3rem Impact,sans-serif;color:#0ac8b9;animation:mgPop .3s ease-out}
+.mg-flash{position:absolute;inset:0;display:grid;place-items:center;font:900 3rem Impact,sans-serif;pointer-events:none;animation:mgPop .2s ease-out}
+.mg-flash.ok{color:#4fd18b;text-shadow:0 0 20px #4fd18b}.mg-flash.bad{color:#ff6b6b;text-shadow:0 0 20px #ff6b6b}
+.mg-lh{width:100%;max-width:300px}.mg-lh img{width:84px;height:84px}
+.mg-seq{display:flex;gap:10px}.mg-seq span{width:52px;height:52px;display:grid;place-items:center;font:900 1.6rem system-ui;border:2px solid #8c7648;border-radius:10px;background:#0b1421}
+.mg-seq span.ok{background:#1f6b3a;border-color:#4fd18b}.mg-seq span.bad{background:#7a2026;border-color:#ff6b6b}
+.mg-keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:340px}
+.mg-keys button{padding:12px 0;font:900 1.2rem system-ui;border:1px solid #8e7547;border-radius:8px;background:#101c2c;color:#f0e6d2;cursor:pointer}
+.mg-find{display:grid;grid-template-columns:repeat(3,64px);gap:8px}
+.mg-find button{padding:0;border:2px solid #45566d;border-radius:6px;background:#0b1421;cursor:pointer;width:64px;height:64px}
+.mg-find img{width:100%;height:100%;display:block}.mg-find .ok{border-color:#4fd18b}.mg-find .bad{border-color:#ff6b6b}
+.mg-lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:330px;height:170px}
+.mg-lanes button{position:relative;border:1px solid #45566d;border-radius:10px;background:#0c1726;font-size:2.4rem;cursor:pointer;overflow:hidden}
+.mg-lanes button.warn{background:linear-gradient(180deg,#5a1a1a,#0c1726)}
+.mg-me{position:absolute;bottom:10px;left:0;right:0}.mg-hook{position:absolute;top:-40px;left:0;right:0}
+.mg-hook.fly{animation:mgHook .25s linear forwards}@keyframes mgHook{to{top:110px}}
+.mg-want{font:800 1.25rem system-ui;color:#f0e6d2;margin-bottom:4px}
+.mg-cm{position:absolute;width:44px;height:44px}
 .mg-result h3{font:700 1.6rem Georgia,serif;margin:8px 0}
 .mg-result .win{color:#4fd18b}.mg-result .lose{color:#ff7a7a}
 `;
@@ -153,22 +176,38 @@ function chess(){
  });
 }
 
-/* Minion Smash: hit 10 blue minions in 9 seconds. Each one only stays up briefly; red ones cost you a point. */
+/* Minion art: a little caster minion drawn in SVG (team colour as a parameter). */
+function minionSVG(team){
+ const c=team==="red"?["#c63a3a","#7a1616","#ffb09a"]:["#3a7bd5","#173a78","#a8dcff"];
+ return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+
+  '<ellipse cx="32" cy="58" rx="16" ry="4" fill="#0006"/>'+
+  '<path d="M18 40c0-10 6-16 14-16s14 6 14 16v12H18z" fill="'+c[1]+'"/>'+
+  '<path d="M20 50h24l-3 6H23z" fill="#4a3a2a"/>'+
+  '<circle cx="32" cy="26" r="13" fill="#d9c7a7"/>'+
+  '<path d="M17 25c0-10 7-16 15-16s15 6 15 16l-4-2c-2-6-6-9-11-9s-9 3-11 9z" fill="'+c[0]+'"/>'+
+  '<path d="M32 4l5 10h-10z" fill="'+c[0]+'"/><circle cx="32" cy="4" r="2.5" fill="'+c[2]+'"/>'+
+  '<rect x="21" y="24" width="22" height="7" rx="3" fill="#1b1b24"/>'+
+  '<circle cx="27" cy="27.5" r="2.2" fill="'+c[2]+'"/><circle cx="37" cy="27.5" r="2.2" fill="'+c[2]+'"/>'+
+  '<path d="M46 30l9-9" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="20" r="4" fill="'+c[2]+'"/>'+
+  '</svg>');
+}
+/* Minion Smash: smash 10 red enemy minions in 9 seconds. Each one only stays up briefly; hitting your own blue minions costs a point. */
 function arcade(){
  const goal=10,secs=9;let score=0,left=secs,over=false;
- frame("Minigame","Minion Smash","Smash "+goal+" blue minions in "+secs+" seconds. Red ones take a point away!",
+ frame("Minigame","Minion Smash","Smash "+goal+" red enemy minions in "+secs+" seconds. Don't hit your own blue minions!",
   '<div class="mg-status" id="mgStatus">Score 0/'+goal+' · '+secs+'s</div><div class="mg-arena" id="mgArena"></div>');
  const arena=card.querySelector("#mgArena"),status=card.querySelector("#mgStatus");
  const upd=()=>status.textContent="Score "+score+"/"+goal+" · "+left+"s";
+ const art={red:minionSVG("red"),blue:minionSVG("blue")};
  function spawn(){
   if(over)return;
-  const red=Math.random()<0.22,t=document.createElement("button");
-  t.className="mg-target"+(red?" red":"");t.textContent=red?"💣":"👾";t.type="button";
+  const ally=Math.random()<0.25,t=document.createElement("button");
+  t.className="mg-target mg-minion";t.type="button";t.innerHTML='<img src="'+art[ally?"blue":"red"]+'" alt="">';
   t.style.left=(10+Math.random()*80)+"%";t.style.top=(12+Math.random()*76)+"%";
-  t.onpointerdown=e=>{e.preventDefault();if(over)return;t.remove();score=Math.max(0,score+(red?-1:1));upd();
+  t.onpointerdown=e=>{e.preventDefault();if(over)return;t.classList.add("splat");setTimeout(()=>t.remove(),120);score=Math.max(0,score+(ally?-1:1));upd();
    if(score>=goal){over=true;later(()=>finish(true,"Smashed "+goal+" minions with "+left+"s to spare."),500);}};
   arena.appendChild(t);
-  later(()=>t.remove(),red?1100:850);
+  later(()=>t.remove(),ally?1100:850);
   later(spawn,380+Math.random()*260);
  }
  later(spawn,400);
@@ -241,45 +280,152 @@ function quiz(){
  });
 }
 
-/* Skillshot Dodge: your champion follows your mouse or finger. Survive 8 seconds of skillshots. */
+/* Skillshot Dodge: survive 8 seconds of skillshots. Mouse: your champion follows the cursor.
+   Touch: drag anywhere in the box and your champion moves with your finger (like a trackpad),
+   so your finger never covers it. Arrow keys / WASD also work. Each skillshot flashes a warning
+   line before it fires. */
 function dodge(){
  const secs=8,W=340,H=300;
- frame("Minigame","Skillshot Dodge","Move your mouse (or finger) in the box to dodge. Survive "+secs+" seconds!",
-  '<div class="mg-status" id="mgStatus">Move into the box to start</div><canvas class="mg-dodge" id="mgDodge" width="'+W+'" height="'+H+'"></canvas>');
+ frame("Minigame","Skillshot Dodge","Mouse, drag or WASD to dodge. Red lines show where a skillshot is about to fly. Survive "+secs+" seconds!",
+  '<div class="mg-status" id="mgStatus">Move to start</div><canvas class="mg-dodge" id="mgDodge" width="'+W+'" height="'+H+'"></canvas>');
  const cv=card.querySelector("#mgDodge"),x=cv.getContext("2d"),status=card.querySelector("#mgStatus");
- const me={x:W/2,y:H/2,r:10};let shots=[],running=false,over=false,t0=0,last=0,nextShot=0;
- const move=e=>{const b=cv.getBoundingClientRect();me.x=Math.max(me.r,Math.min(W-me.r,(e.clientX-b.left)/b.width*W));me.y=Math.max(me.r,Math.min(H-me.r,(e.clientY-b.top)/b.height*H));
-  if(!running&&!over){running=true;t0=performance.now();last=t0;nextShot=t0+600;requestAnimationFrame(step);}};
- cv.addEventListener("pointermove",move);cv.addEventListener("pointerdown",move);
- function spawn(){
-  const side=Math.floor(Math.random()*4),pos=Math.random();
+ const me={x:W/2,y:H/2,r:10};let shots=[],warns=[],running=false,over=false,t0=0,last=0,nextShot=0;
+ const keys={},clamp=()=>{me.x=Math.max(me.r,Math.min(W-me.r,me.x));me.y=Math.max(me.r,Math.min(H-me.r,me.y));};
+ const start=()=>{if(!running&&!over){running=true;t0=performance.now();last=t0;nextShot=t0+500;requestAnimationFrame(step);}};
+ const scale=()=>{const b=cv.getBoundingClientRect();return [W/b.width,H/b.height,b];};
+ let drag=null;
+ cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);
+  if(e.pointerType==="mouse"){const [sx,sy,b]=scale();me.x=(e.clientX-b.left)*sx;me.y=(e.clientY-b.top)*sy;clamp();}
+  else drag={x:e.clientX,y:e.clientY};start();});
+ cv.addEventListener("pointermove",e=>{
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e],ev=evs[evs.length-1]||e,[sx,sy,b]=scale();
+  if(e.pointerType==="mouse"){me.x=(ev.clientX-b.left)*sx;me.y=(ev.clientY-b.top)*sy;clamp();start();}
+  else if(drag){me.x+=(ev.clientX-drag.x)*sx*1.3;me.y+=(ev.clientY-drag.y)*sy*1.3;drag={x:ev.clientX,y:ev.clientY};clamp();}});
+ cv.addEventListener("pointerup",()=>drag=null);cv.addEventListener("pointercancel",()=>drag=null);
+ const kd=e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){e.preventDefault();keys[k]=true;start();}};
+ const ku=e=>{keys[e.key.toLowerCase()]=false;};
+ addEventListener("keydown",kd);addEventListener("keyup",ku);
+ const cleanup=()=>{removeEventListener("keydown",kd);removeEventListener("keyup",ku);};
+ function aim(){
+  const side=Math.floor(Math.random()*4),pos=.1+Math.random()*.8;
   const sx=side===0?-10:side===1?W+10:pos*W,sy=side===2?-10:side===3?H+10:pos*H;
-  const tx=me.x+(Math.random()-.5)*40,ty=me.y+(Math.random()-.5)*40,d=Math.hypot(tx-sx,ty-sy)||1,sp=230+Math.random()*90;
-  shots.push({x:sx,y:sy,vx:(tx-sx)/d*sp,vy:(ty-sy)/d*sp,r:8});
+  const tx=me.x+(Math.random()-.5)*50,ty=me.y+(Math.random()-.5)*50,d=Math.hypot(tx-sx,ty-sy)||1;
+  warns.push({sx,sy,dx:(tx-sx)/d,dy:(ty-sy)/d,at:performance.now()+420});
  }
  function step(now){
   if(over)return;
-  const dt=(now-last)/1000;last=now;const el=(now-t0)/1000;
-  if(now>=nextShot){spawn();if(el>4)spawn();nextShot=now+Math.max(260,620-el*45);}
+  const dt=Math.min(.05,(now-last)/1000);last=now;const el=(now-t0)/1000;
+  const kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  if(kx||ky){const l=Math.hypot(kx,ky);me.x+=kx/l*230*dt;me.y+=ky/l*230*dt;clamp();}
+  if(now>=nextShot){aim();if(el>4.5)aim();nextShot=now+Math.max(380,700-el*40);}
+  warns=warns.filter(w=>{if(now<w.at)return true;const sp=200+Math.min(80,el*10);shots.push({x:w.sx,y:w.sy,vx:w.dx*sp,vy:w.dy*sp,r:8});return false;});
   shots.forEach(s=>{s.x+=s.vx*dt;s.y+=s.vy*dt;});
   shots=shots.filter(s=>s.x>-40&&s.x<W+40&&s.y>-40&&s.y<H+40);
   x.clearRect(0,0,W,H);
+  warns.forEach(w=>{const k=1-(w.at-now)/420;x.strokeStyle="rgba(255,80,80,"+(.15+.45*k)+")";x.lineWidth=14;x.beginPath();x.moveTo(w.sx,w.sy);x.lineTo(w.sx+w.dx*600,w.sy+w.dy*600);x.stroke();});
   shots.forEach(s=>{x.save();x.translate(s.x,s.y);x.rotate(Math.atan2(s.vy,s.vx));
    const g=x.createLinearGradient(-30,0,s.r,0);g.addColorStop(0,"rgba(150,60,255,0)");g.addColorStop(1,"#c88bff");
    x.fillStyle=g;x.beginPath();x.ellipse(-10,0,22,s.r,0,0,Math.PI*2);x.fill();
    x.fillStyle="#f3e2ff";x.beginPath();x.arc(0,0,s.r*.7,0,Math.PI*2);x.fill();x.restore();});
   x.fillStyle="#0ac8b9";x.shadowColor="#0ac8b9";x.shadowBlur=12;x.beginPath();x.arc(me.x,me.y,me.r,0,Math.PI*2);x.fill();x.shadowBlur=0;
-  const hit=shots.some(s=>Math.hypot(s.x-me.x,s.y-me.y)<s.r+me.r-2);
-  if(hit){over=true;status.textContent="💥 Hit!";later(()=>finish(false,"Rooted after "+el.toFixed(1)+" seconds. Should've built Mercs."),800);return;}
-  if(el>=secs){over=true;status.textContent="✨ Survived!";later(()=>finish(true,"You dodged everything for "+secs+" seconds. Faker who?"),700);return;}
+  const hit=shots.some(s=>Math.hypot(s.x-me.x,s.y-me.y)<s.r+me.r-3);
+  if(hit){over=true;cleanup();status.textContent="💥 Hit!";later(()=>finish(false,"Rooted after "+el.toFixed(1)+" seconds. Should've built Mercs."),800);return;}
+  if(el>=secs){over=true;cleanup();status.textContent="✨ Survived!";later(()=>finish(true,"You dodged everything for "+secs+" seconds. Faker who?"),700);return;}
   status.textContent="Survive: "+Math.ceil(secs-el)+"s";
   requestAnimationFrame(step);
  }
  x.fillStyle="#0ac8b9";x.beginPath();x.arc(me.x,me.y,me.r,0,Math.PI*2);x.fill();
 }
 
-const GAMES=[rps,ttt,chess,arcade,smite,quiz,dodge];
-const GAME_NAMES=["rps","ttt","chess","arcade","smite","quiz","dodge"];
+/* Lightning Round (WarioWare style): 3 random microgames back to back, about 4 seconds each.
+   Win at least 2 of the 3. Each microgame gets an area element and calls end(true/false) once. */
+const MICRO={
+ /* Last hit: the minion's health drains; tap when it's under the gold line (your auto's damage). */
+ lasthit(area,end,later){
+  area.innerHTML='<div class="mg-mtitle">LAST HIT!</div><div class="mg-lh"><img src="'+minionSVG("red")+'" alt=""><div class="mg-bar"><i id="lhHp"></i><b style="left:22%"></b></div></div><button class="mg-smite" id="lhGo" type="button">Attack</button>';
+  const hp=area.querySelector("#lhHp");let v=100,done=false;const speed=26+Math.random()*16,t0=performance.now();
+  const f=now=>{if(done)return;v=100-(now-t0)/1000*speed;hp.style.width=Math.max(0,v)+"%";hp.classList.toggle("low",v<=22);
+   if(v<=0){done=true;end(false,"The enemy took your last hit");return;}requestAnimationFrame(f);};requestAnimationFrame(f);
+  area.querySelector("#lhGo").onclick=()=>{if(done)return;done=true;end(v<=22,v<=22?"Gold secured +21":"Too early, it survived");};
+ },
+ /* Spell check: press (or tap) the 3 keys shown, in order. */
+ keys(area,end){
+  const K=["Q","W","E","R","D","F"],seq=[0,1,2].map(()=>K[Math.floor(Math.random()*K.length)]);let i=0,done=false;
+  area.innerHTML='<div class="mg-mtitle">COMBO!</div><div class="mg-seq">'+seq.map((k,j)=>'<span data-j="'+j+'">'+k+'</span>').join("")+'</div><div class="mg-keys">'+K.map(k=>'<button type="button" data-k="'+k+'">'+k+'</button>').join("")+'</div>';
+  const press=k=>{if(done)return;if(k===seq[i]){area.querySelector('[data-j="'+i+'"]').classList.add("ok");i++;if(i===3){done=true;off();end(true,"Combo landed");}}
+   else{done=true;off();area.querySelector('[data-j="'+i+'"]').classList.add("bad");end(false,"Wrong key, you flashed into a wall");}};
+  const kd=e=>{const k=e.key.toUpperCase();if(K.includes(k)){e.preventDefault();press(k);}};
+  const off=()=>removeEventListener("keydown",kd);addEventListener("keydown",kd);
+  area.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
+  return off;
+ },
+ /* Find it: tap the named item among 9 icons. */
+ find(area,end){
+  const items=Object.values((typeof riotAssets!=="undefined"&&riotAssets.items)||{}).filter(x=>x.gold&&x.gold.purchasable&&x.maps&&x.maps["11"]&&x.image&&x.gold.total>=2000);
+  const uniq=[...new Map(items.map(x=>[x.name,x])).values()].sort(()=>Math.random()-.5).slice(0,9);
+  if(uniq.length<9)return MICRO.mash(area,end);
+  const want=uniq[Math.floor(Math.random()*9)];let done=false;
+  area.innerHTML='<div class="mg-mtitle">FIND IT!</div><div class="mg-want">'+want.name+'</div><div class="mg-find">'+uniq.map((x,j)=>'<button type="button" data-j="'+j+'"><img src="'+ddragonRoot+riotAssets.version+'/img/item/'+x.image.full+'" alt=""></button>').join("")+'</div>';
+  area.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=uniq[+b.dataset.j]===want;b.classList.add(ok?"ok":"bad");end(ok,ok?"Bought it":"That's not "+want.name);});
+ },
+ /* Hook dodge: a hook flies down one of 3 lanes; tap a lane to step into it before it lands. */
+ hook(area,end,later){
+  const lane=Math.floor(Math.random()*3);let me=1,done=false;
+  area.innerHTML='<div class="mg-mtitle">DODGE!</div><div class="mg-lanes">'+[0,1,2].map(i=>'<button type="button" data-l="'+i+'"><span class="mg-hook" style="display:none">🪝</span><span class="mg-me" style="display:none">🧍</span></button>').join("")+'</div>';
+  const ls=[...area.querySelectorAll("[data-l]")],draw=()=>ls.forEach((b,i)=>{b.querySelector(".mg-me").style.display=i===me?"":"none";});
+  draw();ls.forEach(b=>b.onclick=()=>{if(!done){me=+b.dataset.l;draw();}});
+  later(()=>{ls[lane].classList.add("warn");},500);
+  later(()=>{if(done)return;done=true;const h=ls[lane].querySelector(".mg-hook");h.style.display="";h.classList.add("fly");end(me!==lane,me!==lane?"Hook dodged":"Hooked! Should've sidestepped");},2000);
+ },
+ /* Mash: tap 14 times to take down the tower plates. */
+ mash(area,end){
+  let n=0,done=false;const goal=14;
+  area.innerHTML='<div class="mg-mtitle">MASH!</div><div class="mg-bar"><i id="mhHp" style="width:100%"></i><span id="mhTx">Tower plates</span></div><button class="mg-smite" id="mhGo" type="button">Hit the tower</button>';
+  const hp=area.querySelector("#mhHp");
+  const hit=()=>{if(done)return;n++;hp.style.width=Math.max(0,100-n/goal*100)+"%";if(n>=goal){done=true;off();end(true,"Plates taken");}};
+  const kd=e=>{if(e.key===" "){e.preventDefault();hit();}};const off=()=>removeEventListener("keydown",kd);addEventListener("keydown",kd);
+  area.querySelector("#mhGo").onpointerdown=e=>{e.preventDefault();hit();};
+  return off;
+ },
+ /* Count: minions flash for a moment, then pick how many there were. */
+ count(area,end,later){
+  const n=4+Math.floor(Math.random()*6);let done=false;
+  area.innerHTML='<div class="mg-mtitle">COUNT!</div><div class="mg-arena mg-count" style="height:150px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
+  const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices"),img=minionSVG("red");
+  for(let i=0;i<n;i++){const m=document.createElement("img");m.src=img;m.className="mg-cm";m.style.left=(6+((i*37+Math.random()*20)%84))+"%";m.style.top=(8+Math.random()*60)+"%";ar.appendChild(m);}
+  later(()=>{ar.innerHTML='<div class="mg-sub" style="padding-top:60px">How many minions?</div>';
+   const opts=[...new Set([n,n-1,n+1,n+2].filter(x=>x>0))].sort(()=>Math.random()-.5);
+   ch.innerHTML=opts.map(o=>'<button type="button" data-o="'+o+'">'+o+'</button>').join("");
+   ch.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.o===n;b.classList.add(ok?"right":"wrong");end(ok,ok?"Wave counted":"There were "+n);});},1100);
+ }
+};
+const MICRO_TIME={lasthit:4.5,keys:3.5,find:4,hook:2.3,mash:4,count:4.5};
+function gauntlet(forced){
+ const order=Array.isArray(forced)?forced:Object.keys(MICRO).sort(()=>Math.random()-.5).slice(0,3);let round=0,wins=0;const log=[];
+ frame("Minigame","Lightning Round","3 microgames, back to back. Win 2 of 3!",'<div class="mg-status" id="mgStatus"></div><div class="mg-timer"><i id="mgBar"></i></div><div class="mg-micro" id="mgMicro"></div>');
+ const status=card.querySelector("#mgStatus"),area=card.querySelector("#mgMicro"),bar=card.querySelector("#mgBar");
+ function next(){
+  if(round===3||wins>=2||round-wins>=2){
+   const won=wins>=2;later(()=>finish(won,log.join(" · ")),300);return;}
+  const name=order[round],secs=MICRO_TIME[name];round++;
+  status.textContent="Round "+round+"/3 · "+"✅".repeat(wins)+"❌".repeat(round-1-wins);
+  area.innerHTML='<div class="mg-ready">READY?</div>';
+  bar.style.transition="none";bar.style.width="100%";
+  later(()=>{
+   let done=false,cleanup=null;
+   const end=(ok,msg)=>{if(done)return;done=true;if(cleanup)cleanup();if(ok){wins++;if(window.wheelChime)window.wheelChime();}
+    log.push((ok?"✅ ":"❌ ")+msg);area.insertAdjacentHTML("beforeend",'<div class="mg-flash '+(ok?"ok":"bad")+'">'+(ok?"NICE!":"MISS!")+'</div>');later(next,900);};
+   cleanup=MICRO[name](area,end,later)||null;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition="width "+secs+"s linear";bar.style.width="0%";}));
+   later(()=>end(false,"Too slow"),secs*1000);
+  },500);
+ }
+ next();
+}
+
+const GAMES=[rps,ttt,chess,arcade,smite,quiz,dodge,gauntlet];
+const GAME_NAMES=["rps","ttt","chess","arcade","smite","quiz","dodge","gauntlet"];
+window._mgGauntlet=gauntlet;
 window.openMinigame=function(done,which,stake){
  if(overlay)overlay.remove();
  clearTimers();doneCb=done;stakes=stake||{win:"",lose:""};
@@ -303,7 +449,7 @@ function pickFriend(names,rule,cb){
    - Pass it on (hard/short games): win = give the rule to a friend, lose = keep it.
    - Double trouble (other games): win = only this rule, lose = a slot reel adds a second rule. */
 const RULE_GAME_CHANCE=0.4;
-const PASS_GAMES=["smite","dodge","quiz"],DOUBLE_GAMES=["rps","ttt","chess","arcade"];
+const PASS_GAMES=["smite","dodge","quiz","gauntlet"],DOUBLE_GAMES=["rps","ttt","chess","arcade","gauntlet"];
 function modal(html){
  if(overlay)overlay.remove();
  overlay=document.createElement("div");overlay.className="mg-overlay";

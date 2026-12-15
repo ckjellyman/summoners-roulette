@@ -541,10 +541,18 @@ function playWheelTicks(){
   }
  }catch(error){/* Sound is optional; the wheel still spins if audio is unavailable. */}
 }
+/* Each spin gets a token. Leaving the wheel (Back, player change, new session) cancels the
+   spin in progress, so a late finish can never land on a different wheel and lock it up. */
+let spinToken=0,spinCleanup=null,spinStartedAt=0;
+function cancelSpin(){
+ spinToken++;if(spinCleanup){spinCleanup();spinCleanup=null;}
+ busy=false;spinButton.disabled=false;
+}
 function spin(){
  if(busy||!currentEntries.length)return;
  const wasMainSpin=currentStage==="main";
- busy=true;
+ busy=true;spinStartedAt=Date.now();
+ const token=++spinToken,entries=currentEntries;
  playWheelTicks();spinButton.disabled=true;resultBox.textContent="The wheel is spinning...";
  const index=chooseWeighted(),total=currentEntries.reduce((s,e)=>s+e.weight,0);
  const before=currentEntries.slice(0,index).reduce((s,e)=>s+e.weight,0);
@@ -559,10 +567,13 @@ function spin(){
  currentRotation+=360*6+delta;
  canvas.style.transform="rotate("+currentRotation+"deg)";
  const finish=()=>{
-  const chosen=currentEntries[index];
+  if(token!==spinToken)return;
+  spinCleanup();spinCleanup=null;
+  const chosen=entries[index];
+  if(!chosen){busy=false;spinButton.disabled=false;return;}
   resultBox.textContent="Result: "+chosen.label;
   if(currentStage==="main"&&!currentWheelKind&&Math.random()<0.01)document.getElementById("surprisePopup").classList.remove("hidden");
-  spinButton.disabled=false;busy=false;canvas.removeEventListener("transitionend",finish);
+  spinButton.disabled=false;busy=false;
   if(currentWheelKind){
    const used=sessions[currentPlayer].used[currentWheelKind];
    if(!used.includes(chosen.label))used.push(chosen.label);
@@ -581,11 +592,13 @@ function spin(){
    rerollButton.textContent="↻ Reroll Main Wheel ("+sessions[currentPlayer].rerollsLeft+" left)";
   }
  };
-const stuckTimer=setTimeout(()=>{if(busy)finish();},5600);
-canvas.addEventListener("transitionend",()=>clearTimeout(stuckTimer),{once:true});
-canvas.addEventListener("transitionend",finish);
+const onEnd=e=>{if(e.target===canvas&&e.propertyName==="transform")finish();};
+const stuckTimer=setTimeout(finish,5600);
+canvas.addEventListener("transitionend",onEnd);
+spinCleanup=()=>{clearTimeout(stuckTimer);canvas.removeEventListener("transitionend",onEnd);};
 }
 function setWheel(title,subtitle,entries,buttonText,note,kind=null,role=null){
+ cancelSpin();
  currentWheelKind=kind;currentWheelRole=role;currentWheelBase=entries.slice();
  const used=kind?sessions[currentPlayer].used[kind]:[];
  const available=kind?entries.filter(item=>!used.includes(Array.isArray(item)?item[0]:item)):entries;
@@ -784,6 +797,7 @@ function handleResult(label){
  backButton.classList.remove("hidden");
 }
 function goMain(){
+ cancelSpin();
  currentStage="main";pendingKind=null;selectedRole=null;currentWheelKind=null;currentWheelRole=null;currentWheelBase=[];rerollButton.classList.add("hidden");currentEntries=normalizeEntries(getMainEntries());currentRotation=0;
  canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  titleBox.textContent="Main Wheel";subtitleBox.textContent="Spin to decide your challenge for this game.";stepBox.textContent="1";
@@ -806,6 +820,17 @@ rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if
 });
 currentEntries=normalizeEntries(getMainEntries());drawWheel();refreshSessionStatus();
 spinButton.addEventListener("click",spin);
+/* Safety net: if the wheel still says it's spinning well after a spin should have ended,
+   show an Unstuck button that cancels the spin and resets the current wheel. */
+(function(){
+ const btn=document.createElement("button");btn.type="button";btn.className="btn secondary hidden";btn.id="unstuckWheel";btn.textContent="🛠 Wheel stuck? Unstick it";
+ resultBox.insertAdjacentElement("afterend",btn);
+ btn.addEventListener("click",()=>{
+  cancelSpin();currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
+  spinButton.classList.remove("hidden");spinButton.disabled=!currentEntries.length;resultBox.textContent="Wheel reset · Spin again.";btn.classList.add("hidden");
+ });
+ setInterval(()=>btn.classList.toggle("hidden",!(busy&&Date.now()-spinStartedAt>8000)),1000);
+})();
 document.querySelectorAll("#flowRoles .role").forEach(btn=>btn.addEventListener("click",()=>{
  selectedRole=btn.dataset.role;
  document.querySelectorAll("#flowRoles .role").forEach(b=>b.classList.toggle("active",b===btn));

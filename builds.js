@@ -284,7 +284,7 @@ support:{
 },
 /* Starter items for builds that don't list one in slot 7 (a build's own start item, like Cull, wins).
    From lolalytics' most common start for the champion with the build's first core item (or keystone when that had no data).
-   Tank Fiddlesticks uses Doran's Helm by choice; AP Irelia is Long Sword + Refillable Potion (lolalytics agrees). */
+   Tank builds (Fiddlesticks, Bruiser Thresh, Tankplank, Heartsteel Teemo) use Doran's Helm by choice; AP Irelia is Long Sword + Refillable Potion (lolalytics agrees). */
 starters:{
   "Thief Ornn":["Doran's Shield","Health Potion"],
   "Mathematically Correct Pantheon":["Doran's Blade","Health Potion"],
@@ -293,16 +293,16 @@ starters:{
   "Big Bonk Nasus":["Doran's Shield","Health Potion"],
   "On-hit Lulu":["Doran's Bow","Health Potion"],
   "AP Lulu":["Doran's Ring","Health Potion"],
-  "Bruiser Thresh":["Doran's Shield","Health Potion"],
+  "Bruiser Thresh":["Doran's Helm","Health Potion"],
   "Crit Thresh":["Doran's Blade","Health Potion"],
-  "Tankplank":["Doran's Blade","Health Potion"],
+  "Tankplank":["Doran's Helm","Health Potion"],
   "AP Gangplank":["Doran's Blade","Health Potion"],
   "AD Mordekaiser":["Doran's Ring","Health Potion"],
   "Heal Mordekaiser":["Doran's Ring","Health Potion"],
   "AD Nidalee":["Doran's Blade","Health Potion"],
   "Heal Lee Sin":["Doran's Blade","Health Potion"],
   "AD Fizz":["Doran's Bow","Health Potion"],
-  "Tank Heartsteel Teemo":["Doran's Ring","Health Potion"],
+  "Tank Heartsteel Teemo":["Doran's Helm","Health Potion"],
   "AD Teemo":["Doran's Bow","Health Potion"],
   "AP Tahm Kench":["Doran's Shield","Health Potion"],
   "Lethality Illaoi":["Doran's Blade","Health Potion"],
