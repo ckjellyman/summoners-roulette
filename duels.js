@@ -1,6 +1,6 @@
 (function(){
-/* 1v1 duels between friends in a squad room. Once you're locked in, every online friend's card
-   gets a ⚔️ Duel button. Pick a game and a stake, they accept, you both play live.
+/* 1v1 duels between friends in a squad room. Before you lock in, every online friend's card
+   (who hasn't locked in either) gets a ⚔️ Duel button, once per friend per game. Pick a game and a stake, they accept, you both play live.
 
    rooms/<CODE>/duels/<id> {from,to,game,stake:{type,amt},status,seed,ts,
      moves/<key>{by,v}   turn-based games (Tic Tac Toe, RPS, Last Minion)
@@ -61,8 +61,13 @@ function myDuel(){for(const [k,d] of Object.entries(duels()))if(active(d)&&(d.fr
 const opp=d=>d.from===me()?d.to:d.from;
 
 /* The ⚔️ button on each friend's card. */
+/* Duels happen before locking in (while rerolls still matter), and each pair of friends
+   gets one duel per game. A declined or cancelled challenge doesn't count. */
+const usedPair=id=>Object.values(duels()).some(d=>d.round===API.roundN()&&d.status!=="declined"&&d.status!=="cancelled"&&
+ ((d.from===me()&&d.to===id)||(d.from===id&&d.to===me())));
 window.duelButton=id=>{
- if(!API.room()||id===me()||!API.online().includes(id)||!G.lockedFor(me()))return "";
+ if(!API.room()||id===me()||!API.online().includes(id)||G.lockedFor(me())||G.lockedFor(id))return "";
+ if(usedPair(id))return '<button class="sq-duel" disabled type="button" title="One duel per friend each game">⚔️ Dueled</button>';
  return '<button class="sq-duel" data-duel="'+id+'" '+(myDuel()?'disabled':'')+' type="button">⚔️ Duel</button>';
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-duel]");if(b&&!b.disabled)challenge(b.dataset.duel);});
@@ -88,10 +93,11 @@ function challenge(to){
  c.querySelector("#duSend").onclick=()=>{
   if(!stake){API.toast("Pick a stake");return;}
   if(game==="random"){const ks=Object.keys(GAMES);game=ks[Math.floor(Math.random()*ks.length)];}
-  /* Tidy up finished duels older than 30 minutes. */
-  for(const [k,d] of Object.entries(duels()))if(API.now()-(d.ts||0)>1800000)API.remove("duels/"+k);
+  if(usedPair(to)||G.lockedFor(me())||G.lockedFor(to)){API.toast("You can't duel "+esc(nameOf(to))+" right now");close();return;}
+  /* Tidy up duels from earlier games. */
+  for(const [k,d] of Object.entries(duels()))if(!active(d)&&d.round!==API.roundN())API.remove("duels/"+k);
   const id=API.key();
-  API.write("duels/"+id,{from:me(),to,game,stake,status:"offer",seed:Math.random().toString(36).slice(2),ts:API.TS});
+  API.write("duels/"+id,{from:me(),to,game,stake,status:"offer",round:API.roundN(),seed:Math.random().toString(36).slice(2),ts:API.TS});
   openId=id;view="wait";render();
  };
 }
@@ -150,7 +156,8 @@ function finishView(id,d){
   API.write("duels/"+id+"/applied/"+me(),true);
   if(d.stake.type==="gold")G.addGold(won?d.stake.amt:-d.stake.amt,(won?"Beat ":"Lost to ")+nameOf(o)+" in a duel");
   else if(d.stake.type==="reroll"){const s=sessions[me()];if(won)s.rerollsLeft++;else s.rerollsLeft=Math.max(0,s.rerollsLeft-1);if(typeof refreshSessionStatus==="function")refreshSessionStatus();}
-  else if(!won){const rs=typeof rulesForPlayer==="function"?rulesForPlayer():[];const rule=rs[Math.floor(Math.random()*rs.length)];d._rule=rule;
+  else if(!won){const have=(((API.state().current||{})[me()]||{}).steps||[]).map(x=>x.result);
+   const all=typeof rulesForPlayer==="function"?rulesForPlayer():[],fresh=all.filter(r=>!have.includes(r)),rs=fresh.length?fresh:all;const rule=rs[Math.floor(Math.random()*rs.length)];d._rule=rule;
    if(window.squadStep)window.squadStep("Duel loss",rule);if(window.squadPost)window.squadPost("lost a duel and has to: "+rule,"⚔️ Duel");}
   if(won&&window.squadPost)window.squadPost("beat "+nameOf(o)+" at "+GAMES[d.game].name+(d.stake.type==="gold"?" (+"+d.stake.amt+" gold)":d.stake.type==="reroll"?" (+1 reroll)":""),"⚔️ Duel");
  }

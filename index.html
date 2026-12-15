@@ -794,6 +794,13 @@ function handleResult(label){
  const guideLabelAliases={"AP MF":"AP Miss Fortune","AP Blitz":"AP Blitzcrank"};
  const guideLabel=guideLabelAliases[label]||label;
  if(currentWheelKind==="fun"&&currentWheelRole&&topGuides[currentWheelRole+"::"+guideLabel]){showBuildGuide(currentWheelRole,guideLabel);return;}
+ /* Rules and Jackpot wheels: one spin. Spinning again costs a reroll. */
+ if(currentStage==="wheel"&&!currentWheelKind){
+  spinButton.classList.add("hidden");
+  const left=sessions[currentPlayer].rerollsLeft;
+  rerollButton.classList.toggle("hidden",left<=0);rerollButton.textContent="↻ Use Reroll ("+left+" left)";
+  return;
+ }
  if(currentStage!=="main")return;
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
@@ -817,7 +824,8 @@ document.getElementById("newSession").addEventListener("click",()=>{resetSession
 canvas.addEventListener("click",()=>{if(!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden"))spin();});
 canvas.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden")){e.preventDefault();spin();}});
 rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if(busy||data.rerollsLeft<=0)return;
- if(!currentWheelKind){goMain();data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spin();}
+ if(!currentWheelKind&&currentStage==="wheel"){data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spinButton.classList.remove("hidden");spinButton.disabled=false;spin();}
+ else if(!currentWheelKind){goMain();data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spin();}
  else{
   if(!currentEntries.length)return;
   if(lastRolledLabel){data.used[currentWheelKind]=data.used[currentWheelKind].filter(name=>name!==lastRolledLabel);lastRolledLabel=null;currentEntries=normalizeEntries(currentWheelBase.filter(item=>!data.used[currentWheelKind].includes(Array.isArray(item)?item[0]:item)));currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";}

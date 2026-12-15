@@ -391,13 +391,15 @@ const MICRO={
  /* Count: minions flash for a moment, then pick how many there were. */
  count(area,end,later){
   const n=4+Math.floor(Math.random()*6);let done=false;
-  area.innerHTML='<div class="mg-mtitle">COUNT!</div><div class="mg-arena mg-count" style="height:150px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
+  area.innerHTML='<div class="mg-mtitle">COUNT!</div><div class="mg-arena mg-count" style="height:160px;width:100%;max-width:330px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
   const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices"),img=minionMarkup("red");
-  for(let i=0;i<n;i++){const m=document.createElement("span");m.innerHTML=img;m.className="mg-cm";m.style.left=(6+((i*37+Math.random()*20)%84))+"%";m.style.top=(8+Math.random()*60)+"%";ar.appendChild(m);}
+  /* One minion per random cell of a 6x3 grid, so they never overlap. */
+  const cells=[...Array(18).keys()].sort(()=>Math.random()-.5).slice(0,n);
+  for(const c of cells){const m=document.createElement("span");m.innerHTML=img;m.className="mg-cm";m.style.left="calc("+((c%6)*16.6+1+Math.random()*3)+"%)";m.style.top=(Math.floor(c/6)*50+4+Math.random()*6)+"px";ar.appendChild(m);}
   later(()=>{ar.innerHTML='<div class="mg-sub" style="padding-top:60px">How many minions?</div>';
    const opts=[...new Set([n,n-1,n+1,n+2].filter(x=>x>0))].sort(()=>Math.random()-.5);
    ch.innerHTML=opts.map(o=>'<button type="button" data-o="'+o+'">'+o+'</button>').join("");
-   ch.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.o===n;b.classList.add(ok?"right":"wrong");end(ok,ok?"Wave counted":"There were "+n);});},1100);
+   ch.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.o===n;b.classList.add(ok?"right":"wrong");end(ok,ok?"Wave counted":"There were "+n);});},1500);
  }
 };
 const MICRO_TIME={lasthit:4.5,keys:3.5,find:4,hook:2.3,mash:4,count:4.5};
@@ -489,6 +491,8 @@ window.handleResult=function(label){
  const title=document.getElementById("flowTitle"),result=document.getElementById("activeWheelResult");
  if(!title||title.textContent!=="Rules Wheel"||Math.random()>=RULE_GAME_CHANCE)return baseHandleResult.apply(this,arguments);
  const pass=Math.random()<0.5;
+ /* The twist decides the rule, so no spinning the Rules Wheel again. */
+ document.getElementById("spinActiveWheel").classList.add("hidden");
  /* Friends = the players you aren't */
  const friends=Object.keys(playerNames).filter(p=>p!==currentPlayer).map(p=>playerNames[p]);
  const pool=pass?PASS_GAMES:DOUBLE_GAMES,game=pool[Math.floor(Math.random()*pool.length)];

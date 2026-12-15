@@ -205,7 +205,7 @@ const goldStatus=document.createElement("div");goldStatus.className="session-sta
 $("#sessionStatus").insertAdjacentElement("afterend",goldStatus);
 
 /* ---------- Predictions ---------- */
-const TEAM_BETS=["We get 3+ dragons","We take first turret","We kill Baron","We get first blood","We kill Atakhan","The game ends before 25 minutes","Our team gets 30+ kills","We don't lose an inhibitor","We take 3+ Void Grubs","We get the first dragon"];
+const TEAM_BETS=["We get 3+ dragons","We take first turret","We kill Baron","We get first blood","The game ends before 25 minutes","Our team gets 30+ kills","We don't lose an inhibitor","We take 3+ Void Grubs","We get the first dragon"];
 const PROP_BETS=[(n,p)=>n+" gets 7+ kills on "+p,(n,p)=>n+" dies 8+ times on "+p,(n,p)=>n+" ends with more kills than deaths on "+p,(n,p)=>n+" gets a double kill on "+p,(n,p)=>n+" gets 10+ assists on "+p];
 /* Player bets only for friends on a Fun build or Low Mastery pick, and never Jack.
    Lane only counts when he's actually in the room. */
