@@ -20,6 +20,16 @@ const css=`
 .sq-who span{padding:3px 9px;border-radius:99px;border:1px solid #45566d;font-size:.8rem;color:#a09b8c}
 .sq-who span.on{border-color:#4fd18b;color:#d8ffe8}
 .sq-who span.on:before{content:"● ";color:#4fd18b}
+.sq-board{max-width:900px;margin:10px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.sq-card{padding:10px 12px;border:1px solid #45566d;border-radius:10px;background:#0b1421dd;text-align:left;min-height:74px}
+.sq-card.on{border-color:#2f8f5c}
+.sq-card.me{box-shadow:0 0 0 1px #c8aa6e inset}
+.sq-card h4{margin:0 0 6px;font:800 .95rem system-ui;color:#f0e6d2;display:flex;justify-content:space-between;gap:6px}
+.sq-card h4 small{font-weight:600;color:#6f7d8f}
+.sq-card ol{margin:0;padding-left:18px;font-size:.84rem;color:#d9d2c0}
+.sq-card li{margin:2px 0}.sq-card li b{color:#0ac8b9;font-weight:700}
+.sq-card .none{color:#6f7d8f;font-size:.84rem}
+.sq-hist{display:block;margin:6px auto 0;background:none;border:0;color:#a09b8c;font-size:.8rem;cursor:pointer;text-decoration:underline}
 .sq-feed{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #45566d;border-radius:10px;background:#0b1421cc;max-height:170px;overflow:auto;font-size:.88rem;text-align:left}
 .sq-feed div{padding:3px 0;border-bottom:1px solid #1b2a3d}
 .sq-feed div:last-child{border:0}
@@ -41,8 +51,11 @@ const del=p=>fetch(url(p),{method:"DELETE"}).catch(()=>{});
 /* UI: a bar under the session controls, and the live feed under it. */
 const host=document.querySelector(".session-controls");
 const bar=document.createElement("div");bar.className="sq-bar";
-const feed=document.createElement("div");feed.className="sq-feed hidden";
-host.insertAdjacentElement("afterend",bar);bar.insertAdjacentElement("afterend",feed);
+const board=document.createElement("div");board.className="sq-board hidden";
+const histBtn=document.createElement("button");histBtn.type="button";histBtn.className="sq-hist hidden";histBtn.textContent="Show room history";
+const feed=document.createElement("div");feed.className="sq-feed hidden";let showHist=false;
+histBtn.onclick=()=>{showHist=!showHist;histBtn.textContent=showHist?"Hide room history":"Show room history";drawFeed();};
+host.insertAdjacentElement("afterend",bar);bar.insertAdjacentElement("afterend",board);board.insertAdjacentElement("afterend",histBtn);histBtn.insertAdjacentElement("afterend",feed);
 function toast(msg,ms=3500){const t=document.createElement("div");t.className="sq-toast";t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms);}
 
 function online(){
@@ -68,10 +81,30 @@ function drawBar(){
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Invite link copied. Send it to your squad"),()=>prompt("Send this link to your squad:",u));
  };
 }
+/* The board: one card per player with what they've rolled for their current game
+   (it starts over each time they spin the Main Wheel). */
+function drawBoard(){
+ board.classList.toggle("hidden",!room);histBtn.classList.toggle("hidden",!room);
+ if(!room)return;
+ const on=new Set(online()),cur=state.current||{};
+ board.innerHTML=Object.keys(playerNames).map(id=>{
+  const c=cur[id],steps=(c&&c.steps)||[];
+  return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+'"><h4>'+(on.has(id)?'🟢 ':'⚪ ')+esc(nameOf(id))+(id===me()?' (you)':'')+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+
+   (steps.length?'<ol>'+steps.map(x=>'<li>'+(x.wheel?'<b>'+esc(x.wheel)+':</b> ':'')+esc(x.result)+'</li>').join("")+'</ol>':'<div class="none">No spins yet</div>')+'</div>';
+ }).join("");
+}
+function addStep(id,wheel,result,fresh){
+ if(!room)return;
+ const prev=fresh?[]:(((state.current||{})[id]||{}).steps||[]);
+ const steps=prev.concat([{wheel,result}]).slice(-8);
+ apply("current/"+id,{steps,ts:Date.now()+skew},false);drawBoard();
+ put("current/"+id,{steps,ts:TS});
+}
 function drawFeed(){
+ drawBoard();
  if(!room){feed.classList.add("hidden");return;}
  const items=Object.entries(state.feed||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).slice(-FEED_KEEP);
- feed.classList.toggle("hidden",!items.length);
+ feed.classList.toggle("hidden",!items.length||!showHist);
  feed.innerHTML=items.slice().reverse().map(([,f])=>'<div><b>'+esc(f.name)+'</b> '+(f.wheel?'· '+esc(f.wheel)+': ':'')+esc(f.text)+'<small>'+ago(f.ts)+'</small></div>').join("");
  /* New spins from friends pop up as a toast (not on first load, not your own). */
  for(const [k,f] of items){if(feedShown.has(k))continue;feedShown.add(k);if(!firstLoad&&f.by!==me())toast("🎡 <b>"+esc(f.name)+"</b> "+(f.wheel?esc(f.wheel)+": ":"")+esc(f.text));}
@@ -88,7 +121,7 @@ function showPassed(v,k){
  const o=document.createElement("div");o.className="mg-overlay";
  o.innerHTML='<div class="mg-card"><div class="mg-kicker">Pass it on</div><h2>🎯 '+esc(v.from)+' passed you a rule!</h2><div class="mg-rule">📜 '+esc(v.rule)+'</div><p class="mg-sub">They won their minigame, so this rule is yours now.</p><button class="btn" type="button">Ugh, fine</button></div>';
  document.body.appendChild(o);
- o.querySelector("button").onclick=()=>{o.remove();del("inbox/"+me()+"/"+k);};
+ o.querySelector("button").onclick=()=>{o.remove();del("inbox/"+me()+"/"+k);addStep(me(),"Passed from "+v.from,v.rule,false);};
 }
 
 /* Apply Firebase stream events (put/patch at a path) to our local copy of the room. */
@@ -129,6 +162,7 @@ setInterval(()=>{if(room){drawBar();drawFeed();}},30000);
 
 /* Public hooks for the wheel and minigames. */
 window.squadInRoom=()=>!!room;
+window.squadStep=(wheel,result)=>addStep(me(),wheel,result,false);
 window.squadPost=(text,wheel)=>{
  if(!room)return;
  post("feed",{by:me(),name:nameOf(me()),wheel:wheel||"",text:String(text),ts:TS});
@@ -141,6 +175,7 @@ window.squadPass=(toName,rule)=>{
  const to=Object.keys(playerNames).find(id=>playerNames[id]===toName);if(!to)return;
  post("inbox/"+to,{from:nameOf(me()),rule,ts:TS});
  window.squadPost("passed “"+rule+"” to "+toName,"Rules Wheel");
+ addStep(me(),"Passed to "+toName,rule,false);
 };
 window.squadOnline=()=>room?online().filter(id=>id!==me()):[];
 
@@ -150,7 +185,7 @@ const prevHandle=window.handleResult;
 window.handleResult=function(label){
  const t=document.getElementById("flowTitle"),wheel=t?t.textContent:"";
  const r=prevHandle.apply(this,arguments);
- if(room&&wheel)window.squadPost(label,wheel);
+ if(room&&wheel){window.squadPost(label,wheel);addStep(me(),wheel,label,wheel==="Main Wheel");}
  return r;
 };
 

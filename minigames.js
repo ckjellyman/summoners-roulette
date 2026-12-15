@@ -502,7 +502,7 @@ window.handleResult=function(label){
   }else if(won)result.textContent="📜 Your rule: "+label+" (only one!)";
   else{
    const others=(typeof rulesForPlayer==="function"?rulesForPlayer():[]).filter(r=>r!==label);
-   slotReel(label,others,second=>{result.textContent="📜 Your rules: "+label+" + "+second;if(window.squadPost)window.squadPost("lost Double trouble, second rule: "+second,"Rules Wheel");});
+   slotReel(label,others,second=>{result.textContent="📜 Your rules: "+label+" + "+second;if(window.squadPost)window.squadPost("lost Double trouble, second rule: "+second,"Rules Wheel");if(window.squadStep)window.squadStep("Double trouble",second);});
   }
  },game,stake)),1300);
 };
