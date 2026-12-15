@@ -31,6 +31,14 @@ const css=`
 .du-mem button{width:64px;height:64px;padding:0;border:2px solid #45566d;border-radius:8px;background:repeating-linear-gradient(45deg,#1b3557,#1b3557 6px,#24497a 6px,#24497a 12px);cursor:pointer;overflow:hidden}
 .du-mem button img{width:100%;height:100%;display:block}.du-mem button.done{border-color:#4fd18b}
 .du-splash{width:100%;max-width:320px;height:180px;margin:6px auto;border:2px solid #c8aa6e;border-radius:10px;background-repeat:no-repeat;background-color:#05080f}
+.du-c4{display:grid;grid-template-columns:repeat(6,46px);gap:5px;justify-content:center;margin:8px auto;padding:8px;background:#1b3a8a;border-radius:10px;width:max-content}
+.du-c4 button{width:46px;height:46px;border-radius:50%;border:0;background:#0b1421;cursor:pointer;padding:0}
+.du-c4 button.r{background:radial-gradient(circle at 35% 35%,#ff6b6b,#b3202a)}.du-c4 button.y{background:radial-gradient(circle at 35% 35%,#ffe08a,#c9a01e)}
+.du-wcols{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.du-wgrid{display:grid;grid-template-columns:repeat(4,44px);gap:4px;justify-content:center;margin:6px auto}
+.du-wgrid button,.du-wgrid span{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;border:1px solid #2d5a34;background:#173d1f;font-size:1.2rem;padding:0;color:#fff}
+.du-wgrid button{cursor:pointer}.du-wgrid .on{border-color:#ffe08a;background:#4a4214}.du-wgrid .hit{background:#7a2026;border-color:#ff6b6b}.du-wgrid .miss{background:#0b1421;color:#6f7d8f}
+.du-wgrid.mine span{width:34px;height:34px;font-size:1rem}
 .du-react{width:100%;max-width:320px;height:150px;margin:6px auto;border-radius:12px;display:grid;place-items:center;font:900 1.6rem system-ui;cursor:pointer;user-select:none;background:#3a1216;border:2px solid #c0414a;color:#ffd0d0}
 .du-react.go{background:linear-gradient(180deg,#ffcf6b,#c9821e);border-color:#ffd25a;color:#2a1606}
 `;
@@ -41,6 +49,10 @@ const GAMES={
  rps:{name:"✊ Rock Paper Scissors",sync:true},
  nim:{name:"🪓 Last Minion",sync:true},
  highcard:{name:"🂠 High Card",sync:true},
+ connect4:{name:"🔴 Connect 4",sync:true},
+ wards:{name:"👁️ Ward Hunt",sync:true},
+ trivia:{name:"🧠 League Trivia"},
+ typing:{name:"⌨️ Typing Race"},
  react:{name:"⚡ Smite Reaction"},
  wordle:{name:"🔤 Champion Wordle"},
  memory:{name:"🧠 Memory Match"},
@@ -53,7 +65,11 @@ const GAME_HELP={ttt:"Take turns. Three in a row wins. Draws replay with the oth
  wordle:"Guess the 5-letter champion. Fewest guesses wins; ties go to the faster player.",
  memory:"Flip pairs of champions. Fewest flips wins; ties go to the faster player.",
  splash:"Name the champion from a zoomed-in splash art, 5 rounds. Most right wins; ties go to the faster player.",
- lightning:"3 random microgames, win 2 of 3. If you both win (or both lose), the faster player takes it."};
+ lightning:"3 random microgames, win 2 of 3. If you both win (or both lose), the faster player takes it.",
+ connect4:"Drop pieces in turns. Four in a row (across, down or diagonal) wins.",
+ wards:"Hide 2 wards on your 4×4 map, then take turns guessing where theirs are. First to find both wins.",
+ trivia:"5 League questions: champion titles and ultimates. Most right wins; ties go to the faster player.",
+ typing:"Type 3 champion titles exactly. Fastest total time wins."};
 
 const duels=()=>(API.state().duels)||{};
 const active=d=>d&&(d.status==="offer"||d.status==="live")&&!d.winner;
@@ -180,7 +196,7 @@ function checkRace(id,d){
  if(r[me()]&&!(a&&b)){const w=box.querySelector("#duWait");if(w)w.textContent="⏳ Done! Waiting for "+nameOf(opp(d))+"…";}
  if(a&&b&&!d.winner){
   const w=a.s!==b.s?(a.s<b.s?d.from:d.to):a.t!==b.t?(a.t<b.t?d.from:d.to):(window.srRng(d.seed)()<0.5?d.from:d.to);
-  const fmt=x=>d.game==="splash"?(-x.s)+"/5 right":d.game==="lightning"?(x.s<0?"won":"lost"):d.game==="react"?x.s+" ms":x.s+(d.game==="wordle"?" guesses":" flips");
+  const fmt=x=>d.game==="splash"?(-x.s)+"/5 right":d.game==="lightning"?(x.s<0?"won":"lost"):d.game==="react"||d.game==="typing"?(x.s/1000).toFixed(2)+" s":d.game==="trivia"?(-x.s)+"/5 right":x.s+(d.game==="wordle"?" guesses":" flips");
   API.update({["duels/"+id+"/winner"]:w,["duels/"+id+"/status"]:"done",["duels/"+id+"/detail"]:nameOf(d.from)+": "+fmt(a)+" · "+nameOf(d.to)+": "+fmt(b)+(a.s===b.s?" · tie, "+nameOf(w)+" was faster":"")});
  }
 }
@@ -191,7 +207,97 @@ const ver=()=>(typeof riotAssets!=="undefined"&&riotAssets.version)||"16.24.1";
 const shuffle=(arr,R)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const minionSvg='<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="13" fill="#b3202a"/><path d="M9 16 L20 3 L31 16Z" fill="#7a1018"/><circle cx="15" cy="21" r="2.4" fill="#ffe08a"/><circle cx="25" cy="21" r="2.4" fill="#ffe08a"/></svg>';
 
+/* Trivia: champion titles and ultimate names. */
+const TITLES=[["Ahri","the Nine-Tailed Fox"],["Teemo","the Swift Scout"],["Yasuo","the Unforgiven"],["Jinx","the Loose Cannon"],["Garen","the Might of Demacia"],["Lux","the Lady of Luminosity"],
+ ["Thresh","the Chain Warden"],["Zed","the Master of Shadows"],["Ezreal","the Prodigal Explorer"],["Yuumi","the Magical Cat"],["Rammus","the Armordillo"],["Blitzcrank","the Great Steam Golem"],
+ ["Annie","the Dark Child"],["Darius","the Hand of Noxus"],["Master Yi","the Wuju Bladesman"],["Nasus","the Curator of the Sands"],["Singed","the Mad Chemist"],["Draven","the Glorious Executioner"],
+ ["Malphite","Shard of the Monolith"],["Vayne","the Night Hunter"],["Katarina","the Sinister Blade"],["Lee Sin","the Blind Monk"],["Jax","Grandmaster at Arms"],["Caitlyn","the Sheriff of Piltover"],
+ ["Sona","Maven of the Strings"],["Soraka","the Starchild"],["Twisted Fate","the Card Master"],["Veigar","the Tiny Master of Evil"],["Ashe","the Frost Archer"],["Amumu","the Sad Mummy"],
+ ["Cho'Gath","the Terror of the Void"],["Pyke","the Bloodharbor Ripper"],["Kog'Maw","the Mouth of the Abyss"],["Gangplank","the Saltwater Scourge"],["Miss Fortune","the Bounty Hunter"],
+ ["Tryndamere","the Barbarian King"],["Zilean","the Chronokeeper"],["Heimerdinger","the Revered Inventor"],["Ivern","the Green Father"],["Bard","the Wandering Caretaker"]];
+const ULTS=[["Lux","Final Spark"],["Zed","Death Mark"],["Jinx","Super Mega Death Rocket!"],["Garen","Demacian Justice"],["Yasuo","Last Breath"],["Darius","Noxian Guillotine"],
+ ["Amumu","Curse of the Sad Mummy"],["Ahri","Spirit Rush"],["Malphite","Unstoppable Force"],["Miss Fortune","Bullet Time"],["Twisted Fate","Destiny"],["Tryndamere","Undying Rage"],
+ ["Zilean","Chronoshift"],["Soraka","Wish"],["Veigar","Primordial Burst"],["Ashe","Enchanted Crystal Arrow"],["Thresh","The Box"],["Cho'Gath","Feast"],["Lee Sin","Dragon's Rage"],
+ ["Caitlyn","Ace in the Hole"],["Katarina","Death Lotus"],["Blitzcrank","Static Field"],["Ezreal","Trueshot Barrage"],["Master Yi","Highlander"],["Nasus","Fury of the Sands"],
+ ["Draven","Whirling Death"],["Morgana","Soul Shackles"],["Sona","Crescendo"],["Vayne","Final Hour"],["Gangplank","Cannon Barrage"],["Pyke","Death from Below"],["Teemo","Noxious Trap"]];
 const PLAY={
+ connect4(id,d){
+  const C=6,R=5,b=Array.from({length:R},()=>Array(C).fill(""));let turn=d.from,win=null,games=0,start=d.from;
+  const mark=p=>p===d.from?"r":"y";
+  const four=(r,c)=>{const m=b[r][c];return [[0,1],[1,0],[1,1],[1,-1]].some(([dr,dc])=>{let n=1;for(const s of [1,-1]){let y=r+dr*s,x=c+dc*s;while(y>=0&&y<R&&x>=0&&x<C&&b[y][x]===m){n++;y+=dr*s;x+=dc*s;}}return n>=4;});};
+  for(const m of moveList(d)){
+   if(win||m.by!==turn)continue;const c=m.v;let row=-1;for(let y=R-1;y>=0;y--)if(!b[y][c]){row=y;break;}if(row<0)continue;
+   b[row][c]=mark(m.by);if(four(row,c)){win=m.by;break;}
+   if(b[0].every(Boolean)){games++;for(const rw of b)rw.fill("");start=start===d.from?d.to:d.from;turn=start;continue;}
+   turn=turn===d.from?d.to:d.from;
+  }
+  if(!win&&games>=2)win=window.srRng(d.seed)()<0.5?d.from:d.to;
+  if(win)setWinner(id,win,games>=2&&!b.some(rw=>rw.some(Boolean))?"coin":"");
+  modal(header(d,'<p class="mg-sub">'+GAME_HELP.connect4+' '+esc(nameOf(d.from))+' is 🔴, '+esc(nameOf(d.to))+' is 🟡.'+(games?' Full boards: '+games+'/2 (2 = coin flip)':'')+'</p>'+
+   '<div class="du-c4">'+b.map(rw=>rw.map((v,c)=>'<button data-c="'+c+'" class="'+v+'" type="button"></button>').join("")).join("")+'</div>'+
+   '<div class="mg-status">'+(win?"":turn===me()?"Your move ("+(mark(me())==="r"?"🔴":"🟡")+")":"⏳ "+esc(nameOf(turn))+"'s move")+'</div>'+forfeitBtn));
+  box.querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>{const c=+x.dataset.c;if(turn===me()&&!win&&!b[0][c])sendMove(id,c);});
+  bindForfeit(id,d);
+ },
+ /* Ward Hunt: both hide 2 wards on a 4x4 map, then take turns guessing. First to find both wins. */
+ wards(id,d){
+  const N=16,hid={},shots={[d.from]:[],[d.to]:[]};let turn=d.from,win=null;
+  for(const m of moveList(d)){
+   if(win)break;const v=m.v||{};
+   if(v.t==="hide"&&!hid[m.by]&&Array.isArray(v.c)&&v.c.length===2){hid[m.by]=v.c;continue;}
+   if(v.t==="shot"&&hid[d.from]&&hid[d.to]&&m.by===turn&&!shots[m.by].includes(v.c)){
+    shots[m.by].push(v.c);const o=m.by===d.from?d.to:d.from;
+    if(hid[o].every(c=>shots[m.by].includes(c))){win=m.by;break;}
+    turn=o;
+   }
+  }
+  if(win)setWinner(id,win);
+  const o=opp(d),mineHid=hid[me()],ready=hid[d.from]&&hid[d.to];
+  const grid=(cls,cell)=>'<div class="du-wgrid '+cls+'">'+Array.from({length:N},(_,i)=>cell(i)).join("")+'</div>';
+  let body;
+  if(!mineHid){
+   body='<p class="mg-sub">'+GAME_HELP.wards+'</p><p><b>Tap 2 spots to hide your wards.</b></p>'+grid("pick",i=>'<button data-h="'+i+'" type="button">🌿</button>')+
+    '<div class="mg-row"><button class="btn" id="duHide" disabled type="button">Hide wards</button></div>';
+  }else{
+   const myShots=shots[me()],theirShots=shots[o];
+   body='<div class="du-wcols"><div><div class="mg-sub">Their map (your guesses)</div>'+
+    grid("them",i=>{const hit=myShots.includes(i)&&hid[o].includes(i),miss=myShots.includes(i)&&!hit;return '<button data-g="'+i+'" type="button" class="'+(hit?'hit':miss?'miss':'')+'">'+(hit?'👁️':miss?'·':'🌿')+'</button>';})+
+    '</div><div><div class="mg-sub">Your map</div>'+grid("mine",i=>{const w=mineHid.includes(i),shot=theirShots.includes(i);return '<span class="'+(w&&shot?'hit':shot?'miss':'')+'">'+(w?(shot?'💥':'👁️'):shot?'·':'🌿')+'</span>';})+'</div></div>'+
+    '<div class="mg-status">'+(win?"":!ready?"⏳ Waiting for "+esc(nameOf(o))+" to hide their wards…":turn===me()?"Your guess!":"⏳ "+esc(nameOf(o))+" is guessing…")+'</div>';
+  }
+  modal(header(d,body+forfeitBtn));
+  if(!mineHid){
+   const pick=[];box.querySelectorAll("[data-h]").forEach(x=>x.onclick=()=>{const i=+x.dataset.h,k=pick.indexOf(i);
+    if(k>=0){pick.splice(k,1);x.classList.remove("on");x.textContent="🌿";}else if(pick.length<2){pick.push(i);x.classList.add("on");x.textContent="👁️";}
+    box.querySelector("#duHide").disabled=pick.length!==2;});
+   box.querySelector("#duHide").onclick=()=>{if(pick.length===2)sendMove(id,{t:"hide",c:pick.slice()});};
+  }else box.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{const i=+x.dataset.g;if(ready&&turn===me()&&!win&&!shots[me()].includes(i))sendMove(id,{t:"shot",c:i});});
+  bindForfeit(id,d);
+ },
+ trivia(id,d){
+  const R=window.srRng(d.seed),qs=[],t0=performance.now();let i=0,right=0;
+  const names=[...new Set(TITLES.concat(ULTS).map(x=>x[0]))];
+  for(let k=0;k<5;k++){const useT=R()<0.5,pool=useT?TITLES:ULTS,[ans,clue]=pool[Math.floor(R()*pool.length)];
+   const wrong=shuffle(names.filter(n=>n!==ans),R).slice(0,3);qs.push({q:useT?"Who is “"+clue+"”?":"Whose ultimate is “"+clue+"”?",ans,opts:shuffle(wrong.concat([ans]),R)});}
+  const show=()=>{const q=qs[i];
+   modal(header(d,'<p class="mg-sub">Question '+(i+1)+'/5 · '+right+' right</p><div class="mg-want">'+esc(q.q)+'</div><div class="mg-choices">'+q.opts.map(o=>'<button data-o="'+esc(o)+'" type="button">'+esc(o)+'</button>').join("")+'</div><div class="mg-status" id="duWait">&nbsp;</div>'));
+   box.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(box.querySelector(".right,.wrong"))return;const ok=b.dataset.o===q.ans;if(ok)right++;b.classList.add(ok?"right":"wrong");
+    if(!ok)box.querySelectorAll("[data-o]").forEach(x=>{if(x.dataset.o===q.ans)x.classList.add("right");});
+    setTimeout(()=>{i++;if(i<5)show();else{modal(header(d,'<div class="mg-score">'+right+'/5 right</div><div class="mg-status" id="duWait">&nbsp;</div>'));sendResult(id,-right,performance.now()-t0);checkRace(id,duels()[id]);}},800);});};
+  show();
+ },
+ typing(id,d){
+  const R=window.srRng(d.seed),picks=shuffle(TITLES,R).slice(0,3);let i=0,total=0,t0=0;
+  const norm=x=>x.toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ").trim();
+  const show=()=>{const [ch,title]=picks[i];
+   modal(header(d,'<p class="mg-sub">Round '+(i+1)+'/3 · type it exactly (capitals don\'t matter)</p><div class="mg-want">'+esc(ch)+', <span style="color:#ffe08a">'+esc(title)+'</span></div>'+
+    '<div class="mg-row"><input id="duIn" autocomplete="off" spellcheck="false" style="width:min(100%,300px);text-align:center;font:800 1.05rem system-ui;padding:9px;border-radius:8px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2"></div><div class="mg-status" id="duWait">'+(i?"Total so far: "+(total/1000).toFixed(2)+" s":"Timer starts now!")+'</div>'));
+   const inp=box.querySelector("#duIn");inp.focus();t0=performance.now();
+   inp.oninput=()=>{const ok=norm(title).startsWith(norm(inp.value));inp.style.borderColor=ok?"#8e7547":"#ff6b6b";
+    if(norm(inp.value)===norm(title)){total+=performance.now()-t0;i++;if(i<3)show();else{modal(header(d,'<div class="mg-score">'+(total/1000).toFixed(2)+' s</div><div class="mg-status" id="duWait">&nbsp;</div>'));sendResult(id,Math.round(total),total);checkRace(id,duels()[id]);}}};
+  };
+  show();
+ },
  /* ---- Turn-based ---- */
  ttt(id,d,update){
   const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];

@@ -74,6 +74,25 @@ const css=`
 .mg-hook.fly{animation:mgHook .25s linear forwards}@keyframes mgHook{to{top:110px}}
 .mg-want{font:800 1.25rem system-ui;color:#f0e6d2;margin-bottom:4px}
 .mg-cm{position:absolute;width:44px;height:44px}.mg-cm svg{width:100%;height:100%;display:block}
+.mg-tilt{position:relative;width:100%;max-width:340px;height:190px;border:1px solid #45566d;border-radius:10px;background:radial-gradient(circle at 50% 40%,#1c2a3a,#08111d);overflow:hidden;user-select:none}
+.mg-ping{position:absolute;font-size:1.7rem;animation:mgPop .15s ease-out;filter:drop-shadow(0 0 6px #ffd25a)}
+.mg-chat{position:absolute;left:6px;right:6px;bottom:6px;background:#000a;border:1px solid #45566d;border-radius:6px;padding:5px 6px;text-align:left;font-size:.75rem}
+.mg-chatlog{color:#ff8a8a;display:block;margin-bottom:4px}
+.mg-chatrow{display:flex;gap:6px;align-items:center}.mg-chatin{flex:1;background:#0b1421;border:1px solid #8e7547;border-radius:4px;padding:3px 6px;color:#fff;font-weight:700}
+.mg-send{padding:4px 8px;border-radius:5px;border:1px solid #ff6b6b;background:#7a2026;color:#fff;font-weight:800;cursor:pointer;animation:wiggle .4s ease-in-out infinite alternate}
+.mg-map{position:relative;width:100%;max-width:330px;height:180px;border:1px solid #45566d;border-radius:10px;background:linear-gradient(160deg,#1f3a24,#0d1c12)}
+.mg-bush{position:absolute;transform:translate(-50%,-50%);width:58px;height:46px;border-radius:50%;border:2px solid #2d5a34;background:#2a6b32;font-size:1.6rem;cursor:pointer;padding:0}
+.mg-bush .mg-eye{position:absolute;inset:0;display:none;place-items:center;font-size:1.3rem}
+.mg-bush.peek .mg-eye{display:grid}.mg-bush.ok{border-color:#4fd18b;box-shadow:0 0 12px #4fd18b}.mg-bush.bad{border-color:#ff6b6b}
+.mg-ward{position:absolute;top:-14px;right:-6px;font-size:1.1rem}
+.mg-flashmap{position:relative;max-width:100%;border:1px solid #45566d;border-radius:10px;background:#0d1a14;overflow:hidden;cursor:crosshair}
+.mg-range{position:absolute;border:2px dashed #ffe08a88;border-radius:50%;pointer-events:none}
+.mg-wall{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(0deg,#5a4a38,#5a4a38 10px,#4a3c2c 10px,#4a3c2c 20px);pointer-events:none}
+.mg-you{position:absolute;transform:translate(-50%,-50%);font-size:1.6rem;transition:left .12s,top .12s;pointer-events:none}
+.mg-chaser{position:absolute;left:4px;top:70px;font-size:1.6rem;pointer-events:none;animation:wiggle .3s ease-in-out infinite alternate}
+.mg-who{width:110px;height:110px;overflow:hidden;border:2px solid #c8aa6e;border-radius:10px}
+.mg-who img{width:100%;height:100%;transform:scale(2.2);filter:blur(7px);transition:filter 3.5s linear,transform 3.5s linear;animation:mgSharpen 3.5s linear forwards}
+@keyframes mgSharpen{to{filter:blur(0);transform:scale(1.2)}}
 .mg-result h3{font:700 1.6rem Georgia,serif;margin:8px 0}
 .mg-result .win{color:#4fd18b}.mg-result .lose{color:#ff7a7a}
 `;
@@ -390,19 +409,68 @@ const MICRO={
  },
  /* Count: minions flash for a moment, then pick how many there were. */
  count(area,end,later){
-  const n=4+Math.floor(Math.random()*6);let done=false;
-  area.innerHTML='<div class="mg-mtitle">COUNT!</div><div class="mg-arena mg-count" style="height:160px;width:100%;max-width:330px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
-  const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices"),img=minionMarkup("red");
-  /* One minion per random cell of a 6x3 grid, so they never overlap. */
-  const cells=[...Array(18).keys()].sort(()=>Math.random()-.5).slice(0,n);
-  for(const c of cells){const m=document.createElement("span");m.innerHTML=img;m.className="mg-cm";m.style.left="calc("+((c%6)*16.6+1+Math.random()*3)+"%)";m.style.top=(Math.floor(c/6)*50+4+Math.random()*6)+"px";ar.appendChild(m);}
-  later(()=>{ar.innerHTML='<div class="mg-sub" style="padding-top:60px">How many minions?</div>';
+  const n=4+Math.floor(Math.random()*6),decoys=1+Math.floor(Math.random()*4);let done=false;
+  area.innerHTML='<div class="mg-mtitle">COUNT THE RED!</div><div class="mg-arena mg-count" style="height:160px;width:100%;max-width:330px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
+  const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices");
+  /* One minion per random cell of a 6x3 grid, so they never overlap. Blue ones are decoys. */
+  const cells=[...Array(18).keys()].sort(()=>Math.random()-.5).slice(0,n+decoys);
+  for(const [i,c] of cells.entries()){const m=document.createElement("span");m.innerHTML=minionMarkup(i<n?"red":"blue");m.className="mg-cm";m.style.left="calc("+((c%6)*16.6+1+Math.random()*3)+"%)";m.style.top=(Math.floor(c/6)*50+4+Math.random()*6)+"px";ar.appendChild(m);}
+  later(()=>{ar.innerHTML='<div class="mg-sub" style="padding-top:60px">How many RED minions?</div>';
    const opts=[...new Set([n,n-1,n+1,n+2].filter(x=>x>0))].sort(()=>Math.random()-.5);
    ch.innerHTML=opts.map(o=>'<button type="button" data-o="'+o+'">'+o+'</button>').join("");
-   ch.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.o===n;b.classList.add(ok?"right":"wrong");end(ok,ok?"Wave counted":"There were "+n);});},1500);
+   ch.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=+b.dataset.o===n;b.classList.add(ok?"right":"wrong");end(ok,ok?"Wave counted":"There were "+n+" red");});},800);
+ },
+ /* Don't tilt: the enemy spams ? pings and "stfu idiot" is typed and ready to send.
+    Touch nothing (no clicks, no keys) until time runs out. */
+ tilt(area,end,later){
+  let done=false;
+  area.innerHTML='<div class="mg-mtitle">DON\'T TILT!</div><div class="mg-tilt"><div class="mg-pings"></div>'+
+   '<div class="mg-chat"><span class="mg-chatlog">[All] Enemy Yasuo: ??? <br>[All] Enemy Yasuo: gg ez jg diff</span><div class="mg-chatrow"><span class="mg-chatin">stfu idiot|</span><button type="button" class="mg-send">Enter ↵ Send</button></div></div></div>';
+  const pings=area.querySelector(".mg-pings");
+  const lose=e=>{if(done)return;if(e&&e.type==="keydown")e.preventDefault();done=true;off();end(false,"You sent it. Muted and tilted");};
+  const kd=e=>lose(e);
+  const off=()=>{removeEventListener("keydown",kd,true);area.removeEventListener("pointerdown",lose);};
+  addEventListener("keydown",kd,true);area.addEventListener("pointerdown",lose);
+  const spam=()=>{if(done)return;const p=document.createElement("span");p.className="mg-ping";p.textContent="❓";p.style.left=(5+Math.random()*85)+"%";p.style.top=(5+Math.random()*60)+"%";pings.appendChild(p);if(window.wheelClick)window.wheelClick(0.9);if(pings.children.length>14)pings.firstChild.remove();later(spam,90+Math.random()*130);};
+  spam();
+  return ()=>{if(!done){done=true;}off();};
+ },
+ /* Ward the bush: an enemy peeks out of one bush for a moment. Ward that bush. */
+ ward(area,end,later){
+  const spots=[[12,30],[42,18],[72,34],[24,70],[60,72],[86,66]],hide=Math.floor(Math.random()*spots.length);let done=false,shown=false;
+  area.innerHTML='<div class="mg-mtitle">WARD IT!</div><div class="mg-map">'+spots.map(([x,y],i)=>'<button type="button" class="mg-bush" data-b="'+i+'" style="left:'+x+'%;top:'+y+'%">🌿<span class="mg-eye">👁️</span></button>').join("")+'</div>';
+  const bushes=[...area.querySelectorAll("[data-b]")];
+  later(()=>{bushes[hide].classList.add("peek");later(()=>{bushes[hide].classList.remove("peek");shown=true;},450);},300+Math.random()*500);
+  bushes.forEach(b=>b.onclick=()=>{if(done||!shown)return;done=true;const ok=+b.dataset.b===hide;b.classList.add(ok?"ok":"bad");b.insertAdjacentHTML("beforeend",'<span class="mg-ward">🔦</span>');
+   if(!ok)bushes[hide].classList.add("peek");end(ok,ok?"Warded. No more facechecks":"Wrong bush. You got collapsed on");});
+ },
+ /* Flash over the wall: click inside your Flash range, on the far side of the wall. */
+ flash(area,end){
+  const W=320,H=170,cx=50,cy=85,range=150,wx=95+Math.floor(Math.random()*35),ww=26+Math.floor(Math.random()*30);let done=false;
+  area.innerHTML='<div class="mg-mtitle">FLASH!</div><div class="mg-flashmap" style="width:'+W+'px;height:'+H+'px">'+
+   '<div class="mg-range" style="left:'+(cx-range)+'px;top:'+(cy-range)+'px;width:'+range*2+'px;height:'+range*2+'px"></div>'+
+   '<div class="mg-wall" style="left:'+wx+'px;width:'+ww+'px"></div><span class="mg-you" style="left:'+cx+'px;top:'+cy+'px">🧍</span><span class="mg-chaser">👹</span></div><div class="mg-sub">Click where to Flash. Get over the wall!</div>';
+  const map=area.querySelector(".mg-flashmap");
+  map.onpointerdown=e=>{if(done)return;done=true;const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+   const far=Math.hypot(x-cx,y-cy)>range,inWall=x>=wx-6&&x<=wx+ww+6,over=x>wx+ww+6;
+   const you=area.querySelector(".mg-you"),d=Math.min(1,range/Math.max(1,Math.hypot(x-cx,y-cy)));
+   you.style.left=(cx+(x-cx)*(far?d:1))+"px";you.style.top=(cy+(y-cy)*(far?d:1))+"px";
+   const ok=over&&!far;end(ok,ok?"Flashed the wall. Clean escape":inWall?"Flashed into the wall 💀":far?"Out of Flash range":"Didn't make it over");};
+ },
+ /* Who's that champion: a blurred, zoomed-in icon that slowly sharpens. Pick the name. */
+ who(area,end){
+  const champs=Object.values((typeof riotAssets!=="undefined"&&riotAssets.champions)||{}).filter(c=>c.image&&c.name);
+  if(champs.length<4)return MICRO.count(area,end,(fn,ms)=>setTimeout(fn,ms));
+  const opts=champs.sort(()=>Math.random()-.5).slice(0,3),ans=opts[Math.floor(Math.random()*3)];let done=false;
+  area.innerHTML='<div class="mg-mtitle">WHO\'S THAT?</div><div class="mg-who"><img src="'+ddragonRoot+riotAssets.version+'/img/champion/'+ans.image.full+'" alt=""></div>'+
+   '<div class="mg-choices" style="grid-template-columns:1fr">'+opts.map(c=>'<button type="button" data-c="'+c.id+'">'+c.name+'</button>').join("")+'</div>';
+  area.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(done)return;done=true;const ok=b.dataset.c===ans.id;b.classList.add(ok?"right":"wrong");
+   area.querySelector(".mg-who img").style.filter="none";end(ok,ok?"It was "+ans.name:"That was "+ans.name);});
  }
 };
-const MICRO_TIME={lasthit:4.5,keys:3.5,find:4,hook:2.3,mash:4,count:4.5};
+const MICRO_TIME={lasthit:4.5,keys:3.5,find:4,hook:2.3,mash:4,count:3.2,tilt:3.5,ward:3.2,flash:3,who:3.5};
+/* Microgames you win by running out the clock instead of losing. */
+const MICRO_TIMEOUT_WIN={tilt:"Stayed calm. Report and move on"};
 function gauntlet(forced){
  const order=Array.isArray(forced)?forced:Object.keys(MICRO).sort(()=>Math.random()-.5).slice(0,3);let round=0,wins=0;const log=[];
  frame("Minigame","Lightning Round","3 microgames, back to back. Win 2 of 3!",'<div class="mg-status" id="mgStatus"></div><div class="mg-timer"><i id="mgBar"></i></div><div class="mg-micro" id="mgMicro"></div>');
@@ -420,7 +488,7 @@ function gauntlet(forced){
     log.push((ok?"✅ ":"❌ ")+msg);area.insertAdjacentHTML("beforeend",'<div class="mg-flash '+(ok?"ok":"bad")+'">'+(ok?"NICE!":"MISS!")+'</div>');later(next,900);};
    cleanup=MICRO[name](area,end,later)||null;
    requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition="width "+secs+"s linear";bar.style.width="0%";}));
-   later(()=>end(false,"Too slow"),secs*1000);
+   later(()=>MICRO_TIMEOUT_WIN[name]?end(true,MICRO_TIMEOUT_WIN[name]):end(false,"Too slow"),secs*1000);
   },500);
  }
  next();
