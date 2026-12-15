@@ -30,6 +30,10 @@ const css=`
 .sq-card ol{margin:0;padding-left:18px;font-size:.84rem;color:#d9d2c0}
 .sq-card li{margin:2px 0}.sq-card li b{color:#0ac8b9;font-weight:700}
 .sq-card .none{color:#6f7d8f;font-size:.84rem}
+.sq-card.locked{border-color:#c8aa6e;background:linear-gradient(160deg,#2a2212dd,#0b1421dd)}
+.sq-lock{display:inline-block;margin:6px 0 0;padding:2px 8px;border-radius:99px;background:#3b3020;border:1px solid #8e7547;color:#f1d99a;font-size:.75rem;font-weight:800}
+.sq-extra{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:#d9d2c0}
+.sq-who span.lead:after{content:" 👑"}
 .sq-hist{display:block;margin:6px auto 0;background:none;border:0;color:#a09b8c;font-size:.8rem;cursor:pointer;text-decoration:underline}
 .sq-feed{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #45566d;border-radius:10px;background:#0b1421cc;max-height:170px;overflow:auto;font-size:.88rem;text-align:left}
 .sq-feed div{padding:3px 0;border-bottom:1px solid #1b2a3d}
@@ -74,7 +78,7 @@ function drawBar(){
   feed.classList.add("hidden");return;
  }
  const on=new Set(online());
- bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
+ bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+(state.leader===id?' lead':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
   '<button class="btn secondary" id="sqInvite" type="button">Copy invite link</button><button class="btn secondary" id="sqLeave" type="button">Leave</button>';
  bar.querySelector("#sqLeave").onclick=leave;
  bar.querySelector("#sqInvite").onclick=()=>{
@@ -89,19 +93,26 @@ function drawBoard(){
  if(!room)return;
  const on=new Set(online()),cur=state.current||{};
  board.innerHTML=Object.keys(playerNames).map(id=>{
-  const c=cur[id],steps=(c&&c.steps)||[];
-  return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+'"><h4>'+(on.has(id)?'🟢 ':'⚪ ')+esc(nameOf(id))+(id===me()?' (you)':'')+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+
-   (steps.length?'<ol>'+steps.map(x=>'<li>'+(x.wheel?'<b>'+esc(x.wheel)+':</b> ':'')+esc(x.result)+'</li>').join("")+'</ol>':'<div class="none">No spins yet</div>')+'</div>';
+  const c=cur[id],steps=(c&&c.steps)||[],lk=isLocked(c);
+  return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+(lk?' locked':'')+'"><h4>'+(on.has(id)?'🟢 ':'⚪ ')+esc(nameOf(id))+(id===me()?' (you)':'')+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+
+   (steps.length?'<ol>'+steps.map(x=>'<li>'+(x.wheel?'<b>'+esc(x.wheel)+':</b> ':'')+esc(x.result)+'</li>').join("")+'</ol>':'<div class="none">No spins yet</div>')+(lk?'<span class="sq-lock">🔒 Locked in</span>':'')+
+   (window.squadCardExtra?'<div class="sq-extra">'+window.squadCardExtra(id)+'</div>':'')+'</div>';
  }).join("");
 }
+/* A card counts as locked in only for the room's current game (round). */
+function roundN(){return (state.round&&state.round.n)||1;}
+function isLocked(c){return !!(c&&c.locked&&c.lockedRound===roundN());}
 function addStep(id,wheel,result,fresh){
  if(!room)return;
- let prev=fresh?[]:(((state.current||{})[id]||{}).steps||[]);
+ const old=(state.current||{})[id]||{};
+ let prev=fresh?[]:(old.steps||[]);
  /* A reroll replaces that wheel's old result (and anything rolled after it) instead of adding a line. */
  const again=prev.findIndex(x=>x.wheel===wheel);if(again>=0)prev=prev.slice(0,again);
  const steps=prev.concat([{wheel,result}]).slice(-8);
- apply("current/"+id,{steps,ts:Date.now()+skew},false);drawBoard();
- put("current/"+id,{steps,ts:TS});
+ /* Rules passed to you after you lock in still land on your card, and keep it locked. */
+ const keep=!fresh&&old.locked?{locked:old.locked,lockedRound:old.lockedRound,lock:old.lock||null}:{};
+ apply("current/"+id,Object.assign({steps,ts:Date.now()+skew},keep),false);drawBoard();
+ put("current/"+id,Object.assign({steps,ts:TS},keep));
 }
 function drawFeed(){
  drawBoard();
@@ -129,20 +140,23 @@ function showPassed(v,k){
 
 /* Apply Firebase stream events (put/patch at a path) to our local copy of the room. */
 function apply(path,data,patch){
+ /* A patch sets each child it names; names can be deep paths ("current/cody/locked"). */
+ if(patch){for(const k in (data||{}))apply(path.replace(/\/$/,"")+"/"+k,data[k],false);return;}
  const parts=path.split("/").filter(Boolean);
  if(!parts.length){state=patch?Object.assign(state,data||{}):(data||{});return;}
  let o=state;for(let i=0;i<parts.length-1;i++){o=o[parts[i]]=o[parts[i]]&&typeof o[parts[i]]==="object"?o[parts[i]]:{};}
  const last=parts[parts.length-1];
- if(patch)o[last]=Object.assign(o[last]&&typeof o[last]==="object"?o[last]:{},data);
- else if(data===null)delete o[last];else o[last]=data;
+ if(data===null)delete o[last];else o[last]=data;
 }
 function listen(){
  if(es)es.close();
  es=new EventSource(url());
  const on=patch=>e=>{try{const m=JSON.parse(e.data);apply(m.path,m.data,patch);}catch(err){}
-  drawBar();drawFeed();checkInbox();firstLoad=false;};
+  drawBar();drawFeed();checkInbox();firstLoad=false;notify();};
  es.addEventListener("put",on(false));es.addEventListener("patch",on(true));
 }
+const listeners=[];
+function notify(){listeners.forEach(f=>{try{f();}catch(e){console.error(e);}});}
 function heartbeat(){if(room)put("players/"+me(),{name:nameOf(me()),seen:TS});}
 function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 async function join(code){
@@ -161,6 +175,8 @@ async function join(code){
    if(Date.now()+skew-lastUsed>STALE_MS)await fetch(url(),{method:"DELETE"});
   }
  }catch(e){}
+ /* Whoever opens a room first is its leader (👑): they settle bets after each game. */
+ try{const l=await (await fetch(url("leader"))).json();if(!l)await put("leader",me());}catch(e){}
  heartbeat();clearInterval(beat);beat=setInterval(heartbeat,BEAT_MS);
  listen();drawBar();toast("Joined room <b>"+code+"</b>");
 }
@@ -169,10 +185,22 @@ function leave(){
  if(es)es.close();es=null;clearInterval(beat);room=null;state={};
  try{localStorage.removeItem("srRoom");}catch(e){}
  const q=new URLSearchParams(location.search);q.delete("room");history.replaceState(null,"",q.toString()?"?"+q:location.pathname);
- drawBar();drawFeed();
+ drawBar();drawFeed();notify();
 }
 setInterval(()=>{if(room){drawBar();drawFeed();}},30000);
 
+/* Shared room access for gamble.js and duels.js. write() updates the local copy right away
+   (server timestamps become our best guess of server time) and then saves to Firebase. */
+const local=v=>JSON.parse(JSON.stringify(v===undefined?null:v,(k,x)=>x&&x[".sv"]?Date.now()+skew:x));
+window.squadAPI={
+ room:()=>room,state:()=>state,me,online,now:()=>Date.now()+skew,TS,roundN,isLocked,nameOf,toast,
+ write(p,v){if(!room)return Promise.resolve();apply(p,local(v),false);drawBar();drawFeed();notify();return put(p,v);},
+ update(obj){if(!room)return Promise.resolve();for(const k in obj)apply(k,local(obj[k]),false);drawBar();drawFeed();notify();
+  return fetch(url(),{method:"PATCH",body:JSON.stringify(obj)}).catch(()=>{});},
+ remove(p){if(!room)return Promise.resolve();apply(p,null,false);drawBar();drawFeed();notify();return del(p);},
+ key:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+ onChange(f){listeners.push(f);},redraw(){drawBar();drawFeed();}
+};
 /* Public hooks for the wheel and minigames. */
 window.squadInRoom=()=>!!room;
 window.squadStep=(wheel,result)=>addStep(me(),wheel,result,false);

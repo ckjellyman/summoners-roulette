@@ -236,7 +236,6 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
   <div class="section-head main-wheel-heading"><span class="num" id="flowStep">1</span><div class="main-wheel-heading-copy"><h2 id="flowTitle">Main Wheel</h2><div class="sub" id="flowSubtitle">Spin to decide your challenge for this game.</div></div><button class="btn secondary small" id="newSession" type="button">↻ New Session</button></div>
   <div class="session-controls">
     <div class="player-picker"><label for="playerSelect">Who is playing?</label><select id="playerSelect"><option value="adam">Adam</option><option value="cody">Cody</option><option value="matt">Matt</option><option value="jack">Jack</option><option value="lane">Lane</option></select></div>
-    <div class="player-picker"><label for="difficultySelect">Difficulty · Rerolls</label><select id="difficultySelect"><option value="7">Easy · 7 rerolls</option><option value="5" selected>Normal · 5 rerolls</option><option value="3">Hard · 3 rerolls</option></select></div>
     <div class="session-status" id="sessionStatus">Adam · 5 rerolls remaining</div>
     
   </div>
@@ -814,7 +813,6 @@ function goMain(){
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
-document.getElementById("difficultySelect").addEventListener("change",e=>{maxRerolls=Number(e.target.value);resetSessions();goMain();resultBox.textContent="Difficulty changed · New session started.";});
 document.getElementById("newSession").addEventListener("click",()=>{resetSessions();goMain();resultBox.textContent="New session started · All rerolls and used results reset.";});
 canvas.addEventListener("click",()=>{if(!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden"))spin();});
 canvas.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&!busy&&!spinButton.disabled&&!spinButton.classList.contains("hidden")){e.preventDefault();spin();}});
@@ -867,5 +865,7 @@ document.querySelectorAll("#roles .role").forEach(btn=>btn.addEventListener("cli
 <script src="wheel-fx.js"></script>
 <script src="minigames.js"></script>
 <script src="squad.js"></script>
+<script src="gamble.js"></script>
+<script src="duels.js"></script>
 </body>
 </html>
