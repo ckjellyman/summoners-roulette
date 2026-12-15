@@ -1,0 +1,169 @@
+(function(){
+/* Squad room: play together from separate phones. One person creates a room, the others join
+   with its 4-letter code (or an invite link). Everyone in the room sees each other's spins live,
+   and "Pass it on" rules land on the friend's screen.
+
+   Uses the Firebase Realtime Database REST API directly (fetch to write, EventSource to listen),
+   so there is no SDK to load. Data lives under rooms/<CODE>:
+     players/<id>  {name, seen}           seen = server time of the last heartbeat
+     feed/<push>   {by, name, wheel, text, ts}
+     inbox/<id>/<push> {from, rule, ts}    rules passed to that player */
+const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
+const ONLINE_MS=60000,BEAT_MS=20000,FEED_KEEP=40;
+const TS={".sv":"timestamp"};
+
+const css=`
+.sq-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;margin:10px auto 0;max-width:900px}
+.sq-bar input{width:84px;text-transform:uppercase;text-align:center;font:800 1rem system-ui;letter-spacing:.15em;padding:8px;border-radius:8px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2}
+.sq-room{font-weight:800;color:#f1d99a}
+.sq-who{display:flex;gap:6px;flex-wrap:wrap}
+.sq-who span{padding:3px 9px;border-radius:99px;border:1px solid #45566d;font-size:.8rem;color:#a09b8c}
+.sq-who span.on{border-color:#4fd18b;color:#d8ffe8}
+.sq-who span.on:before{content:"● ";color:#4fd18b}
+.sq-feed{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #45566d;border-radius:10px;background:#0b1421cc;max-height:170px;overflow:auto;font-size:.88rem;text-align:left}
+.sq-feed div{padding:3px 0;border-bottom:1px solid #1b2a3d}
+.sq-feed div:last-child{border:0}
+.sq-feed b{color:#0ac8b9}
+.sq-feed small{color:#6f7d8f;margin-left:6px}
+.sq-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1200;padding:10px 16px;border-radius:10px;background:#17243a;border:1px solid #c8aa6e;color:#f0e6d2;font-weight:700;box-shadow:0 10px 30px #000a;animation:surprisePop .3s ease-out;max-width:92vw}
+`;
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+
+let room=null,state={},es=null,beat=null,seenInbox=new Set(),feedShown=new Set(),firstLoad=true;
+const me=()=>currentPlayer;
+const nameOf=id=>(typeof playerNames!=="undefined"&&playerNames[id])||id;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const url=p=>DB+"/rooms/"+room+(p?"/"+p:"")+".json";
+const put=(p,v)=>fetch(url(p),{method:"PUT",body:JSON.stringify(v)}).catch(()=>{});
+const post=(p,v)=>fetch(url(p),{method:"POST",body:JSON.stringify(v)}).catch(()=>{});
+const del=p=>fetch(url(p),{method:"DELETE"}).catch(()=>{});
+
+/* UI: a bar under the session controls, and the live feed under it. */
+const host=document.querySelector(".session-controls");
+const bar=document.createElement("div");bar.className="sq-bar";
+const feed=document.createElement("div");feed.className="sq-feed hidden";
+host.insertAdjacentElement("afterend",bar);bar.insertAdjacentElement("afterend",feed);
+function toast(msg,ms=3500){const t=document.createElement("div");t.className="sq-toast";t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms);}
+
+function online(){
+ const now=Date.now()+skew,ps=(state.players)||{};
+ return Object.keys(ps).filter(id=>ps[id]&&now-(ps[id].seen||0)<ONLINE_MS);
+}
+let skew=0;
+function drawBar(){
+ if(!room){
+  bar.innerHTML='<span>👥 Play together:</span><button class="btn secondary" id="sqCreate" type="button">Create room</button>'+
+   '<input id="sqCode" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="btn secondary" id="sqJoin" type="button">Join</button>';
+  bar.querySelector("#sqCreate").onclick=()=>join(newCode());
+  const go=()=>{const c=bar.querySelector("#sqCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))join(c);else toast("Room codes are 4 letters");};
+  bar.querySelector("#sqJoin").onclick=go;bar.querySelector("#sqCode").onkeydown=e=>{if(e.key==="Enter")go();};
+  feed.classList.add("hidden");return;
+ }
+ const on=new Set(online());
+ bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
+  '<button class="btn secondary" id="sqInvite" type="button">Copy invite link</button><button class="btn secondary" id="sqLeave" type="button">Leave</button>';
+ bar.querySelector("#sqLeave").onclick=leave;
+ bar.querySelector("#sqInvite").onclick=()=>{
+  const u=location.origin+location.pathname+"?room="+room;
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Invite link copied. Send it to your squad"),()=>prompt("Send this link to your squad:",u));
+ };
+}
+function drawFeed(){
+ if(!room){feed.classList.add("hidden");return;}
+ const items=Object.entries(state.feed||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).slice(-FEED_KEEP);
+ feed.classList.toggle("hidden",!items.length);
+ feed.innerHTML=items.slice().reverse().map(([,f])=>'<div><b>'+esc(f.name)+'</b> '+(f.wheel?'· '+esc(f.wheel)+': ':'')+esc(f.text)+'<small>'+ago(f.ts)+'</small></div>').join("");
+ /* New spins from friends pop up as a toast (not on first load, not your own). */
+ for(const [k,f] of items){if(feedShown.has(k))continue;feedShown.add(k);if(!firstLoad&&f.by!==me())toast("🎡 <b>"+esc(f.name)+"</b> "+(f.wheel?esc(f.wheel)+": ":"")+esc(f.text));}
+}
+function ago(ts){if(!ts)return"";const s=Math.max(0,Math.round((Date.now()+skew-ts)/1000));return s<60?"just now":s<3600?Math.round(s/60)+"m ago":Math.round(s/3600)+"h ago";}
+function checkInbox(){
+ const box=(state.inbox||{})[me()]||{};
+ for(const [k,v] of Object.entries(box)){
+  if(seenInbox.has(k))continue;seenInbox.add(k);
+  showPassed(v,k);
+ }
+}
+function showPassed(v,k){
+ const o=document.createElement("div");o.className="mg-overlay";
+ o.innerHTML='<div class="mg-card"><div class="mg-kicker">Pass it on</div><h2>🎯 '+esc(v.from)+' passed you a rule!</h2><div class="mg-rule">📜 '+esc(v.rule)+'</div><p class="mg-sub">They won their minigame, so this rule is yours now.</p><button class="btn" type="button">Ugh, fine</button></div>';
+ document.body.appendChild(o);
+ o.querySelector("button").onclick=()=>{o.remove();del("inbox/"+me()+"/"+k);};
+}
+
+/* Apply Firebase stream events (put/patch at a path) to our local copy of the room. */
+function apply(path,data,patch){
+ const parts=path.split("/").filter(Boolean);
+ if(!parts.length){state=patch?Object.assign(state,data||{}):(data||{});return;}
+ let o=state;for(let i=0;i<parts.length-1;i++){o=o[parts[i]]=o[parts[i]]&&typeof o[parts[i]]==="object"?o[parts[i]]:{};}
+ const last=parts[parts.length-1];
+ if(patch)o[last]=Object.assign(o[last]&&typeof o[last]==="object"?o[last]:{},data);
+ else if(data===null)delete o[last];else o[last]=data;
+}
+function listen(){
+ if(es)es.close();
+ es=new EventSource(url());
+ const on=patch=>e=>{try{const m=JSON.parse(e.data);apply(m.path,m.data,patch);}catch(err){}
+  drawBar();drawFeed();checkInbox();firstLoad=false;};
+ es.addEventListener("put",on(false));es.addEventListener("patch",on(true));
+}
+function heartbeat(){if(room)put("players/"+me(),{name:nameOf(me()),seen:TS});}
+function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
+async function join(code){
+ room=code;state={};seenInbox=new Set();feedShown=new Set();firstLoad=true;
+ try{localStorage.setItem("srRoom",code);}catch(e){}
+ const q=new URLSearchParams(location.search);q.set("room",code);history.replaceState(null,"","?"+q.toString());
+ /* Clock skew vs the server, so "online" and "x minutes ago" are right on every phone. */
+ try{const r=await fetch(DB+"/.info/serverTimeOffset.json");skew=Number(await r.json())||0;}catch(e){}
+ heartbeat();clearInterval(beat);beat=setInterval(heartbeat,BEAT_MS);
+ listen();drawBar();toast("Joined room <b>"+code+"</b>");
+}
+function leave(){
+ if(room)del("players/"+me());
+ if(es)es.close();es=null;clearInterval(beat);room=null;state={};
+ try{localStorage.removeItem("srRoom");}catch(e){}
+ const q=new URLSearchParams(location.search);q.delete("room");history.replaceState(null,"",q.toString()?"?"+q:location.pathname);
+ drawBar();drawFeed();
+}
+setInterval(()=>{if(room){drawBar();drawFeed();}},30000);
+
+/* Public hooks for the wheel and minigames. */
+window.squadInRoom=()=>!!room;
+window.squadPost=(text,wheel)=>{
+ if(!room)return;
+ post("feed",{by:me(),name:nameOf(me()),wheel:wheel||"",text:String(text),ts:TS});
+ /* Keep the feed short. */
+ const keys=Object.entries(state.feed||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0)).map(x=>x[0]);
+ keys.slice(0,Math.max(0,keys.length-FEED_KEEP+1)).forEach(k=>del("feed/"+k));
+};
+window.squadPass=(toName,rule)=>{
+ if(!room)return;
+ const to=Object.keys(playerNames).find(id=>playerNames[id]===toName);if(!to)return;
+ post("inbox/"+to,{from:nameOf(me()),rule,ts:TS});
+ window.squadPost("passed “"+rule+"” to "+toName,"Rules Wheel");
+};
+window.squadOnline=()=>room?online().filter(id=>id!==me()):[];
+
+/* Post every wheel result to the room. handleResult runs after each spin lands; the wheel's
+   title is read before it runs because some results open the next wheel. */
+const prevHandle=window.handleResult;
+window.handleResult=function(label){
+ const t=document.getElementById("flowTitle"),wheel=t?t.textContent:"";
+ const r=prevHandle.apply(this,arguments);
+ if(room&&wheel)window.squadPost(label,wheel);
+ return r;
+};
+
+/* Player from the link (?player=cody), so each friend's link opens as them. */
+const q=new URLSearchParams(location.search),pl=(q.get("player")||"").toLowerCase();
+if(pl&&typeof playerNames!=="undefined"&&playerNames[pl]){const sel=document.getElementById("playerSelect");sel.value=pl;sel.dispatchEvent(new Event("change"));}
+/* Changing player while in a room: drop the old name, show up as the new one. */
+let lastMe=me();
+document.getElementById("playerSelect").addEventListener("change",()=>{if(room){del("players/"+lastMe);heartbeat();seenInbox=new Set();checkInbox();}lastMe=me();});
+/* Best effort: show as offline right away when the page closes. */
+addEventListener("pagehide",()=>{if(room)fetch(url("players/"+me()),{method:"DELETE",keepalive:true}).catch(()=>{});});
+
+const startRoom=(q.get("room")||"").toUpperCase()||(()=>{try{return localStorage.getItem("srRoom")||"";}catch(e){return"";}})();
+drawBar();
+if(/^[A-Z0-9]{4}$/.test(startRoom))join(startRoom);
+})();

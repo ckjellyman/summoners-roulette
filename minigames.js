@@ -441,7 +441,9 @@ function pickFriend(names,rule,cb){
  if(overlay)overlay.remove();
  overlay=document.createElement("div");overlay.className="mg-overlay";
  card=document.createElement("div");card.className="mg-card";overlay.appendChild(card);document.body.appendChild(overlay);
- card.innerHTML='<div class="mg-kicker">Pass it on</div><h2>Who takes your rule?</h2><div class="mg-rule">📜 '+rule+'</div><div class="mg-friends">'+names.map(n=>'<button class="btn" data-f="'+n+'">'+n+'</button>').join("")+'</div>';
+ const on=(window.squadOnline?window.squadOnline():[]).map(id=>playerNames[id]);
+ card.innerHTML='<div class="mg-kicker">Pass it on</div><h2>Who takes your rule?</h2><div class="mg-rule">📜 '+rule+'</div><div class="mg-friends">'+names.map(n=>'<button class="btn" data-f="'+n+'">'+(on.includes(n)?'🟢 ':'')+n+'</button>').join("")+'</div>'+
+  (window.squadInRoom&&window.squadInRoom()?'<p class="mg-sub" style="margin-top:10px">🟢 = in your room. The rule pops up on their screen.</p>':'');
  card.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{overlay.remove();overlay=null;cb(b.dataset.f);});
 }
 
@@ -495,12 +497,12 @@ window.handleResult=function(label){
  result.textContent="📜 Your rule: "+label;
  setTimeout(()=>announce(pass,label,()=>openMinigame(won=>{
   if(pass){
-   if(won)pickFriend(friends,label,name=>{result.textContent="📜 "+label+" → passed to "+name+"! You're free this game.";});
+   if(won)pickFriend(friends,label,name=>{result.textContent="📜 "+label+" → passed to "+name+"! You're free this game.";if(window.squadPass)window.squadPass(name,label);});
    else result.textContent="📜 Your rule: "+label+" (you keep it)";
   }else if(won)result.textContent="📜 Your rule: "+label+" (only one!)";
   else{
    const others=(typeof rulesForPlayer==="function"?rulesForPlayer():[]).filter(r=>r!==label);
-   slotReel(label,others,second=>{result.textContent="📜 Your rules: "+label+" + "+second;});
+   slotReel(label,others,second=>{result.textContent="📜 Your rules: "+label+" + "+second;if(window.squadPost)window.squadPost("lost Double trouble, second rule: "+second,"Rules Wheel");});
   }
  },game,stake)),1300);
 };
