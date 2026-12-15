@@ -458,7 +458,11 @@ function panelHtml(){
   if(windowOpen()){
    const ob=(round().objections||{})[me()]||{};
    h+='<p>Paying out in <b class="gb-count" data-until="'+((r.outcome.ts||0)+OBJECT_MS)+'"></b>. Wrong result? Object (2 objections void a bet):</p><div class="gb-actions">'+
-    [["win","Do we win"],["p0","Bet 1"],["p1","Bet 2"]].map(([k,t])=>'<button class="btn secondary small" data-obj="'+k+'" '+(ob[k]||host?'disabled':'')+' type="button">✋ '+t+(ob[k]?' (objected)':'')+'</button>').join("")+'</div>';
+    [["win","Do we win"],["p0","Bet 1"],["p1","Bet 2"]].map(([k,t])=>{
+     /* Show who objected and how many it takes to void the bet. */
+     const who=Object.keys(r.objections||{}).filter(id=>(r.objections[id]||{})[k]),need=Math.max(1,Math.min(2,lockedCount()-1));
+     return '<button class="btn secondary small" data-obj="'+k+'" '+(ob[k]||host?'disabled':'')+' type="button">✋ '+t+(ob[k]?' (objected)':'')+'</button>'+
+      '<span class="gb-tally">'+who.length+'/'+need+(who.length?': '+who.map(nameOf).map(esc).join(", "):'')+(who.length>=need?' · voided':'')+'</span>';}).join("")+'</div>';
   }else{
    const p=(r.paid||{})[me()];
    h+='<p>'+(p?'💰 Your bets paid <b class="gb-gold">'+p.total+'</b> gold.':'💰 Paying out…')+'</p>';
