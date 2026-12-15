@@ -30,20 +30,36 @@ const css=`
 .mg-target{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:none;border-radius:50%;font-size:2rem;line-height:54px;background:radial-gradient(circle,#3d6fb6,#1b3557);box-shadow:0 0 14px #4aa3ff;cursor:pointer;animation:mgPop .15s ease-out}
 .mg-target.red{background:radial-gradient(circle,#c0414a,#5a1218);box-shadow:0 0 14px #ff5a5a}
 @keyframes mgPop{from{transform:scale(.3)}to{transform:scale(1)}}
+.mg-rule{margin:-4px auto 10px;padding:8px 12px;border-left:3px solid #c8aa6e;background:#0b1421;font-weight:700;text-align:left;max-width:380px}
+.mg-friends{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.mg-stakes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-size:.8rem;font-weight:700}
+.mg-stakes span{background:#0b1421;border:1px solid #45566d;border-radius:99px;padding:4px 10px}
+.mg-bar{position:relative;height:34px;border:2px solid #8c7648;border-radius:6px;background:#1a0d22;overflow:hidden;margin:12px 0 6px}
+.mg-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#c05ee0,#6d1f8f)}
+.mg-bar i.low{background:linear-gradient(180deg,#ff5a5a,#9b1c1c)}
+.mg-bar b{position:absolute;top:0;bottom:0;width:3px;background:#ffe08a;box-shadow:0 0 8px #ffd25a}
+.mg-bar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;color:#fff;text-shadow:0 1px 3px #000}
+.mg-smite{font:900 1.4rem system-ui,sans-serif;padding:14px 34px;border-radius:12px;border:2px solid #ffd25a;background:linear-gradient(180deg,#ffcf6b,#c9821e);color:#2a1606;cursor:pointer;margin-top:8px}
+.mg-smite:disabled{opacity:.5;cursor:default}
+.mg-quiz-item{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 6px;font-weight:800}
+.mg-quiz-item img{width:72px;height:72px;border:2px solid #c9a25b}
+.mg-choices button img{width:28px;height:28px;vertical-align:middle;margin-right:6px;border:1px solid #8c7648}
+.mg-dodge{display:block;width:100%;max-width:340px;margin:0 auto;aspect-ratio:34/30;border:1px solid #45566d;border-radius:10px;background:radial-gradient(circle at 50% 40%,#1d2f2a,#08110d);touch-action:none;cursor:none}
 .mg-result h3{font:700 1.6rem Georgia,serif;margin:8px 0}
 .mg-result .win{color:#4fd18b}.mg-result .lose{color:#ff7a7a}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-let overlay,card,doneCb,timers=[];
+let overlay,card,doneCb,timers=[],stakes={win:"",lose:""};
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
 function frame(kicker,title,sub,body){
- card.innerHTML='<div class="mg-kicker">'+kicker+'</div><h2>'+title+'</h2><p class="mg-sub">'+sub+'</p>'+body;
+ card.innerHTML='<div class="mg-kicker">'+kicker+'</div><h2>'+title+'</h2><p class="mg-sub">'+sub+'</p>'+
+  (stakes.rule?'<div class="mg-rule">📜 '+stakes.rule+'</div>':'')+(stakes.win?'<div class="mg-stakes"><span>🏆 '+stakes.win+'</span><span>💀 '+stakes.lose+'</span></div>':'')+body;
 }
 function finish(won,msg){
  clearTimers();
- const what=won?"You win: you pick your own champion this game.":"You lose: spin the Rules Wheel for an extra rule.";
+ const what=won?stakes.win:stakes.lose;
  card.innerHTML='<div class="mg-result"><div class="mg-kicker">Minigame over</div><h3 class="'+(won?'win':'lose')+'">'+(won?'🏆 Victory!':'💀 Defeat!')+'</h3><p class="mg-sub">'+msg+'</p><p><b>'+what+'</b></p><button class="btn" id="mgContinue" type="button">Continue</button></div>';
  card.querySelector("#mgContinue").onclick=()=>{overlay.remove();overlay=null;const cb=doneCb;doneCb=null;if(cb)cb(won);};
 }
@@ -144,12 +160,155 @@ function arcade(){
  later(tick,1000);
 }
 
-const GAMES=[rps,ttt,chess,arcade];
-window.openMinigame=function(done,which){
+/* Smite the Baron: Baron's health drains as your team hits it. Smite when it's inside the
+   gold zone. Too early and Smite won't kill it; too late and the enemy jungler steals it. */
+function smite(){
+ const max=9000,dmg=1200;let hp=max,over=false,started=false,rate=0;
+ frame("Minigame","Smite the Baron","Smite deals "+dmg+" damage. Hit SMITE (or Space / D / F) when Baron is in the gold zone.",
+  '<div class="mg-bar"><i id="mgHp" style="width:100%"></i><b style="left:'+(dmg/max*100)+'%"></b><span id="mgHpTxt">'+max+' / '+max+'</span></div><div class="mg-status" id="mgStatus">Get ready...</div><button class="mg-smite" id="mgSmite" type="button" disabled>SMITE</button>');
+ const bar=card.querySelector("#mgHp"),txt=card.querySelector("#mgHpTxt"),status=card.querySelector("#mgStatus"),btn=card.querySelector("#mgSmite");
+ function end(won,msg){if(over)return;over=true;btn.disabled=true;removeEventListener("keydown",key);later(()=>finish(won,msg),900);}
+ function hit(){
+  if(over||!started)return;
+  if(hp<=dmg){const at=Math.round(hp);hp=0;draw();status.textContent="⚡ SMITE! Baron is yours!";end(true,"Clean Smite with Baron at "+at+" HP. Secured!");}
+  else{hp-=dmg;draw();status.textContent="Smite didn't kill it...";end(false,"You Smited at "+Math.round(hp+dmg)+" HP. Too early! The enemy jungler stole Baron.");}
+ }
+ function key(e){if([" ","d","f","D","F"].includes(e.key)){e.preventDefault();hit();}}
+ function draw(){const pct=Math.max(0,hp)/max*100;bar.style.width=pct+"%";bar.classList.toggle("low",hp<=dmg);txt.textContent=Math.max(0,Math.round(hp))+" / "+max;}
+ btn.onclick=hit;addEventListener("keydown",key);
+ let last=0;
+ function step(now){
+  if(over)return;
+  const dt=last?(now-last)/1000:0;last=now;
+  /* Damage speeds up as the fight goes on, with random bursts from abilities */
+  rate=Math.min(rate+dt*900,2600);
+  hp-=rate*dt*(0.7+Math.random()*0.6);
+  if(Math.random()<dt*1.5)hp-=150+Math.random()*250;
+  draw();
+  if(hp<=0){status.textContent="💀 Baron stolen!";end(false,"You waited too long. The enemy jungler Smited it first.");return;}
+  requestAnimationFrame(step);
+ }
+ later(()=>{started=true;btn.disabled=false;status.textContent="Wait for it...";rate=600;requestAnimationFrame(step);},900+Math.random()*900);
+}
+
+/* Item quiz: which component builds into this item? Questions come from Riot's live item data,
+   so recipes are always current. Returns false if the item data isn't available. */
+function quizData(){
+ const items=Object.entries((typeof riotAssets!=="undefined"&&riotAssets.items)||{});
+ const ok=([id,x])=>x.gold&&x.gold.purchasable&&x.maps&&x.maps["11"]&&x.inStore!==false&&!x.requiredChampion&&!x.requiredAlly&&Number(id)<10000;
+ const byId=Object.fromEntries(items);
+ const finals=items.filter(([id,x])=>ok([id,x])&&x.from&&x.from.length>=2&&(!x.into||!x.into.length));
+ const parts=items.filter(([id,x])=>ok([id,x])&&x.into&&x.into.length&&!(x.tags||[]).includes("Consumable"));
+ if(finals.length<5||parts.length<8)return null;
+ const [fid,f]=finals[Math.floor(Math.random()*finals.length)];
+ const fromNames=new Set(f.from.map(i=>byId[i]&&byId[i].name).filter(Boolean));
+ /* Every item anywhere in the recipe tree, so a wrong answer can't secretly be a sub-component */
+ const tree=new Set(),walk=ids=>(ids||[]).forEach(i=>{const x=byId[i];if(x&&!tree.has(x.name)){tree.add(x.name);walk(x.from);}});walk(f.from);
+ const answer=[...fromNames][Math.floor(Math.random()*fromNames.size)];
+ const pool=[...new Set(parts.map(([,x])=>x.name))].filter(n=>!tree.has(n)).sort(()=>Math.random()-.5);
+ if(!answer||pool.length<3)return null;
+ return {item:f.name,answer,options:[answer,...pool.slice(0,3)].sort(()=>Math.random()-.5)};
+}
+function quiz(){
+ const q=quizData();
+ if(!q)return chess();
+ const secs=12,icon=n=>{const a=typeof itemAsset==="function"&&itemAsset(n);return a?'<img src="'+a.url+'" alt="">':'';};
+ frame("Minigame","Item Quiz","Which item builds into this? You have "+secs+" seconds.",
+  '<div class="mg-timer"><i id="mgBar"></i></div><div class="mg-quiz-item">'+icon(q.item)+'<span>'+q.item+'</span></div><div class="mg-choices">'+q.options.map(o=>'<button data-m="'+o.replace(/"/g,"&quot;")+'">'+icon(o)+o+'</button>').join("")+'</div>');
+ const bar=card.querySelector("#mgBar");bar.style.transition="width "+secs+"s linear";requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width="0%"));
+ let done=false;const right=()=>[...card.querySelectorAll("[data-m]")].find(b=>b.dataset.m===q.answer);
+ later(()=>{if(done)return;done=true;right().classList.add("right");later(()=>finish(false,"Time's up! "+q.answer+" builds into "+q.item+"."),1200);},secs*1000);
+ card.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
+  if(done)return;done=true;const ok=b.dataset.m===q.answer;
+  b.classList.add(ok?"right":"wrong");if(!ok)right().classList.add("right");
+  later(()=>finish(ok,ok?"Correct, "+q.answer+" builds into "+q.item+".":"Nope. "+q.answer+" builds into "+q.item+"."),1100);
+ });
+}
+
+/* Skillshot Dodge: your champion follows your mouse or finger. Survive 8 seconds of skillshots. */
+function dodge(){
+ const secs=8,W=340,H=300;
+ frame("Minigame","Skillshot Dodge","Move your mouse (or finger) in the box to dodge. Survive "+secs+" seconds!",
+  '<div class="mg-status" id="mgStatus">Move into the box to start</div><canvas class="mg-dodge" id="mgDodge" width="'+W+'" height="'+H+'"></canvas>');
+ const cv=card.querySelector("#mgDodge"),x=cv.getContext("2d"),status=card.querySelector("#mgStatus");
+ const me={x:W/2,y:H/2,r:10};let shots=[],running=false,over=false,t0=0,last=0,nextShot=0;
+ const move=e=>{const b=cv.getBoundingClientRect();me.x=Math.max(me.r,Math.min(W-me.r,(e.clientX-b.left)/b.width*W));me.y=Math.max(me.r,Math.min(H-me.r,(e.clientY-b.top)/b.height*H));
+  if(!running&&!over){running=true;t0=performance.now();last=t0;nextShot=t0+600;requestAnimationFrame(step);}};
+ cv.addEventListener("pointermove",move);cv.addEventListener("pointerdown",move);
+ function spawn(){
+  const side=Math.floor(Math.random()*4),pos=Math.random();
+  const sx=side===0?-10:side===1?W+10:pos*W,sy=side===2?-10:side===3?H+10:pos*H;
+  const tx=me.x+(Math.random()-.5)*40,ty=me.y+(Math.random()-.5)*40,d=Math.hypot(tx-sx,ty-sy)||1,sp=230+Math.random()*90;
+  shots.push({x:sx,y:sy,vx:(tx-sx)/d*sp,vy:(ty-sy)/d*sp,r:8});
+ }
+ function step(now){
+  if(over)return;
+  const dt=(now-last)/1000;last=now;const el=(now-t0)/1000;
+  if(now>=nextShot){spawn();if(el>4)spawn();nextShot=now+Math.max(260,620-el*45);}
+  shots.forEach(s=>{s.x+=s.vx*dt;s.y+=s.vy*dt;});
+  shots=shots.filter(s=>s.x>-40&&s.x<W+40&&s.y>-40&&s.y<H+40);
+  x.clearRect(0,0,W,H);
+  shots.forEach(s=>{x.save();x.translate(s.x,s.y);x.rotate(Math.atan2(s.vy,s.vx));
+   const g=x.createLinearGradient(-30,0,s.r,0);g.addColorStop(0,"rgba(150,60,255,0)");g.addColorStop(1,"#c88bff");
+   x.fillStyle=g;x.beginPath();x.ellipse(-10,0,22,s.r,0,0,Math.PI*2);x.fill();
+   x.fillStyle="#f3e2ff";x.beginPath();x.arc(0,0,s.r*.7,0,Math.PI*2);x.fill();x.restore();});
+  x.fillStyle="#0ac8b9";x.shadowColor="#0ac8b9";x.shadowBlur=12;x.beginPath();x.arc(me.x,me.y,me.r,0,Math.PI*2);x.fill();x.shadowBlur=0;
+  const hit=shots.some(s=>Math.hypot(s.x-me.x,s.y-me.y)<s.r+me.r-2);
+  if(hit){over=true;status.textContent="💥 Hit!";later(()=>finish(false,"Rooted after "+el.toFixed(1)+" seconds. Should've built Mercs."),800);return;}
+  if(el>=secs){over=true;status.textContent="✨ Survived!";later(()=>finish(true,"You dodged everything for "+secs+" seconds. Faker who?"),700);return;}
+  status.textContent="Survive: "+Math.ceil(secs-el)+"s";
+  requestAnimationFrame(step);
+ }
+ x.fillStyle="#0ac8b9";x.beginPath();x.arc(me.x,me.y,me.r,0,Math.PI*2);x.fill();
+}
+
+const GAMES=[rps,ttt,chess,arcade,smite,quiz,dodge];
+const GAME_NAMES=["rps","ttt","chess","arcade","smite","quiz","dodge"];
+window.openMinigame=function(done,which,stake){
  if(overlay)overlay.remove();
- clearTimers();doneCb=done;
+ clearTimers();doneCb=done;stakes=stake||{win:"",lose:""};
+ if(typeof which==="string")which=GAME_NAMES.indexOf(which);
  overlay=document.createElement("div");overlay.className="mg-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  card=document.createElement("div");card.className="mg-card";overlay.appendChild(card);document.body.appendChild(overlay);
  (GAMES[which]||GAMES[Math.floor(Math.random()*GAMES.length)])();
+};
+
+/* Friend picker shown after winning a "pass it on" game. */
+function pickFriend(names,rule,cb){
+ if(overlay)overlay.remove();
+ overlay=document.createElement("div");overlay.className="mg-overlay";
+ card=document.createElement("div");card.className="mg-card";overlay.appendChild(card);document.body.appendChild(overlay);
+ card.innerHTML='<div class="mg-kicker">Pass it on</div><h2>Who takes your rule?</h2><div class="mg-rule">📜 '+rule+'</div><div class="mg-friends">'+names.map(n=>'<button class="btn" data-f="'+n+'">'+n+'</button>').join("")+'</div>';
+ card.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{overlay.remove();overlay=null;cb(b.dataset.f);});
+}
+
+/* Rules Wheel twist: after landing on a rule there's a RULE_GAME_CHANCE chance of a minigame.
+   Half the time it's "Pass it on" (win = give the rule to a friend, lose = keep it),
+   half the time it's "Double trouble" (win = just this rule, lose = spin a second rule). */
+const RULE_GAME_CHANCE=0.4;
+let secondRuleFor=null;
+const baseHandleResult=window.handleResult;
+window.handleResult=function(label){
+ const title=document.getElementById("flowTitle"),result=document.getElementById("activeWheelResult");
+ if(!title||title.textContent!=="Rules Wheel"){secondRuleFor=null;return baseHandleResult.apply(this,arguments);}
+ if(secondRuleFor){result.textContent="📜 Your rules: "+secondRuleFor+" + "+label;secondRuleFor=null;return;}
+ if(Math.random()>=RULE_GAME_CHANCE)return baseHandleResult.apply(this,arguments);
+ const pass=Math.random()<0.5;
+ const friends=Object.keys(playerNames).filter(p=>p!==currentPlayer).map(p=>playerNames[p]);
+ const stake=pass?{rule:label,win:"Win: give this rule to a friend",lose:"Lose: you keep it"}
+                 :{rule:label,win:"Win: only this rule",lose:"Lose: spin a SECOND rule"};
+ result.textContent="🎮 Minigame for your rule: "+label;
+ setTimeout(()=>openMinigame(won=>{
+  if(pass){
+   if(won)pickFriend(friends,label,name=>{result.textContent="📜 "+label+" → passed to "+name+"! You're free this game.";});
+   else result.textContent="📜 Your rule: "+label;
+  }else if(won)result.textContent="📜 Your rule: "+label+" (only one!)";
+  else{
+   secondRuleFor=label;
+   currentEntries=currentEntries.filter(e=>e.label!==label);drawWheel();
+   result.textContent="📜 Rule 1: "+label+" · Spinning your second rule...";
+   setTimeout(()=>spin(),800);
+  }
+ },undefined,stake),900);
 };
 })();

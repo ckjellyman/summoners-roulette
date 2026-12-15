@@ -334,8 +334,7 @@ const mainEntries=[
  {id:"ownChoice",label:"",weight:0.25,color:"#159b35"},
  {id:"choice",label:"",weight:0.5,color:"#20bcae"},
  {id:"choiceAlt",label:"",weight:0.5,color:"#c47a32"},
- {id:"low",label:"The low wheel",weight:1,color:"#4b2110"},
- {id:"minigame",label:"Minigame",weight:0.5,color:"#c2255c"}
+ {id:"low",label:"The low wheel",weight:1,color:"#4b2110"}
 ];
 const wheelData={
  fun:{
@@ -769,7 +768,6 @@ function handleResult(label){
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
  if(label==="Jackpot wheel"){setWheel("Jackpot Wheel","A jackpot champion is waiting.",jackpot,"💎 Spin Jackpot","Weighted odds · Ezreal 90% · Rumble 9% · Yuumi 1%.");return;}
- if(label==="Minigame"){resultBox.textContent="Result: Minigame! Win to pick your own champ, lose and you spin for a rule.";openMinigame(won=>handleResult(won?playerChoiceLabels().own:"Rules Wheel"));return;}
  if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
@@ -780,7 +778,7 @@ function goMain(){
  canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  titleBox.textContent="Main Wheel";subtitleBox.textContent="Spin to decide your challenge for this game.";stepBox.textContent="1";
  spinButton.classList.remove("hidden");spinButton.disabled=false;spinButton.textContent="🎡 Spin the Main Wheel";
- resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.2 · Rules 0.9 · Your choice 0.25 · Friend choice 0.5 · Other friend 0.5 · Low Mastery 1.0 · Minigame 0.5.";
+ resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.2 · Rules 0.9 · Your choice 0.25 · Friend choice 0.5 · Other friend 0.5 · Low Mastery 1.0.";
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
