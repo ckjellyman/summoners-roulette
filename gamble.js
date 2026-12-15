@@ -112,7 +112,7 @@ function addGold(delta,why,id){
 document.getElementById("newSession").addEventListener("click",()=>{
  if(!API.room()){soloGold={};saveSolo();redraw();API.toast("New session · gold back to "+START_GOLD);return;}
  if(isHost()&&confirm("New session for the whole room? Everyone's gold goes back to "+START_GOLD+"."))
-  {API.remove("gold");if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
+  {API.update({gold:null,fbGold:null});if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
 });
 window.srGold={of:goldOf,add:addGold,cap:BET_CAP};
 
@@ -474,7 +474,7 @@ function panelHtml(){
    '<label><input type="checkbox" id="kdaRule"> I completed my challenge</label><button class="btn small" data-act="kda" type="button">Submit</button></div></div>';
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Challenge</th><th>Gold</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+'</td><td>'+(x.rule?'✅':'—')+'</td><td class="gb-gold">+'+x.gold+'</td></tr>';}).join("")+'</table>';
-  if(host)h+='<div class="gb-actions"><button class="btn" data-act="next" type="button">▶ Next game</button></div>';
+  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 How did that game feel?</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
  return h;
@@ -511,6 +511,7 @@ panel.addEventListener("click",e=>{
  if(a==="settle")settle();
  if(a==="kda")submitKda();
  if(a==="next")nextGame();
+ if(a==="feedback"&&window.openFeedback)window.openFeedback();
  if(a==="lead")U({leader:me()});
 });
 function countdown(){
@@ -532,7 +533,7 @@ function redraw(board){
 window.srGambleRedraw=redraw;
 API.onChange(()=>{redraw(false);tick();});
 setInterval(()=>{redraw(false);tick();countdown();},1000);
-window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw};
+window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
