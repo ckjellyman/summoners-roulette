@@ -29,7 +29,7 @@ const css=`
 .mg-arena{position:relative;height:300px;border:1px solid #45566d;border-radius:10px;background:radial-gradient(circle at 50% 40%,#16314a,#08111d);overflow:hidden;touch-action:manipulation}
 .mg-target{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:none;border-radius:50%;font-size:2rem;line-height:54px;background:radial-gradient(circle,#3d6fb6,#1b3557);box-shadow:0 0 14px #4aa3ff;cursor:pointer;animation:mgPop .15s ease-out}
 .mg-minion{background:radial-gradient(circle,#2a3346,#0d1320);box-shadow:0 0 10px #000;padding:0;width:64px;height:64px;margin:-32px 0 0 -32px}
-.mg-minion img{width:100%;height:100%;display:block;pointer-events:none}
+.mg-minion svg{width:100%;height:100%;display:block;pointer-events:none}
 .mg-minion.splat{transform:scale(1.3);opacity:0;transition:.12s}
 .mg-target.red{background:radial-gradient(circle,#c0414a,#5a1218);box-shadow:0 0 14px #ff5a5a}
 @keyframes mgPop{from{transform:scale(.3)}to{transform:scale(1)}}
@@ -59,7 +59,7 @@ const css=`
 .mg-ready{font:900 3rem Impact,sans-serif;color:#0ac8b9;animation:mgPop .3s ease-out}
 .mg-flash{position:absolute;inset:0;display:grid;place-items:center;font:900 3rem Impact,sans-serif;pointer-events:none;animation:mgPop .2s ease-out}
 .mg-flash.ok{color:#4fd18b;text-shadow:0 0 20px #4fd18b}.mg-flash.bad{color:#ff6b6b;text-shadow:0 0 20px #ff6b6b}
-.mg-lh{width:100%;max-width:300px}.mg-lh img{width:84px;height:84px}
+.mg-lh{width:100%;max-width:300px}.mg-lh .mg-msvg{width:84px;height:84px;display:block;margin:0 auto}
 .mg-seq{display:flex;gap:10px}.mg-seq span{width:52px;height:52px;display:grid;place-items:center;font:900 1.6rem system-ui;border:2px solid #8c7648;border-radius:10px;background:#0b1421}
 .mg-seq span.ok{background:#1f6b3a;border-color:#4fd18b}.mg-seq span.bad{background:#7a2026;border-color:#ff6b6b}
 .mg-keys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;max-width:340px}
@@ -73,7 +73,7 @@ const css=`
 .mg-me{position:absolute;bottom:10px;left:0;right:0}.mg-hook{position:absolute;top:-40px;left:0;right:0}
 .mg-hook.fly{animation:mgHook .25s linear forwards}@keyframes mgHook{to{top:110px}}
 .mg-want{font:800 1.25rem system-ui;color:#f0e6d2;margin-bottom:4px}
-.mg-cm{position:absolute;width:44px;height:44px}
+.mg-cm{position:absolute;width:44px;height:44px}.mg-cm svg{width:100%;height:100%;display:block}
 .mg-result h3{font:700 1.6rem Georgia,serif;margin:8px 0}
 .mg-result .win{color:#4fd18b}.mg-result .lose{color:#ff7a7a}
 `;
@@ -177,9 +177,10 @@ function chess(){
 }
 
 /* Minion art: a little caster minion drawn in SVG (team colour as a parameter). */
-function minionSVG(team){
+/* Drawn inline (not as an image file) so it shows on every phone browser. */
+function minionMarkup(team){
  const c=team==="red"?["#c63a3a","#7a1616","#ffb09a"]:["#3a7bd5","#173a78","#a8dcff"];
- return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+
+ return ('<svg class="mg-msvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">'+
   '<ellipse cx="32" cy="58" rx="16" ry="4" fill="#0006"/>'+
   '<path d="M18 40c0-10 6-16 14-16s14 6 14 16v12H18z" fill="'+c[1]+'"/>'+
   '<path d="M20 50h24l-3 6H23z" fill="#4a3a2a"/>'+
@@ -198,11 +199,11 @@ function arcade(){
   '<div class="mg-status" id="mgStatus">Score 0/'+goal+' · '+secs+'s</div><div class="mg-arena" id="mgArena"></div>');
  const arena=card.querySelector("#mgArena"),status=card.querySelector("#mgStatus");
  const upd=()=>status.textContent="Score "+score+"/"+goal+" · "+left+"s";
- const art={red:minionSVG("red"),blue:minionSVG("blue")};
+ const art={red:minionMarkup("red"),blue:minionMarkup("blue")};
  function spawn(){
   if(over)return;
   const ally=Math.random()<0.25,t=document.createElement("button");
-  t.className="mg-target mg-minion";t.type="button";t.innerHTML='<img src="'+art[ally?"blue":"red"]+'" alt="">';
+  t.className="mg-target mg-minion";t.type="button";t.innerHTML=art[ally?"blue":"red"];t.setAttribute("aria-label",ally?"Your minion":"Enemy minion");
   t.style.left=(10+Math.random()*80)+"%";t.style.top=(12+Math.random()*76)+"%";
   t.onpointerdown=e=>{e.preventDefault();if(over)return;t.classList.add("splat");setTimeout(()=>t.remove(),120);score=Math.max(0,score+(ally?-1:1));upd();
    if(score>=goal){over=true;later(()=>finish(true,"Smashed "+goal+" minions with "+left+"s to spare."),500);}};
@@ -342,7 +343,7 @@ function dodge(){
 const MICRO={
  /* Last hit: the minion's health drains; tap when it's under the gold line (your auto's damage). */
  lasthit(area,end,later){
-  area.innerHTML='<div class="mg-mtitle">LAST HIT!</div><div class="mg-lh"><img src="'+minionSVG("red")+'" alt=""><div class="mg-bar"><i id="lhHp"></i><b style="left:22%"></b></div></div><button class="mg-smite" id="lhGo" type="button">Attack</button>';
+  area.innerHTML='<div class="mg-mtitle">LAST HIT!</div><div class="mg-lh">'+minionMarkup("red")+'<div class="mg-bar"><i id="lhHp"></i><b style="left:22%"></b></div></div><button class="mg-smite" id="lhGo" type="button">Attack</button>';
   const hp=area.querySelector("#lhHp");let v=100,done=false;const speed=26+Math.random()*16,t0=performance.now();
   const f=now=>{if(done)return;v=100-(now-t0)/1000*speed;hp.style.width=Math.max(0,v)+"%";hp.classList.toggle("low",v<=22);
    if(v<=0){done=true;end(false,"The enemy took your last hit");return;}requestAnimationFrame(f);};requestAnimationFrame(f);
@@ -391,8 +392,8 @@ const MICRO={
  count(area,end,later){
   const n=4+Math.floor(Math.random()*6);let done=false;
   area.innerHTML='<div class="mg-mtitle">COUNT!</div><div class="mg-arena mg-count" style="height:150px"></div><div class="mg-choices" style="grid-template-columns:repeat(4,1fr)"></div>';
-  const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices"),img=minionSVG("red");
-  for(let i=0;i<n;i++){const m=document.createElement("img");m.src=img;m.className="mg-cm";m.style.left=(6+((i*37+Math.random()*20)%84))+"%";m.style.top=(8+Math.random()*60)+"%";ar.appendChild(m);}
+  const ar=area.querySelector(".mg-count"),ch=area.querySelector(".mg-choices"),img=minionMarkup("red");
+  for(let i=0;i<n;i++){const m=document.createElement("span");m.innerHTML=img;m.className="mg-cm";m.style.left=(6+((i*37+Math.random()*20)%84))+"%";m.style.top=(8+Math.random()*60)+"%";ar.appendChild(m);}
   later(()=>{ar.innerHTML='<div class="mg-sub" style="padding-top:60px">How many minions?</div>';
    const opts=[...new Set([n,n-1,n+1,n+2].filter(x=>x>0))].sort(()=>Math.random()-.5);
    ch.innerHTML=opts.map(o=>'<button type="button" data-o="'+o+'">'+o+'</button>').join("");
