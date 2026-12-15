@@ -43,6 +43,7 @@ function fanfare(){
  const a=audio();if(!a)return;const t=a.currentTime+.05;
  [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,d])=>{tone(f,t+d,.35,.09,"square");tone(f/2,t+d,.35,.05)});
 }
+window.wheelClick=click;window.wheelChime=()=>chime();
 const canvas=document.getElementById("activeWheelCanvas");
 function angleNow(){
  const m=getComputedStyle(canvas).transform;
