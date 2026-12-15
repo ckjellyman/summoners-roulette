@@ -17,6 +17,10 @@ const css=`
 .sq-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;margin:10px auto 0;max-width:900px}
 .sq-bar input{width:84px;text-transform:uppercase;text-align:center;font:800 1rem system-ui;letter-spacing:.15em;padding:8px;border-radius:8px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2}
 .sq-room{font-weight:800;color:#f1d99a}
+.sq-me{color:#d9d2c0}.sq-me b{color:#0ac8b9}
+.sq-bar select{padding:8px;border-radius:8px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2;font-weight:700}
+.sq-bar select.need{border-color:#e4c77f;box-shadow:0 0 0 2px #e4c77f55}
+.sq-bar button:disabled{opacity:.45;cursor:default}
 .sq-who{display:flex;gap:6px;flex-wrap:wrap}
 .sq-who span{padding:3px 9px;border-radius:99px;border:1px solid #45566d;font-size:.8rem;color:#a09b8c}
 .sq-who span.on{border-color:#4fd18b;color:#d8ffe8}
@@ -68,17 +72,32 @@ function online(){
  return Object.keys(ps).filter(id=>ps[id]&&now-(ps[id].seen||0)<ONLINE_MS);
 }
 let skew=0;
+/* Who you are: picked once in the join bar (never defaulted to Adam), remembered on this device. */
+const pickerBox=document.getElementById("playerSelect").closest(".player-picker");
+const savedWho=()=>{try{const v=localStorage.getItem("srMe");return v&&playerNames[v]?v:"";}catch(e){return"";}};
+function becomeWho(id){
+ try{localStorage.setItem("srMe",id);}catch(e){}
+ const sel=document.getElementById("playerSelect");if(sel.value!==id){sel.value=id;sel.dispatchEvent(new Event("change"));}
+}
+let pendingCode="";
 function drawBar(){
+ pickerBox.classList.toggle("hidden",!!room);
  if(!room){
-  bar.innerHTML='<span>👥 Play together:</span><button class="btn secondary" id="sqCreate" type="button">Create room</button>'+
-   '<input id="sqCode" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="btn secondary" id="sqJoin" type="button">Join</button>';
-  bar.querySelector("#sqCreate").onclick=()=>join(newCode());
-  const go=()=>{const c=bar.querySelector("#sqCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))join(c);else toast("Room codes are 4 letters");};
-  bar.querySelector("#sqJoin").onclick=go;bar.querySelector("#sqCode").onkeydown=e=>{if(e.key==="Enter")go();};
+  const who=savedWho();
+  bar.innerHTML='<span>👥 Play together'+(pendingCode?' · <b>pick who you are to join room '+pendingCode+'</b>':'')+':</span>'+
+   '<select id="sqWho" aria-label="Who are you?"><option value="">Who are you?</option>'+Object.keys(playerNames).map(id=>'<option value="'+id+'"'+(id===who?' selected':'')+'>'+nameOf(id)+'</option>').join("")+'</select>'+
+   '<button class="btn secondary" id="sqCreate" type="button">Create room</button>'+
+   '<input id="sqCode" maxlength="4" placeholder="CODE" aria-label="Room code" value="'+pendingCode+'"><button class="btn'+(pendingCode?'':' secondary')+'" id="sqJoin" type="button">Join</button>';
+  const whoSel=bar.querySelector("#sqWho"),btns=[bar.querySelector("#sqCreate"),bar.querySelector("#sqJoin")];
+  const sync=()=>{btns.forEach(b=>b.disabled=!whoSel.value);whoSel.classList.toggle("need",!whoSel.value);};sync();whoSel.onchange=sync;
+  const enter=code=>{if(!whoSel.value){toast("Pick who you are first");whoSel.focus();return;}becomeWho(whoSel.value);pendingCode="";join(code);};
+  btns[0].onclick=()=>enter(newCode());
+  const go=()=>{const c=bar.querySelector("#sqCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))enter(c);else toast("Room codes are 4 letters");};
+  btns[1].onclick=go;bar.querySelector("#sqCode").onkeydown=e=>{if(e.key==="Enter")go();};
   feed.classList.add("hidden");return;
  }
  const on=new Set(online());
- bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+(state.leader===id?' lead':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
+ bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-me">You: <b>'+esc(nameOf(me()))+'</b></span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+(state.leader===id?' lead':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
   '<button class="btn secondary" id="sqInvite" type="button">Copy invite link</button><button class="btn secondary" id="sqLeave" type="button">Leave</button>';
  bar.querySelector("#sqLeave").onclick=leave;
  bar.querySelector("#sqInvite").onclick=()=>{
@@ -232,7 +251,7 @@ window.handleResult=function(label){
 
 /* Player from the link (?player=cody), so each friend's link opens as them. */
 const q=new URLSearchParams(location.search),pl=(q.get("player")||"").toLowerCase();
-if(pl&&typeof playerNames!=="undefined"&&playerNames[pl]){const sel=document.getElementById("playerSelect");sel.value=pl;sel.dispatchEvent(new Event("change"));}
+if(pl&&typeof playerNames!=="undefined"&&playerNames[pl])becomeWho(pl);
 /* Changing player while in a room: drop the old name, show up as the new one. */
 let lastMe=me();
 document.getElementById("playerSelect").addEventListener("change",()=>{if(room){del("players/"+lastMe);heartbeat();seenInbox=new Set();checkInbox();}lastMe=me();});
@@ -240,6 +259,9 @@ document.getElementById("playerSelect").addEventListener("change",()=>{if(room){
 addEventListener("pagehide",()=>{if(room)fetch(url("players/"+me()),{method:"DELETE",keepalive:true}).catch(()=>{});});
 
 const startRoom=(q.get("room")||"").toUpperCase()||(()=>{try{return localStorage.getItem("srRoom")||"";}catch(e){return"";}})();
-drawBar();
-if(/^[A-Z0-9]{4}$/.test(startRoom))join(startRoom);
+/* Rejoin automatically only if we know who you are; otherwise ask first. */
+if(/^[A-Z0-9]{4}$/.test(startRoom)){
+ const w=savedWho();
+ if(w){becomeWho(w);join(startRoom);}else{pendingCode=startRoom;drawBar();setTimeout(()=>{const s=bar.querySelector("#sqWho");if(s)s.focus();},300);}
+}else drawBar();
 })();

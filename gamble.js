@@ -68,6 +68,8 @@ const css=`
 .gb-scratch button img{width:100%;height:100%;display:block}
 .gb-scratch button:after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 1.8rem system-ui;color:#5a4a2a;background:repeating-linear-gradient(45deg,#c9b27a,#c9b27a 6px,#b39a60 6px,#b39a60 12px);transition:opacity .25s}
 .gb-scratch button.open:after{opacity:0}
+.gb-potbar{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #8e7547;border-radius:10px;background:linear-gradient(90deg,#2a2212,#0b1421);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:#f1d99a}
+.gb-potcount{font-weight:800;color:#f0e6d2}
 .gb-stakes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -346,31 +348,52 @@ function nextGame(){
  if(window.squadPost)window.squadPost("started game "+(r.n+1)+". Spin your wheels!","👑 Leader");
 }
 
-/* ---------- Lobby pot: chip in before the game, the pot wheel picks one winner who takes it all ---------- */
-const POT_IN=50;
-const potIds=r=>Object.keys((r||round()).pot||{}).sort();
-const potTotal=r=>Object.values((r||round()).pot||{}).reduce((s,v)=>s+(+v||0),0);
-function chipIn(){
- const r=round();if(!inRoom()||(r.pot||{})[me()]||!(r.phase==="pick"||r.phase==="bet"))return;
- if(goldOf(me())<POT_IN){API.toast("Not enough gold");return;}
- U({["round/pot/"+me()]:POT_IN});addGold(-POT_IN,"Chipped into the lobby pot");
- if(window.squadPost)window.squadPost("chipped "+POT_IN+" gold into the lobby pot 🎰","🎰 Lobby pot");
+/* ---------- Lobby pot: a vote at the top of the room, any time ----------
+   Tap "I'm in". Once everyone online (2+) is in, everyone automatically throws in 75 gold
+   (or all they have, gold never goes negative) and the pot wheel picks one winner.
+   rooms/<CODE>/potVote/<id> = true, rooms/<CODE>/potSpin = {id, amounts:{player:gold}, winner, ts} */
+const POT_IN=75;
+const potBar=document.createElement("div");potBar.className="gb-potbar hidden";
+const sqBar=document.querySelector(".sq-bar");if(sqBar)sqBar.insertAdjacentElement("afterend",potBar);
+function drawPotBar(){
+ if(!inRoom()){potBar.classList.add("hidden");return;}
+ const on=onlineIds(),votes=Object.keys(S().potVote||{}).filter(id=>on.includes(id)),mine=votes.includes(me());
+ const h='🎰 <b>Lobby pot</b> <span class="gb-tally">Everyone online throws in '+POT_IN+' gold (or all they have) and one winner takes it all.</span> '+
+  '<span class="gb-potcount">'+votes.length+'/'+on.length+' in'+(votes.length?': '+votes.map(nameOf).map(esc).join(", "):'')+'</span>'+
+  '<button class="gb-pick'+(mine?' on':'')+'" data-pot="1" type="button">'+(mine?'✅ I\'m in (tap to cancel)':'I\'m in')+'</button>';
+ potBar.classList.remove("hidden");
+ if(potBar._h!==h){potBar._h=h;potBar.innerHTML=h;}
 }
-/* When the leader closes bets the pot spins (same seeded result on every phone). */
-function spinPot(){
- const r=round(),ids=potIds(r);if(!ids.length||r.potWinner)return null;
- const w=ids.length<2?"refund":ids[Math.floor(rng((API.room()||"")+":pot:"+r.n)()*ids.length)];
- return w;
-}
-let potShown={},potPaid={};
+potBar.addEventListener("click",e=>{if(!e.target.closest("[data-pot]"))return;
+ if((S().potVote||{})[me()])API.remove("potVote/"+me());else{API.write("potVote/"+me(),true);if(window.squadPost)window.squadPost("wants a lobby pot 🎰","🎰 Lobby pot");}});
+let potSeen={};
 function potTick(){
- const r=round(),w=r.potWinner;if(!w||!inRoom())return;
- const key=API.room()+":"+r.n,mine=(r.pot||{})[me()];
- if(!potPaid[key]&&!(r.potPaid||{})[me()]){
-  if(w==="refund"&&mine){potPaid[key]=true;U({["round/potPaid/"+me()]:true});addGold(mine,"Lobby pot refunded (nobody else chipped in)");}
-  else if(w===me()){potPaid[key]=true;U({["round/potPaid/"+me()]:true});addGold(potTotal(r),"You won the lobby pot!");}
+ if(!inRoom())return;
+ const on=onlineIds(),votes=S().potVote||{},sp=S().potSpin;
+ /* Host starts the spin once everyone online has voted. */
+ if(isHost()&&on.length>=2&&on.every(id=>votes[id])&&!(sp&&now()-(sp.ts||0)<15000)){
+  const amounts={};on.forEach(id=>amounts[id]=Math.min(POT_IN,goldOf(id)));
+  const ids=on.filter(id=>amounts[id]>0).sort();
+  if(ids.length>=2){
+   const pid=API.key(),winner=ids[Math.floor(rng((API.room()||"")+":"+pid)()*ids.length)];
+   const upd={potSpin:{id:pid,amounts,winner,ts:TS}};on.forEach(id=>upd["potVote/"+id]=null);
+   U(upd);
+   if(window.squadPost)window.squadPost("🎰 Lobby pot is spinning!","🎰 Lobby pot");
+  }
  }
- if(w!=="refund"&&!potShown[key]&&r.potAt&&now()-r.potAt<60000){potShown[key]=true;potWheel(potIds(r),w,potTotal(r));}
+ /* Everyone pays their own share; the winner collects. Each spin is handled once per player. */
+ if(sp&&sp.id&&!potSeen[sp.id]){
+  potSeen[sp.id]=true;
+  let done={};try{done=JSON.parse(localStorage.getItem("srPotDone")||"{}");}catch(e){}
+  const amt=(sp.amounts||{})[me()];
+  if(amt!=null&&!done[sp.id]){
+   const total=Object.values(sp.amounts).reduce((a,b)=>a+b,0);
+   const net=(sp.winner===me()?total:0)-amt;
+   setTimeout(()=>{let d2={};try{d2=JSON.parse(localStorage.getItem("srPotDone")||"{}");}catch(e){}if(d2[sp.id])return;d2[sp.id]=1;try{localStorage.setItem("srPotDone",JSON.stringify(d2));}catch(e){}
+    if(net)addGold(net,sp.winner===me()?"You won the lobby pot!":"Lobby pot");},3600);
+   if(now()-(sp.ts||0)<60000)potWheel(Object.keys(sp.amounts).filter(id=>sp.amounts[id]>0).sort(),sp.winner,total);
+  }
+ }
 }
 function potWheel(ids,w,total){
  const strip=[];for(let i=0;i<28;i++)strip.push(nameOf(ids[i%ids.length]));strip.push(nameOf(w),nameOf(ids[0]));
@@ -388,14 +411,6 @@ function potWheel(ids,w,total){
    const b=o.querySelector("button");b.classList.remove("hidden");b.onclick=()=>o.remove();}
  })(t0);
 }
-function potBlock(r){
- if(!inRoom()||!(r.phase==="pick"||r.phase==="bet"))return "";
- const ids=potIds(r),inIt=!!(r.pot||{})[me()];
- return '<div class="gb-bet"><div class="q">🎰 Lobby pot: <span class="gb-gold">'+potTotal(r)+' gold</span> <small>Chip in '+POT_IN+'. When bets close, the pot wheel picks one winner who takes it all.</small></div><div class="gb-row">'+
-  (inIt?'<span class="gb-tally">✅ You\'re in</span>':'<button class="gb-pick" data-act="pot" type="button">Chip in '+POT_IN+' 💰</button>')+
-  '<span class="gb-tally">'+(ids.length?'In: '+ids.map(nameOf).map(esc).join(", "):'Nobody yet')+'</span></div></div>';
-}
-
 /* ---------- The panel under the wheel ---------- */
 function betBlock(k,q,b,r){
  const open=r.phase==="bet",x=b[k]||{},all=Object.values(r.bets||{}).map(v=>v&&v[k]).filter(Boolean);
@@ -427,11 +442,11 @@ function panelHtml(){
   if(!L&&!lockedIds().length&&!inRoom())return "";
   const waiting=on.filter(id=>!lockedFor(id));
   h+='<p>'+(L?'🔒 You\'re locked in. ':'Spin and reroll, then hit <b>🔒 Lock In</b>. ')+(waiting.length?'Waiting for: <b>'+waiting.map(nameOf).map(esc).join(", ")+'</b>':'')+'</p>'+
-   '<p class="gb-tally">Bets open when everyone online is locked in.</p>'+potBlock(r);
+   '<p class="gb-tally">Bets open when everyone online is locked in.</p>';
   if(host&&inRoom()&&lockedIds().length&&waiting.length)h+='<div class="gb-actions"><button class="btn secondary small" data-act="open" type="button">Open bets now</button></div>';
  }else if(r.phase==="bet"||r.phase==="play"){
   h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
-  h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r)+potBlock(r);
+  h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   h+='<div class="gb-actions">'+(r.phase==="bet"?'<button class="btn" data-act="place" type="button">💰 Save my bets</button>':'')+
    (host&&r.phase==="bet"?'<button class="btn secondary" data-act="close" type="button">▶ Close bets · game starting</button>':'')+
    (host&&r.phase==="play"?'<button class="btn" data-act="over" type="button">🏁 Game over</button>':'')+'</div>';
@@ -486,8 +501,7 @@ panel.addEventListener("click",e=>{
  const a=t.dataset.act;
  if(a==="place")placeBets();
  if(a==="open")openBets();
- if(a==="pot")chipIn();
- if(a==="close"){const w=spinPot();U(Object.assign({"round/phase":"play"},w?{"round/potWinner":w,"round/potAt":TS}:{}));if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
+ if(a==="close"){U({"round/phase":"play"});if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
  if(a==="over")U({"round/phase":"settle"});
  if(a==="settle")settle();
  if(a==="kda")submitKda();
@@ -507,7 +521,7 @@ function redraw(board){
  gambleBtn.textContent="🎲 Solo gamble ("+t+")";
  /* Only before you spin: on the Main Wheel with nothing rolled yet. */
  gambleBtn.classList.toggle("hidden",!(t>0&&currentStage==="main"&&!busy&&!pending&&!lockedFor(me())&&$("#flowTitle").textContent==="Main Wheel"&&!$("#spinActiveWheel").classList.contains("hidden")));
- enforceLock();drawPanel();
+ enforceLock();drawPanel();drawPotBar();
  if(board!==false&&inRoom())API.redraw();
 }
 window.srGambleRedraw=redraw;
