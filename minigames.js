@@ -56,18 +56,28 @@ const css=`
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
-let overlay,card,doneCb,timers=[],stakes={win:"",lose:""};
+let overlay,card,doneCb,timers=[],stakes={win:"",lose:""},currentGame=null;
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
 function clearTimers(){timers.forEach(clearTimeout);timers=[];}
 function frame(kicker,title,sub,body){
  card.innerHTML='<div class="mg-kicker">'+kicker+'</div><h2>'+title+'</h2><p class="mg-sub">'+sub+'</p>'+
   (stakes.rule?'<div class="mg-rule">📜 '+stakes.rule+'</div>':'')+(stakes.win?'<div class="mg-stakes"><span>🏆 '+stakes.win+'</span><span>💀 '+stakes.lose+'</span></div>':'')+body;
 }
+/* Rerolls left for the current player (from the main page's session), or 0 if unavailable. */
+function rerollsLeft(){try{return sessions[currentPlayer].rerollsLeft;}catch(e){return 0;}}
 function finish(won,msg){
  clearTimers();
  const what=won?stakes.win:stakes.lose;
- card.innerHTML='<div class="mg-result"><div class="mg-kicker">Minigame over</div><h3 class="'+(won?'win':'lose')+'">'+(won?'🏆 Victory!':'💀 Defeat!')+'</h3><p class="mg-sub">'+msg+'</p><p><b>'+what+'</b></p><button class="btn" id="mgContinue" type="button">Continue</button></div>';
+ const left=rerollsLeft(),canRetry=!won&&stakes.allowRetry&&left>0;
+ card.innerHTML='<div class="mg-result"><div class="mg-kicker">Minigame over</div><h3 class="'+(won?'win':'lose')+'">'+(won?'🏆 Victory!':'💀 Defeat!')+'</h3><p class="mg-sub">'+msg+'</p><p><b>'+what+'</b></p>'+
+  '<div class="mg-row">'+(canRetry?'<button class="btn secondary" id="mgRetry" type="button">↻ Use a reroll to retry ('+left+' left)</button>':'')+'<button class="btn" id="mgContinue" type="button">'+(canRetry?'Accept':'Continue')+'</button></div></div>';
  card.querySelector("#mgContinue").onclick=()=>{overlay.remove();overlay=null;const cb=doneCb;doneCb=null;if(cb)cb(won);};
+ /* Retry: spend one reroll and play the same game again (fresh puzzle/round), same stakes. */
+ if(canRetry)card.querySelector("#mgRetry").onclick=()=>{
+  sessions[currentPlayer].rerollsLeft--;
+  if(typeof refreshSessionStatus==="function")refreshSessionStatus();
+  clearTimers();currentGame();
+ };
 }
 
 /* Rock Paper Scissors: first to 2 wins */
@@ -276,7 +286,8 @@ window.openMinigame=function(done,which,stake){
  if(typeof which==="string")which=GAME_NAMES.indexOf(which);
  overlay=document.createElement("div");overlay.className="mg-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  card=document.createElement("div");card.className="mg-card";overlay.appendChild(card);document.body.appendChild(overlay);
- (GAMES[which]||GAMES[Math.floor(Math.random()*GAMES.length)])();
+ currentGame=GAMES[which]||GAMES[Math.floor(Math.random()*GAMES.length)];
+ currentGame();
 };
 
 /* Friend picker shown after winning a "pass it on" game. */
@@ -334,6 +345,7 @@ window.handleResult=function(label){
  const pool=pass?PASS_GAMES:DOUBLE_GAMES,game=pool[Math.floor(Math.random()*pool.length)];
  const stake=pass?{rule:label,win:"Win: give this rule to a friend",lose:"Lose: you keep it"}
                  :{rule:label,win:"Win: only this rule",lose:"Lose: a second rule gets added"};
+ stake.allowRetry=true;
  result.textContent="📜 Your rule: "+label;
  setTimeout(()=>announce(pass,label,()=>openMinigame(won=>{
   if(pass){
