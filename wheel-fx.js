@@ -20,13 +20,24 @@ function noiseBuffer(a){
  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
  return noise;
 }
+/* Soft wooden "tock" instead of a sharp click. Ticks are capped at about 12 per second so the
+   fast start of a spin doesn't turn into a buzz, and fast ticks are quieter than slow ones. */
+let lastClick=0;
 function click(speed){
  const a=audio();if(!a)return;
- const t=a.currentTime;
+ const now=performance.now();
+ if(now-lastClick<85)return;
+ lastClick=now;
+ const t=a.currentTime,fast=Math.min(Math.max(speed,0),1);
+ const vol=0.16-fast*0.08;
+ const o=a.createOscillator();o.type="sine";
+ o.frequency.setValueAtTime(520+Math.random()*40,t);o.frequency.exponentialRampToValueAtTime(260,t+.05);
+ const og=a.createGain();og.gain.setValueAtTime(vol,t);og.gain.exponentialRampToValueAtTime(.0008,t+.07);
  const src=a.createBufferSource();src.buffer=noiseBuffer(a);
- const bp=a.createBiquadFilter();bp.type="bandpass";bp.Q.value=4;bp.frequency.value=1900+Math.min(speed,1)*900+Math.random()*200;
- const g=a.createGain();g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.03);
- src.connect(bp);bp.connect(g);g.connect(a.destination);src.start(t);
+ const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1200;
+ const ng=a.createGain();ng.gain.setValueAtTime(vol*.6,t);ng.gain.exponentialRampToValueAtTime(.0008,t+.02);
+ o.connect(og);og.connect(a.destination);src.connect(lp);lp.connect(ng);ng.connect(a.destination);
+ o.start(t);o.stop(t+.08);src.start(t);
 }
 function tone(freq,at,len,vol,type){
  const a=audio();if(!a)return;
@@ -37,7 +48,7 @@ function tone(freq,at,len,vol,type){
 }
 function chime(){
  const a=audio();if(!a)return;const t=a.currentTime+.02;
- [784,1175].forEach((f,i)=>tone(f,t+i*.09,.5,.08));
+ [659,988].forEach((f,i)=>tone(f,t+i*.1,.55,.05,"sine"));
 }
 function fanfare(){
  const a=audio();if(!a)return;const t=a.currentTime+.05;
