@@ -626,7 +626,8 @@ function showRoleChoice(kind){
 }
 function rulesForPlayer(){
  const runeRules=currentPlayer==="adam"||currentPlayer==="lane"?["Matt picks runes","Cody picks runes"]:currentPlayer==="cody"?["Adam picks runes","Matt picks runes"]:["Adam picks runes","Cody picks runes"];
- return rules.filter(rule=>!["Matt picks runes","Cody picks runes","Adam picks runes"].includes(rule)).concat(runeRules);
+ /* The Clair Obscur rule was made for Adam, so only his Rules Wheel has it. */
+ return rules.filter(rule=>!["Matt picks runes","Cody picks runes","Adam picks runes"].includes(rule)&&(currentPlayer==="adam"||!/Clair/.test(rule))).concat(runeRules);
 }
 
 let activeGuideChoices=[];
@@ -798,7 +799,7 @@ function handleResult(label){
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
  if(label==="Jackpot wheel"){{const jp=jackpots[currentPlayer]||jackpots.adam;setWheel("Jackpot Wheel","A jackpot champion is waiting.",jp,"💎 Spin Jackpot","Weighted odds · "+jp.map(([c,w])=>c+" "+w+"%").join(" · ")+".");}return;}
- if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","16 possible rules · Equal odds.");return;}
+ if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules",rulesForPlayer().length+" possible rules · Equal odds.");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
  backButton.classList.remove("hidden");
