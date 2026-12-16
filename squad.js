@@ -130,8 +130,9 @@ function addStep(id,wheel,result,fresh){
  const steps=prev.concat([{wheel,result}]).slice(-8);
  /* Rules passed to you after you lock in still land on your card, and keep it locked. */
  const keep=!fresh&&old.locked?{locked:old.locked,lockedRound:old.lockedRound,lock:old.lock||null}:{};
- apply("current/"+id,Object.assign({steps,ts:Date.now()+skew},keep),false);drawBoard();
- put("current/"+id,Object.assign({steps,ts:TS},keep));
+ /* round: which game these spins belong to, so the shop can tell who has spun this game. */
+ apply("current/"+id,Object.assign({steps,ts:Date.now()+skew,round:roundN()},keep),false);drawBoard();
+ put("current/"+id,Object.assign({steps,ts:TS,round:roundN()},keep));
 }
 function drawFeed(){
  drawBoard();
