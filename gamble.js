@@ -111,9 +111,9 @@ function addGold(delta,why,id){
 }
 /* ↻ New Session: solo resets your gold; in a room the leader can reset everyone's. */
 document.getElementById("newSession").addEventListener("click",()=>{
- if(!API.room()){soloGold={};saveSolo();redraw();API.toast("New session · gold back to "+START_GOLD);return;}
+ if(!API.room()){soloGold={};saveSolo();delete loc.session;saveLoc();redraw();API.toast("New session · gold back to "+START_GOLD);return;}
  if(isHost()&&confirm("New session for the whole room? Everyone's gold goes back to "+START_GOLD+"."))
-  {API.update({gold:null,fbGold:null,shop:null});if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
+  {API.update({gold:null,fbGold:null,shop:null,session:null,"hub/score":null,"hub/coins":null});if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
 });
 window.srGold={of:goldOf,add:addGold,cap:BET_CAP};
 
@@ -451,7 +451,8 @@ function compactMatch(m){
  const squad={};
  for(const id in (m.squad||{})){const p=m.squad[id];
   squad[id]={champion:p.champion||"",k:p.k,d:p.d,a:p.a,vision:p.vision==null?null:p.vision,multi:p.multi==null?(p.doubles>0?2:null):p.multi,
-   pings:p.pings==null?null:p.pings,omw:p.omw==null?null:p.omw,spells:p.spells||null,buys:p.buys||null};}
+   pings:p.pings==null?null:p.pings,omw:p.omw==null?null:p.omw,spells:p.spells||null,buys:p.buys||null,
+   role:p.role||"",cs:p.cs==null?null:p.cs,gold:p.gold==null?null:p.gold,dmg:p.dmg==null?null:p.dmg,wards:p.wards==null?null:p.wards,controlWards:p.controlWards==null?null:p.controlWards};}
  return {matchId:m.matchId,end:m.end||0,seconds:m.seconds||(m.minutes?m.minutes*60:null),win:!!m.win,surrender:m.surrender==null?null:!!m.surrender,team:m.team||{},squad};
 }
 async function fetchResults(){
@@ -464,7 +465,9 @@ async function fetchResults(){
   const m=await R.fetchMatch(ids,r.opened?r.opened-5*60000:Date.now()-3*3600000);
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
-  U({"round/match":cm,"round/auto":auto});
+  /* Keep every game of the session for 📊 Session stats. */
+  const picks={};for(const id in cm.squad){const c=card(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick};}
+  U({"round/match":cm,"round/auto":auto,["session/games/"+r.n]:{n:r.n,matchId:cm.matchId,end:cm.end,seconds:cm.seconds,win:cm.win,team:cm.team,squad:cm.squad,picks}});
   riotState={key,status:"ok"};
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
  redraw(false);
@@ -637,7 +640,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
-  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
+  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
  return h;
@@ -679,6 +682,7 @@ panel.addEventListener("click",e=>{
  if(a==="kda")submitKda();
  if(a==="next")nextGame();
  if(a==="feedback"&&window.openRating)window.openRating();
+ if(a==="stats")openStats();
  if(a==="lead")U({leader:me()});
 });
 function countdown(){
@@ -718,6 +722,38 @@ function drawBuildBtn(){const b=myBuild();buildBtn.classList.toggle("hidden",!b)
  if(currentWheelKind==="fun"&&currentWheelRole){try{localStorage.setItem(lastFunKey(me()),JSON.stringify({role:currentWheelRole,pick:label,ts:Date.now()}));}catch(e){}}
  const r=prev.apply(this,arguments);drawBuildBtn();return r;};}
 API.onChange(drawBuildBtn);setInterval(drawBuildBtn,5000);$("#playerSelect").addEventListener("change",drawBuildBtn);drawBuildBtn();
+/* 📊 Session stats: every game this session that was pulled from Riot, added up per player. */
+const ROLE_N={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};
+function sessionGames(){return Object.values((S().session||{}).games||{}).filter(g=>g&&g.squad).sort((a,b)=>a.n-b.n);}
+function statsHtml(){
+ const games=sessionGames();
+ let h='<div class="mg-kicker">📊 Session stats</div><h2>This session</h2>';
+ if(!games.length)return h+'<p class="mg-sub">No games yet. Games show up here once they\'re pulled from Riot at 🏁 Game over.</p><div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
+ const wins=games.filter(g=>g.win).length,P={};
+ games.forEach(g=>{for(const id in g.squad){const p=g.squad[id],x=P[id]=P[id]||{g:0,w:0,k:0,d:0,a:0,cs:0,gold:0,dmg:0,vision:0,wards:0,cw:0,min:0,roles:{},champs:[]};
+  x.g++;if(g.win)x.w++;x.k+=p.k||0;x.d+=p.d||0;x.a+=p.a||0;x.cs+=p.cs||0;x.gold+=p.gold||0;x.dmg+=p.dmg||0;x.vision+=p.vision||0;x.wards+=p.wards||0;x.cw+=p.controlWards||0;x.min+=(g.seconds||0)/60;
+  const r=ROLE_N[p.role]||p.role;if(r)x.roles[r]=(x.roles[r]||0)+1;if(p.champion)x.champs.push(p.champion);}});
+ const team=k=>games.reduce((n,g)=>n+(((g.team||{})[k])||0),0);
+ h+='<p class="mg-sub">'+games.length+' game'+(games.length>1?'s':'')+' · '+wins+'W '+(games.length-wins)+'L · 🐉 '+team("dragons")+' dragons · 🟣 '+team("barons")+' barons · 🪲 '+team("grubs")+' grubs</p>';
+ const ids=Object.keys(P).sort((a,b)=>(P[b].k+P[b].a)/Math.max(1,P[b].d)-(P[a].k+P[a].a)/Math.max(1,P[a].d));
+ const f=n=>n>=1000?(n/1000).toFixed(1)+"k":String(Math.round(n));
+ h+='<div class="gb-scroll"><table class="gb-table ss-table"><tr><th>Player</th><th>G</th><th>K/D/A</th><th>KDA</th><th>CS/m</th><th>Gold</th><th>Dmg</th><th>Vision</th><th>Wards</th><th>Roles</th></tr>'+ids.map(id=>{const x=P[id];
+  return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.g+' <small>('+x.w+'W)</small></td><td>'+x.k+'/'+x.d+'/'+x.a+'</td><td><b>'+((x.k+x.a)/Math.max(1,x.d)).toFixed(2)+'</b></td><td>'+(x.min?(x.cs/x.min).toFixed(1):'–')+'</td><td class="gb-gold">'+f(x.gold)+'</td><td>'+f(x.dmg)+'</td><td>'+x.vision+'</td><td>'+x.wards+(x.cw?' <small>('+x.cw+' control)</small>':'')+'</td><td><small>'+Object.entries(x.roles).map(([r,n])=>r+(n>1?' ×'+n:'')).join(", ")+'</small></td></tr>';}).join("")+'</table></div>';
+ /* Session awards */
+ const top=(fn,min)=>{let b=null,v=-1;ids.forEach(id=>{const t=fn(P[id]);if(t>v){v=t;b=id;}});return b&&v>(min||0)?[b,v]:null;};
+ const aw=[["🗡️ Most kills",top(x=>x.k)],["👁️ Most vision",top(x=>x.vision)],["💰 Most gold",top(x=>x.gold)],["💥 Most damage",top(x=>x.dmg)],["💀 Most deaths",top(x=>x.d)]].filter(a=>a[1]);
+ if(aw.length)h+='<p class="mg-sub">'+aw.map(([t,[id,v]])=>t+': <b>'+esc(nameOf(id))+'</b> ('+f(v)+')').join(" · ")+'</p>';
+ h+='<details><summary>Game by game</summary>'+games.map(g=>'<p class="gb-tally"><b>Game '+g.n+'</b> '+(g.win?'🏆 Win':'💀 Loss')+' · '+Math.round((g.seconds||0)/60)+' min · '+Object.keys(g.squad).map(id=>{const p=g.squad[id],pk=(g.picks||{})[id];
+  return esc(nameOf(id))+': '+esc(p.champion)+(pk&&pk.kind==="fun"?' <small>('+esc(pk.pick)+')</small>':'')+' '+p.k+'/'+p.d+'/'+p.a+(p.role?' <small>'+(ROLE_N[p.role]||p.role)+'</small>':'');}).join(" · ")+'</p>').join("")+'</details>';
+ return h+'<div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
+}
+function openStats(){
+ const o=document.createElement("div");o.className="mg-overlay";o.innerHTML='<div class="mg-card ss-card">'+statsHtml()+'</div>';
+ document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-sx]"))o.remove();});
+}
+{const st=document.createElement("style");st.textContent=".mg-card.ss-card{width:min(100%,760px)}.gb-scroll{overflow-x:auto}.ss-table td,.ss-table th{white-space:nowrap;padding:4px 6px}.ss-card details{text-align:left;margin-top:8px;color:#c9c2b0}";document.head.appendChild(st);}
+const statsBtn=document.createElement("button");statsBtn.type="button";statsBtn.id="statsOpen";statsBtn.className="btn secondary small";statsBtn.textContent="📊 Session stats";statsBtn.onclick=openStats;
+{const gs=$("#goldStatus");if(gs)gs.insertAdjacentElement("afterend",statsBtn);}
 window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
