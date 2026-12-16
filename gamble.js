@@ -215,7 +215,7 @@ function enforceLock(){
    until the game is over. */
 const skipBtn=document.createElement("button");skipBtn.type="button";skipBtn.className="btn secondary small hidden";skipBtn.id="skipWheel";skipBtn.textContent="⏭ Skip the wheel · just bets";
 actions.appendChild(skipBtn);
-const unskipBtn=document.createElement("button");unskipBtn.type="button";unskipBtn.className="btn secondary small hidden";unskipBtn.id="unskipWheel";unskipBtn.textContent="↩ Back to the Main Wheel";
+const unskipBtn=document.createElement("button");unskipBtn.type="button";unskipBtn.className="btn secondary small hidden";unskipBtn.id="unskipWheel";unskipBtn.textContent="↶ Back to Main Wheel";
 actions.appendChild(unskipBtn);
 skipBtn.onclick=()=>{
  if(busy||lockedFor(me()))return;
