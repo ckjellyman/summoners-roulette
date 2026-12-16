@@ -15,7 +15,9 @@ const BOARDS={
  checkers:{icon:"⛀",name:"Checkers",eng:HG.checkers,colors:["r","b"],cn:["Red","Black"]},
  c4:{icon:"🔴",name:"Connect 4",eng:HG.c4,colors:["r","y"],cn:["Red","Yellow"]}
 };
-const WAIT={chess:"♟️ Chess",checkers:"⛀ Checkers",c4:"🔴 Connect 4",duel:"⚔️ Duel",sketch:"🎨 LoLSketch",bj:"🃏 Blackjack",poker:"♠️ Poker"};
+const WAIT={chess:"♟️ Chess",checkers:"⛀ Checkers",c4:"🔴 Connect 4",imp:"🎭 Imposter",gw:"🕵️ Guess Who",tv:"🧠 Trivia",duel:"⚔️ Duel",sketch:"🎨 LoLSketch",bj:"🃏 Blackjack",poker:"♠️ Poker"};
+/* Leaderboard icons for every game that records wins. */
+const SCORE_ICON={chess:"♟️",checkers:"⛀",c4:"🔴",imp:"🎭",gw:"🕵️",tv:"🧠"};
 const OLD_MS=3*3600*1000;
 
 const css=`
@@ -106,7 +108,7 @@ function draw(){
   });
   h+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
- h+=(window.hubCards?window.hubCards.cardsHtml():'')+
+ h+=(window.hubParty?window.hubParty.cardsHtml():'')+(window.hubCards?window.hubCards.cardsHtml():'')+
   board()+
   '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div>'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
@@ -127,12 +129,12 @@ sec.addEventListener("click",e=>{
 function board(){
  const sc=hub().score||{},coins=hub().coins||{},C=window.hubCards;
  const ids=[...new Set([...Object.keys(sc),...Object.keys(coins)])];
- if(!ids.length)return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Win a board game or play cards to get on the board. Just for fun, no real gold.</p></div>';
- const wins=id=>Object.keys(BOARDS).reduce((n,g)=>n+((sc[id]||{})[g]||0),0);
+ if(!ids.length)return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Win a game or play cards to get on the board. Just for fun, no real gold.</p></div>';
+ const wins=id=>Object.values(sc[id]||{}).reduce((n,v)=>n+(+v||0),0);
  const cn=id=>C?C.coinsOf(id):0;
  ids.sort((a,b)=>wins(b)-wins(a)||cn(b)-cn(a));
  return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Just for fun. Real gold isn\'t touched.</p>'+ids.map((id,i)=>{
-  const w=Object.keys(BOARDS).filter(g=>(sc[id]||{})[g]).map(g=>BOARDS[g].icon+(sc[id][g])).join(" ");
+  const w=Object.keys(sc[id]||{}).filter(g=>sc[id][g]).map(g=>(SCORE_ICON[g]||g)+sc[id][g]).join(" ");
   const rf=(coins[id]||{}).refills;
   return '<div class="hub-row"><span>'+(i===0&&wins(id)?'👑 ':'')+esc(nameOf(id))+'<br><small>'+(w||'No wins yet')+'</small></span><span>🏆 '+wins(id)+'<br><small>🪙 '+cn(id)+(rf?' · '+rf+' refill'+(rf>1?'s':''):'')+'</small></span></div>';
  }).join("")+'</div>';

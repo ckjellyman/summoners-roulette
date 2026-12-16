@@ -701,6 +701,23 @@ function redraw(board){
 window.srGambleRedraw=redraw;
 API.onChange(()=>{redraw(false);tick();});
 setInterval(()=>{redraw(false);tick();countdown();},1000);
+/* 📖 My build: reopen your fun build's guide any time (betting, in game, after).
+   Uses your locked-in fun pick, or the last fun build you spun in the past 3 hours. */
+const lastFunKey=id=>"srLastFun:"+id;
+function myBuild(){
+ const c=card(me());
+ if(lockedFor(me())&&c&&c.lock&&c.lock.kind==="fun")return {role:c.lock.role,pick:c.lock.pick};
+ try{const l=JSON.parse(localStorage.getItem(lastFunKey(me()))||"null");if(l&&Date.now()-l.ts<3*3600000)return l;}catch(e){}
+ return null;
+}
+const buildBtn=document.createElement("button");buildBtn.type="button";buildBtn.id="myBuildOpen";buildBtn.className="btn small hidden";buildBtn.textContent="📖 My build";
+buildBtn.onclick=()=>{const b=myBuild();const A={"AP MF":"AP Miss Fortune","AP Blitz":"AP Blitzcrank"};if(b&&typeof showBuildGuide==="function")showBuildGuide(b.role,A[b.pick]||b.pick);};
+{const gs=$("#goldStatus");if(gs)gs.insertAdjacentElement("afterend",buildBtn);}
+function drawBuildBtn(){const b=myBuild();buildBtn.classList.toggle("hidden",!b);if(b)buildBtn.title=b.pick;}
+{const prev=window.handleResult;window.handleResult=function(label){
+ if(currentWheelKind==="fun"&&currentWheelRole){try{localStorage.setItem(lastFunKey(me()),JSON.stringify({role:currentWheelRole,pick:label,ts:Date.now()}));}catch(e){}}
+ const r=prev.apply(this,arguments);drawBuildBtn();return r;};}
+API.onChange(drawBuildBtn);setInterval(drawBuildBtn,5000);$("#playerSelect").addEventListener("change",drawBuildBtn);drawBuildBtn();
 window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
