@@ -271,6 +271,23 @@ const QUESTIONS=[
  async()=>{const cs=shuffle(champs()).slice(0,4);return {text:"Whose splash art is this?",zoom:SPLASH+cs[0].id+"_0.jpg",zx:Math.floor(Math.random()*80)+10,zy:Math.floor(Math.random()*60)+20,
   opts:shuffle(cs.map((c,i)=>({label:c.name,ok:i===0}))),correctBy:"ok"};}
 ];
+/* lolalytics snapshot questions (champ-stats.js): all ranks, patch 16.24, each champion's main lane. */
+const LOLA=()=>(window.SR_LOLA&&window.SR_LOLA.data)||{};
+const LANE_N={top:"top",jungle:"jungle",middle:"mid",bottom:"bot",support:"support"};
+function lolaQ(text,key,fmt){
+ const pool=champs().filter(c=>LOLA()[c.key]);let a,b;
+ for(let i=0;i<30;i++){const s=shuffle(pool);a=s[0];b=s[1];if(Math.abs(LOLA()[a.key][key]-LOLA()[b.key][key])>=(key==="games"?1000:0.2))break;}
+ const A=LOLA()[a.key],B=LOLA()[b.key],note=(x)=>fmt(x[key])+" ("+(LANE_N[x.lane]||x.lane)+")";
+ return {text,sub:"lolalytics, all ranks, patch "+window.SR_LOLA.patch+", their main lane",opts:[{...opt(a),note:note(A)},{...opt(b),note:note(B)}],correct:A[key]>B[key]?0:1};
+}
+const pct=x=>x.toFixed(2)+"%";
+if(window.SR_LOLA)QUESTIONS.push(
+ async()=>lolaQ("Who has the higher win rate?","wr",pct),
+ async()=>lolaQ("Who has the higher win rate?","wr",pct),
+ async()=>lolaQ("Who gets banned more?","br",pct),
+ async()=>lolaQ("Who gets picked more?","pr",pct),
+ async()=>lolaQ("Who has more ranked games this patch?","games",x=>x.toLocaleString()+" games")
+);
 function stat(text,key,unit){
  let a,b;for(let i=0;i<20;i++){[a,b]=two();if(a.stats[key]!==b.stats[key])break;}
  return {text,opts:[{...opt(a),note:a.stats[key]+unit},{...opt(b),note:b.stats[key]+unit}],correct:a.stats[key]>b.stats[key]?0:1};
@@ -318,7 +335,7 @@ function tvHost(){
 }
 function tvHtml(){
  const s=tv(),ps=Object.keys(s.p||{}),joined=ps.includes(me()),phase=s.phase||"lobby",sc=s.score||{};
- let h='<div class="mg-kicker">🧠 Champion Trivia · '+TOTAL+' questions · answers come from Riot\'s own data</div>';
+ let h='<div class="mg-kicker">🧠 Champion Trivia · '+TOTAL+' questions · answers from Riot\'s data + lolalytics</div>';
  const board='<div class="hp-score">'+ps.slice().sort((a,b)=>(sc[b]||0)-(sc[a]||0)).map(id=>'<span>'+esc(nameOf(id))+' <b>'+(sc[id]||0)+'</b></span>').join(" · ")+'</div>';
  if(phase==="lobby"||phase==="done"){
   h+='<h2>'+(phase==="done"?'🏆 Trivia results':'Champion Trivia')+'</h2>'+(phase==="done"?board:'<p class="mg-sub">Who has more skins, faster move speed, longer range, whose ability or splash is this… Faster right answers score more.</p>')+
@@ -330,7 +347,7 @@ function tvHtml(){
  const q=s.q;
  if(!q)return h+'<h2>Getting a question…</h2>';
  const ans=s.ans||{},mine=ans[me()],rev=phase==="reveal";
- h+='<div class="hp-q">Q'+s.n+'/'+TOTAL+': '+esc(q.text)+'</div>'+(rev?'':'<span class="hp-timer" data-until="'+((s.start||now())+QMS)+'"></span>');
+ h+='<div class="hp-q">Q'+s.n+'/'+TOTAL+': '+esc(q.text)+'</div>'+(q.sub?'<p class="mg-sub" style="margin:0">'+esc(q.sub)+'</p>':'')+(rev?'':'<span class="hp-timer" data-until="'+((s.start||now())+QMS)+'"></span>');
  if(q.spell)h+='<img class="hp-spell" src="'+esc(q.spell)+'" alt="">';
  if(q.zoom)h+='<div class="hp-zoom" style="background-image:url('+esc(q.zoom)+');background-position:'+q.zx+'% '+q.zy+'%"></div>';
  h+='<div class="hp-opts">'+q.opts.map((o,i)=>{
@@ -405,7 +422,7 @@ function cardsHtml(){
   h+='<div class="hub-row"><span>'+esc(nameOf(p[0]))+' vs '+(p[1]?esc(nameOf(p[1])):'—')+'<br><small>'+status+'</small></span>'+b+'</div>';
  });
  h+='<button class="btn secondary small" data-party="gwnew" type="button">+ New table</button></div>';
- h+='<div class="hub-card"><h3>🧠 Champion Trivia</h3><p>More skins? Faster? Whose ability is this? Answers come straight from Riot\'s data.</p>'+
+ h+='<div class="hub-card"><h3>🧠 Champion Trivia</h3><p>More skins? Faster? Whose ability is this? Answers come from Riot\'s data and a lolalytics snapshot.</p>'+
   '<div class="hub-row"><span>'+(t.phase&&t.phase!=="lobby"&&t.phase!=="done"?'Question '+(t.n||0)+'/'+TOTAL:tps.length?tps.map(id=>esc(nameOf(id))).join(", "):'Nobody yet')+'</span><button class="btn small" data-party="tv" type="button">Open</button></div></div>';
  return h;
 }
@@ -423,6 +440,6 @@ function pings(){
 
 API.onChange(()=>{impSettle(false);tvHost();render();pings();});
 setInterval(()=>{tvHost();if(view)render();},1000);
-window.hubParty={cardsHtml,open,close,_imp:imp,_tv:tv};
+window.hubParty={cardsHtml,open,close,_imp:imp,_tv:tv,_makeQ:makeQ};
 if(window.hubRedraw)window.hubRedraw();
 })();
