@@ -68,6 +68,9 @@ top:{
   "Crit Olaf":[
    ["Crit Olaf","Olaf","Stormraider's Surge","E max",["Yun Tal Wildarrows","Fiendhunter Bolts","Infinity Edge"],["Kraken Slayer","Lord Dominik's Regards","Ravenous Hydra","Hexplate"],"","Resolve","How it works: Passive (Berserker Rage) gives attack speed the lower your health. Crit + attack speed autos at low health hit insanely hard\nCombo: Q axe slow → autos → E (Reckless Swing) true damage\nTip: R (Ragnarok) makes you immune to CC. Turn it on to run down their carry. Pick the axe back up to lower Q cooldown\nTip: Stormraider's, Nimbus Cloak and Celerity are all move speed. Land Q slow, burst them for the Stormraider's speed and never let them get away. Revitalize makes your W shield bigger when you're low\nStrong when: Yun Tal + Infinity Edge. Low-health Olaf with crit shreds"]
   ],
+  "Tank Jayce":[
+   ["Tank Jayce","Jayce","Grasp of the Undying","Q → W → E",["Tear of the Goddess","Eclipse","Winter's Approach"],["Spear of Shojin","Black Cleaver","Unending Despair","Spirit Visage","Randuin's Omen","Jak'Sho"],"","Inspiration","How it works: Grasp gives more when you're melee. Auto in cannon form, then swap to hammer (R) before the Grasp hit lands to get the melee bonus\nTip: Take Flash and Teleport\nTip: Buy Tear early so Winter's Approach stacks up while you lane\nCombo: cannon E → Q (Acceleration Gate) for poke, then R to hammer, Q leap → W → E knockback when they're low or you have Grasp up\nTip: Your tankiness means you can go in with hammer. Bone Plating and Unflinching let you trade back hard\nTip: Poke with cannon in lane, swap to hammer to finish or to peel\nStrong when: Eclipse + Winter's Approach. Big shield, good damage, hard to kill"]
+  ],
   "Normal Vayne":[
    ["Normal Vayne","Vayne","Deathfire Touch","E → Q → W",["Trinity Force","Rylai's Crystal Scepter","Manamune"],["Terminus","Tiamat","Titanic Hydra","Randuin's Omen","Iceborn Gauntlet"],"Tear","Domination","How it works: Normal Vayne with a twist: way more annoying and with great disengage. Rylai's slows on every hit, Trinity Force makes your tumble autos hurt, and Deathfire Touch burns them\nCombo: Q tumble → auto for free poke, then E (Condemn) them away the moment they try to trade back\nTip: Take Ignite as your summoner spell\nTip: Don't level W until as late as possible, which is level 13\nTip: If you need more poke, put three points in E, then max Q instead\nTip: Use Q and E to disengage as much as possible. Every tumble auto is free poke\nStrong when: Trinity Force + Rylai's. Every hit slows and they can never reach you"]
   ]
@@ -303,6 +306,7 @@ starters:{
   "AD Mordekaiser":["Doran's Ring","Health Potion"],
   "Heal Mordekaiser":["Doran's Ring","Health Potion"],
   "AD Nidalee":["Doran's Blade","Health Potion"],
+  "Tank Jayce":["Doran's Blade","Health Potion"],
   "Heal Lee Sin":["Doran's Blade","Health Potion"],
   "AD Fizz":["Doran's Bow","Health Potion"],
   "Tank Heartsteel Teemo":["Doran's Helm","Health Potion"],
@@ -412,6 +416,7 @@ runes:{
   "Lethality Illaoi":{"primary":["Dark Harvest","Sudden Impact","Grisly Mementos","Ultimate Hunter"],"secondary":["Triumph","Last Stand"],"shards":["adaptive force","adaptive force","health scaling"]},
   "AP Tryndamere":{"primary":["Grasp of the Undying","Demolish","Second Wind","Revitalize"],"secondary":["Transcendence","Gathering Storm"],"shards":["attack speed","adaptive force","health"]},
   "On-hit Bard":{"primary":["Lethal Tempo","Triumph","Legend: Alacrity","Cut Down"],"secondary":["Nimbus Cloak","Waterwalking"],"shards":["attack speed","adaptive force","health scaling"]},
+  "Tank Jayce":{"primary":["Grasp of the Undying","Demolish","Bone Plating","Unflinching"],"secondary":["Biscuit Delivery","Magical Footwear"],"shards":["attack speed","adaptive force","health"]},
   "Normal Vayne":{"primary":["Deathfire Touch","Manaflow Band","Celerity","Scorch"],"secondary":["Ultimate Hunter","Sudden Impact"],"shards":["attack speed","adaptive force","health scaling"]},
   "Crit Olaf":{"primary":["Stormraider's Surge","Nimbus Cloak","Celerity","Scorch"],"secondary":["Bone Plating","Revitalize"],"shards":["attack speed","adaptive force","health scaling"]},
   "AP Fizz":{"primary":["Press the Attack","Triumph","Legend: Alacrity","Coup de Grace"],"secondary":["Cosmic Insight","Magical Footwear"],"shards":["attack speed","adaptive force","health scaling"]},
