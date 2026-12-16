@@ -178,7 +178,7 @@ function clearPending(){pending=null;lockBtn.classList.add("hidden");}
 ["#backToMain","#spinAgain","#useReroll","#newSession","#spinActiveWheel"].forEach(s=>{const b=$(s);if(b)b.addEventListener("click",clearPending);});
 $("#activeWheelCanvas").addEventListener("click",()=>{if(busy)clearPending();});
 $("#playerSelect").addEventListener("change",()=>{clearPending();wasLocked=null;redraw();});
-const KIND_LABEL={fun:"Fun build",low:"Low Mastery",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice"};
+const KIND_LABEL={fun:"Fun build",low:"Low Mastery",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice",team:"Team wheel"};
 lockBtn.onclick=()=>{
  if(!pending||busy)return;
  const r=round(),id=me(),lock=pending;
@@ -498,7 +498,7 @@ function chalBlock(r){
  if(mine.paid!=null)return '<div class="gb-bet"><div class="q">🎯 Your challenges <small>+'+CHAL_GOLD+' each</small></div><p>'+list.map(c=>((c.status==="pass"||ans[c.key])?"✅ ":"❌ ")+esc(c.label)).join("<br>")+'</p><p>Paid <b class="gb-gold">+'+mine.paid+'</b> gold.</p></div>';
  let h='<div class="gb-bet"><div class="q">🎯 Did you do your challenges? <small>+'+CHAL_GOLD+' gold each. 📡 = checked by Riot</small></div>';
  list.forEach(c=>{
-  h+='<div class="gb-row" style="margin:4px 0"><span style="flex:1">'+esc(c.label)+'</span>';
+  h+='<div class="gb-row" style="margin:4px 0"><span style="flex:1">'+esc(c.label)+(c.gold?' <small class="gb-gold">+'+c.gold+'</small>':'')+'</span>';
   if(c.status==="pass")h+='<span class="gb-res yes">📡 Done</span>';
   else if(c.status==="fail")h+='<span class="gb-res no">📡 Not done</span>';
   else h+='<button class="gb-pick'+(ans[c.key]===true?' on':'')+'" data-chal="'+c.key+':yes" type="button">Did it</button><button class="gb-pick no'+(ans[c.key]===false?' on':'')+'" data-chal="'+c.key+':no" type="button">Didn\'t</button>';
@@ -511,7 +511,7 @@ function chalBlock(r){
 function collectChallenges(){
  const r=round(),list=myChallenges(),mine=(r.chal||{})[me()]||{},ans=mine.ans||{};
  if(mine.paid!=null)return;
- const done=list.filter(c=>c.status==="pass"||(c.status==="ask"&&ans[c.key])).length,gold=done*CHAL_GOLD;
+ const ok=list.filter(c=>c.status==="pass"||(c.status==="ask"&&ans[c.key])),done=ok.length,gold=ok.reduce((n,c)=>n+(c.gold||CHAL_GOLD),0);
  U({["round/chal/"+me()+"/paid"]:gold});
  if(gold)addGold(gold,"Challenges: "+done+"/"+list.length+" done");else API.toast("No challenge gold this time");
  if(window.squadPost)window.squadPost("did "+done+"/"+list.length+" challenges (+"+gold+" gold)","🎯 Challenges");
