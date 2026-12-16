@@ -60,6 +60,8 @@ const css=`
 .hub-c4 button.r{background:radial-gradient(circle at 35% 35%,#ff6b6b,#b3202a)}.hub-c4 button.y{background:radial-gradient(circle at 35% 35%,#ffe08a,#c9a01e)}
 .hub-c4 button.last{box-shadow:0 0 0 3px #fff}
 .hub-status{font:800 1rem system-ui;color:#f1d99a;margin:6px 0}
+.hub-lbtabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.hub-lbtabs .hub-chip{padding:3px 8px;font-size:.78rem}
+.hub-lb b{color:#f1d99a}
 .hub-watch{font:600 .78rem system-ui;color:#a09b8c}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -117,7 +119,8 @@ function draw(){
  if(sec._h!==h){sec._h=h;sec.innerHTML=h;}
 }
 sec.addEventListener("click",e=>{
- const t=e.target.closest("[data-h],[data-wait],[data-new],[data-join],[data-open],[data-cards]");if(!t)return;
+ const t=e.target.closest("[data-h],[data-wait],[data-new],[data-join],[data-open],[data-cards],[data-lb]");if(!t)return;
+ if(t.dataset.lb){lbTab=t.dataset.lb;sec._h="";draw();return;}
  if(t.dataset.h==="toggle"){open=!open;try{localStorage.setItem("srHubOpen",open?"1":"0");}catch(x){}sec._h="";draw();return;}
  if(t.dataset.wait)toggleWait(t.dataset.wait);
  if(t.dataset.new)newTable(t.dataset.new);
@@ -126,18 +129,30 @@ sec.addEventListener("click",e=>{
  if(t.dataset.cards&&window.hubCards)window.hubCards.open(t.dataset.cards);
 });
 /* 🏆 Leaderboard: board game wins and hub coins. Nothing here is real gold. */
+/* 🏆 Session leaderboard: points across every hub game (each game worth a different amount),
+   or one game at a time. Wins and coins reset with ↻ New Session. */
+const WEIGHT={chess:3,checkers:2,c4:1,imp:2,gw:2,tv:3};
+const LB_TABS=[["all","🏆 All"],["chess","♟️"],["checkers","⛀"],["c4","🔴"],["imp","🎭"],["gw","🕵️"],["tv","🧠"],["coins","🪙"]];
+let lbTab="all";
 function board(){
  const sc=hub().score||{},coins=hub().coins||{},C=window.hubCards;
  const ids=[...new Set([...Object.keys(sc),...Object.keys(coins)])];
- if(!ids.length)return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Win a game or play cards to get on the board. Just for fun, no real gold.</p></div>';
- const wins=id=>Object.values(sc[id]||{}).reduce((n,v)=>n+(+v||0),0);
- const cn=id=>C?C.coinsOf(id):0;
- ids.sort((a,b)=>wins(b)-wins(a)||cn(b)-cn(a));
- return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Just for fun. Real gold isn\'t touched.</p>'+ids.map((id,i)=>{
-  const w=Object.keys(sc[id]||{}).filter(g=>sc[id][g]).map(g=>(SCORE_ICON[g]||g)+sc[id][g]).join(" ");
-  const rf=(coins[id]||{}).refills;
-  return '<div class="hub-row"><span>'+(i===0&&wins(id)?'👑 ':'')+esc(nameOf(id))+'<br><small>'+(w||'No wins yet')+'</small></span><span>🏆 '+wins(id)+'<br><small>🪙 '+cn(id)+(rf?' · '+rf+' refill'+(rf>1?'s':''):'')+'</small></span></div>';
- }).join("")+'</div>';
+ const head='<div class="hub-card hub-lb"><h3>🏆 Session leaderboard</h3>';
+ if(!ids.length)return head+'<p>Win a game or play cards to get on the board. Resets every new session. Just for fun, no real gold.</p></div>';
+ /* Card tables: 1 point per 100 coins won (refills count against you). Losing coins never takes away game wins. */
+ const net=id=>{const c=coins[id]||{};return (C?C.coinsOf(id):1000)-1000-500*(c.refills||0);};
+ const cardPts=id=>Math.max(0,Math.trunc(net(id)/100));
+ const pts=id=>Object.keys(WEIGHT).reduce((n,g)=>n+WEIGHT[g]*(((sc[id]||{})[g])||0),0)+cardPts(id);
+ const val=id=>lbTab==="all"?pts(id):lbTab==="coins"?net(id):((sc[id]||{})[lbTab]||0);
+ const list=ids.filter(id=>lbTab==="all"||lbTab==="coins"?true:((sc[id]||{})[lbTab]||0)>0).sort((a,b)=>val(b)-val(a));
+ let h=head+'<div class="hub-lbtabs">'+LB_TABS.map(([k,t])=>'<button type="button" class="hub-chip'+(lbTab===k?' on':'')+'" data-lb="'+k+'">'+t+'</button>').join("")+'</div>';
+ h+='<p>'+(lbTab==="all"?'Points: ♟️ win 3 · ⛀ 2 · 🔴 1 · 🎭 2 · 🕵️ 2 · 🧠 3 · 🪙 1 per 100 coins won (losses don\'t cost points).':lbTab==="coins"?'Coins won or lost at the card tables (refills count against you).':'Wins this session.')+'</p>';
+ if(!list.length)h+='<p>No wins yet.</p>';
+ h+=list.map((id,i)=>{
+  const v=val(id),sub=lbTab==="all"?Object.keys(sc[id]||{}).filter(g=>sc[id][g]).map(g=>(SCORE_ICON[g]||g)+sc[id][g]).join(" ")+(net(id)?' 🪙'+(net(id)>0?'+':'')+net(id):''):lbTab==="coins"?'🪙 '+(C?C.coinsOf(id):0)+((coins[id]||{}).refills?' · '+coins[id].refills+' refill'+(coins[id].refills>1?'s':''):''):'';
+  return '<div class="hub-row"><span>'+(i===0&&v>0?'👑 ':'')+esc(nameOf(id))+(sub?'<br><small>'+sub+'</small>':'')+'</span><b>'+(lbTab==="coins"&&v>0?'+':'')+v+(lbTab==="all"?' pts':lbTab==="coins"?'':' wins')+'</b></div>';
+ }).join("");
+ return h+'<p><small>Resets with ↻ New Session.</small></p></div>';
 }
 function toggleWait(g){
  if(!API.room())return;
