@@ -1,6 +1,6 @@
 (function(){
-/* Feedback: "How did that game feel?" on a 1-10 face scale, from the end-of-game panel or the
-   💬 Feedback button by your gold. It's sent to the site owner (feedback/<push> in Firebase, which
+/* Feedback: "How did that game feel?" on a 1-10 face scale pops up by itself at the end of each
+   game (once your K/D/A is in). The 💬 Feedback button by your gold is just for written feedback. It's sent to the site owner (feedback/<push> in Firebase, which
    only the owner can read in the Firebase console) and gives you something back:
      1-2  kittens to cheer you up        3-4  a happy playlist
      5-9  a League compliment            10   bonus gold
@@ -75,20 +75,47 @@ function modal(html){
 }
 const close=()=>{if(ov){ov.remove();ov=null;}};
 
-window.openFeedback=function(){
+/* 😃 The face rating pops up by itself at the end of each game (once your K/D/A is in). */
+window.openRating=function(){
  let rating=0;const paid=paidThisSession();
- const c=modal('<div class="mg-kicker">Feedback</div><h2>How did that game feel?</h2>'+
+ const c=modal('<div class="mg-kicker">🏁 Game over</div><h2>How did that game feel?</h2>'+
   '<p class="mg-sub">1 is furious, 10 is the best night ever.'+(paid?'':' <b class="gb-gold">+'+REWARD+' gold</b> for answering (once a session).')+'</p>'+
   '<div class="fb-faces">'+FACES.map((f,i)=>'<button type="button" data-r="'+(i+1)+'" title="'+(i+1)+'/10">'+f+'<small>'+(i+1)+'</small></button>').join("")+'</div>'+
-  '<textarea class="fb-text" id="fbText" maxlength="600" placeholder="Anything else? Ideas, bugs, complaints about Adam… (optional)"></textarea>'+
-  '<div class="mg-row"><button class="btn" id="fbSend" type="button" disabled>Send</button><button class="btn secondary" id="fbX" type="button">Not now</button></div>');
+  '<div class="mg-row"><button class="btn" id="fbSend" type="button" disabled>Send</button><button class="btn secondary" id="fbX" type="button">Skip</button></div>');
  c.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{rating=+b.dataset.r;c.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===b));c.querySelector("#fbSend").disabled=false;});
  c.querySelector("#fbX").onclick=close;
- c.querySelector("#fbSend").onclick=()=>{if(rating)send(rating,c.querySelector("#fbText").value.trim());};
+ c.querySelector("#fbSend").onclick=()=>{if(rating)send(rating,"");};
 };
-function send(rating,text){
+/* 💬 Feedback button: just ideas, bugs and complaints. */
+window.openFeedback=function(){
+ const c=modal('<div class="mg-kicker">Feedback</div><h2>Got something to say?</h2>'+
+  '<p class="mg-sub">Ideas, bugs, things that felt off. It goes straight to the site owner.</p>'+
+  '<textarea class="fb-text" id="fbText" maxlength="600" placeholder="Ideas, bugs, complaints about Adam…"></textarea>'+
+  '<div class="mg-row"><button class="btn" id="fbSend" type="button">Send</button><button class="btn secondary" id="fbX" type="button">Not now</button></div>');
+ c.querySelector("#fbX").onclick=close;
+ c.querySelector("#fbSend").onclick=()=>{const t=c.querySelector("#fbText").value.trim();if(!t)return;post(null,t);
+  modal('<div class="mg-kicker">Feedback</div><h2>Thanks! 💌</h2><p class="mg-sub">Got it.</p><button class="btn" id="fbDone" type="button">Back to the wheel</button>');box.querySelector("#fbDone").onclick=close;};
+};
+function post(rating,text){
  const r=(API.state().round)||{};
  fetch(DB+"/feedback.json",{method:"POST",body:JSON.stringify({by:playerNames[me()]||me(),rating,text:text.slice(0,600),room:API.room()||"solo",game:r.n||0,ts:{".sv":"timestamp"}})}).catch(()=>{});
+}
+/* Pop the rating once per game, after your K/D/A is in and nothing else is open. */
+const ratedKey=n=>"srRated:"+(API.room()||"solo")+":"+me()+":"+n;
+function maybeRate(){
+ if(!G||!G.round)return;
+ const r=G.round();
+ if(r.phase!=="done"||!(r.kda||{})[me()])return;
+ try{if(localStorage.getItem(ratedKey(r.n)))return;}catch(e){return;}
+ if(document.querySelector(".mg-overlay")||(document.getElementById("buildGuidePopup")&&!document.getElementById("buildGuidePopup").classList.contains("hidden")))return;
+ try{localStorage.setItem(ratedKey(r.n),"1");}catch(e){}
+ window.openRating();
+}
+API.onChange(()=>setTimeout(maybeRate,1500));
+setInterval(maybeRate,4000);
+
+function send(rating,text){
+ post(rating,text);
  let gold=0;
  if(!paidThisSession()){gold+=REWARD;markPaid();}
  if(rating===10)gold+=TOP_BONUS;
