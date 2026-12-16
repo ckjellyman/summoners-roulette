@@ -159,7 +159,7 @@ async function showGame(found){
  const myTeam=mine?mine.team:100;
  const ally=ps.filter(p=>p.team===myTeam),enemy=ps.filter(p=>p.team!==myTeam);
  const sq=ps.filter(p=>squadOf(p.riotId)).map(p=>playerNames[squadOf(p.riotId)]);
- shown=g.gameId;
+ shown=g.gameId;setGame(found);
  const c=modal('<div class="lv-head"><div><div class="mg-kicker">📺 Live game · '+esc(QUEUES[g.queue]||"Custom game")+'</div>'+
   '<h2>'+esc(sq.join(", ")||playerNames[found.id])+(sq.length>1?' are':' is')+' in game</h2></div><div class="lv-clock"></div></div>'+
   '<div class="lv-teams">'+team(ally,myTeam===100?"blue":"red",found.id===me()?"Your team":esc(playerNames[found.id]||found.id)+"'s team")+team(enemy,myTeam===100?"red":"blue","Enemy team")+'</div>'+
@@ -212,7 +212,8 @@ function announce(gameId,id,auto){
  if(announced.has(gameId))return;announced.add(gameId);
  setFound(true);
  API.toast("📺 "+esc(playerNames[id]||id)+"'s game is live! Tap 📺 Live game to scout it.",6000);
- if(auto&&!document.querySelector(".mg-overlay"))getLive(RIOT[id]).then(d=>{if(d.inGame&&!ov)showGame({id,data:d});}).catch(()=>{});
+ if(auto){const busyOv=!!document.querySelector(".mg-overlay");
+  getLive(RIOT[id]).then(d=>{if(!d.inGame)return;setGame({id,data:d});if(!busyOv&&!ov)showGame({id,data:d});}).catch(()=>{});}
 }
 API.onChange(()=>{
  const l=roomLive();
@@ -231,12 +232,57 @@ async function poll(){
  polling.tries++;
  try{
   const d=await getLive(RIOT[me()]);
+  if(d.inGame)setGame({id:me(),data:d});
   if(d.inGame&&!polling.found){polling.found=true;share({id:me(),data:d});announce(d.gameId,me(),true);}
  }catch(e){}
 }
 polling.timer=setInterval(poll,POLL_MS);
 setTimeout(poll,5000);
 document.getElementById("playerSelect").addEventListener("change",()=>{polling.round=null;});
+
+/* ---------- Rule timers: a small ding when a timed rule comes due ----------
+   Uses the game clock from Riot (game start time), so it can be a few seconds off. */
+const TIMERS=[
+ [/^No Tier 2 boots for 20 minutes/i,{at:1200,msg:"👟 20:00. You can buy Tier 2 boots now!"}],
+ [/^Ping On My Way/i,{every:300,msg:"🏃 Ping On My Way on a lane you're not near!"}],
+ [/^Ping the jungler every 2 minutes/i,{every:120,msg:"❗ Ping your jungler!"}],
+ [/^Compliment the enemy jungler/i,{every:300,msg:"💬 Compliment the enemy jungler!"}],
+ [/^Type in all chat every couple minutes/i,{every:120,msg:"💬 Type something in all chat!"}]
+];
+let game=null,startCheck=0;const fired=new Set();
+function setGame(f){
+ const d=f.data;if(!d||!d.gameId)return;
+ if(!game||game.gameId!==d.gameId||(!game.start&&d.start))game={gameId:d.gameId,start:d.start||0,id:f.id,round:API.room()?API.roundN():"solo"};
+}
+function myTimers(){
+ if(!API.room()||!window.srResults)return [];
+ const rules=window.srResults.rulesOf((API.state().current||{})[me()],API.roundN());
+ return TIMERS.filter(([re])=>rules.some(r=>re.test(r))).map(([,t])=>t);
+}
+function ding(msg){
+ if(window.wheelChime)window.wheelChime();
+ API.toast("🔔 "+msg,7000);
+}
+setInterval(()=>{
+ if(!game)return;
+ if(game.round!==(API.room()?API.roundN():"solo")){game=null;return;}
+ const timers=myTimers();if(!timers.length)return;
+ /* On the loading screen Riot has no start time yet: check again every minute. */
+ if(!game.start){
+  if(Date.now()-startCheck>60000){startCheck=Date.now();getLive(RIOT[game.id]).then(d=>{if(d.inGame&&d.gameId===game.gameId&&d.start)game.start=d.start;}).catch(()=>{});}
+  return;
+ }
+ const t=(Date.now()-game.start)/1000;if(t>3600)return;
+ timers.forEach(tm=>{
+  const n=tm.at?(t>=tm.at?1:0):Math.floor(t/tm.every);
+  if(n<1)return;
+  const key=game.gameId+":"+tm.msg+":"+n;
+  if(fired.has(key))return;fired.add(key);
+  /* Don't ding for something that came due more than 20 seconds ago (page opened mid-game). */
+  const due=tm.at?tm.at:n*tm.every;
+  if(t-due<20)ding(tm.msg);
+ });
+},1000);
 
 window.srLive={open:openLive,riotIds:RIOT,proxy:PROXY,poll};
 })();

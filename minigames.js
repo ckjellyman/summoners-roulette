@@ -518,10 +518,10 @@ function pickFriend(names,rule,cb){
  card.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{overlay.remove();overlay=null;cb(b.dataset.f);});
 }
 
-/* Rules Wheel twist. After the wheel lands on a rule there's a RULE_GAME_CHANCE chance of a twist:
-   - Pass it on (hard/short games): win = give the rule to a friend, lose = keep it.
-   - Double trouble (other games): win = only this rule, lose = a slot reel adds a second rule. */
-const RULE_GAME_CHANCE=0.4;
+/* Rules Wheel twist. After the wheel lands on a rule there's a RULE_GAME_CHANCE (75%) chance of a twist:
+   - Pass it on (20% of twists, hard/short games): win = give the rule to a friend, lose = keep it.
+   - Double trouble (80% of twists, other games): win = only this rule, lose = a slot reel adds a second rule. */
+const RULE_GAME_CHANCE=0.75;
 const PASS_GAMES=["smite","dodge","quiz","gauntlet"],DOUBLE_GAMES=["rps","ttt","chess","arcade","gauntlet"];
 function modal(html){
  if(overlay)overlay.remove();
@@ -558,7 +558,7 @@ const baseHandleResult=window.handleResult;
 window.handleResult=function(label){
  const title=document.getElementById("flowTitle"),result=document.getElementById("activeWheelResult");
  if(!title||title.textContent!=="Rules Wheel"||Math.random()>=RULE_GAME_CHANCE)return baseHandleResult.apply(this,arguments);
- const pass=Math.random()<0.5;
+ const pass=Math.random()<0.2; // 80% Double trouble, 20% Pass it on
  /* The twist decides the rule, so no spinning the Rules Wheel again. */
  document.getElementById("spinActiveWheel").classList.add("hidden");
  /* Friends = the players you aren't */

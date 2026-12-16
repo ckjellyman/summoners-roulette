@@ -14,7 +14,7 @@
    Gold lives in gold/<player> so it follows each friend across rooms and nights. Each player
    only ever changes their own gold, so two phones never overwrite each other. */
 const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
-const START_GOLD=500,BET_CAP=200,SOLO_CAP=150,OBJECT_MS=60000,FREE_BET=50,MAX_TOKENS=3;
+const START_GOLD=500,BET_CAP=100,SOLO_CAP=150,OBJECT_MS=60000,FREE_BET=50,MAX_TOKENS=3;
 const API=window.squadAPI;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -70,6 +70,7 @@ const css=`
 .gb-scratch button.open:after{opacity:0}
 .gb-potbar{max-width:900px;margin:8px auto 0;padding:8px 12px;border:1px solid #8e7547;border-radius:10px;background:linear-gradient(90deg,#2a2212,#0b1421);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:#f1d99a}
 .gb-potcount{font-weight:800;color:#f0e6d2}
+.gb-panel .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6);transform:none}
 .gb-stakes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
@@ -219,22 +220,49 @@ gambleBtn.onclick=()=>{if(!busy&&tokens()>0)openGamble();};
 const goldStatus=document.createElement("div");goldStatus.className="session-status";goldStatus.id="goldStatus";
 $("#sessionStatus").insertAdjacentElement("afterend",goldStatus);
 
-/* ---------- Predictions ---------- */
-const TEAM_BETS=["We get 3+ dragons","We take first turret","We kill Baron","We get first blood","The game ends before 25 minutes","Our team gets 30+ kills","We don't lose an inhibitor","We take 3+ Void Grubs","We get the first dragon"];
-const PROP_BETS=[(n,p)=>n+" gets 7+ kills on "+p,(n,p)=>n+" dies 8+ times on "+p,(n,p)=>n+" ends with more kills than deaths on "+p,(n,p)=>n+" gets a double kill on "+p,(n,p)=>n+" gets 10+ assists on "+p];
-/* Player bets only for friends on a Fun build or Low Mastery pick, and never Jack.
-   Lane and Cory only count when they're actually in the room. */
-function propTargets(){
+/* ---------- Predictions ----------
+   Each prediction has a question and a spec that results.js can check against the finished match. */
+const TEAM_BETS=[
+ ["We get 3+ dragons",{t:"team",f:"dragons",min:3}],
+ ["We take first turret",{t:"team",f:"firstTower",bool:true}],
+ ["We kill Baron",{t:"team",f:"barons",min:1}],
+ ["We get first blood",{t:"team",f:"firstBlood",bool:true}],
+ ["The game ends before 25 minutes",{t:"short",sec:1500}],
+ ["Our team gets 30+ kills",{t:"team",f:"kills",min:30}],
+ ["We don't lose an inhibitor",{t:"team",f:"inhibsLost",max:0}],
+ ["We take 3+ Void Grubs",{t:"team",f:"grubs",min:3}],
+ ["We get the first dragon",{t:"team",f:"firstDragon",bool:true}],
+ ["The enemy team surrenders",{t:"surrender"}]
+];
+/* Vision score a Silver/Gold player usually gets in a 30-minute game, by lane. */
+const VISION={support:50,jungle:30,top:20,mid:20,adc:20};
+/* Player bets: champion-specific ones only for friends on a Fun build or Low Mastery pick. */
+const CHAMP_PROPS=[
+ (n,p,id)=>[n+" gets 7+ kills on "+p,{t:"p",id,f:"k",min:7}],
+ (n,p,id)=>[n+" dies 8+ times on "+p,{t:"p",id,f:"d",min:8}],
+ (n,p,id)=>[n+" ends with more kills than deaths on "+p,{t:"p",id,f:"kd"}],
+ (n,p,id)=>[n+" gets 10+ assists on "+p,{t:"p",id,f:"a",min:10}]
+];
+const ANY_PROPS=[
+ (n,id,role)=>[n+" gets a double kill",{t:"p",id,f:"multi",min:2}],
+ (n,id,role)=>{const v=VISION[role]||20;return [n+" gets "+v+"+ vision score",{t:"p",id,f:"vision",min:v}];}
+];
+/* Never Jack. Lane and Cory only count when they're actually in the room. */
+function propPlayers(){
  const on=onlineIds(),ids=["adam","cody","matt"].concat(["lane","cory"].filter(id=>on.includes(id)));
- return ids.filter(id=>{const c=card(id);return lockedFor(id)&&c.lock&&(c.lock.kind==="fun"||c.lock.kind==="low");});
+ return ids.filter(id=>lockedFor(id)&&card(id).lock);
 }
 function makePreds(n){
  const R=rng((API.room()||"solo"+Date.now())+":"+n),out=[];
- const targets=propTargets();
- if(targets.length&&R()<0.75){const id=pickOf(R,targets),c=card(id);out.push(pickOf(R,PROP_BETS)(nameOf(id),c.lock.pick));}
+ const players=propPlayers();
+ if(players.length&&R()<0.75){
+  const id=pickOf(R,players),l=card(id).lock,champ=l.kind==="fun"||l.kind==="low";
+  const pool=ANY_PROPS.map(f=>()=>f(nameOf(id),id,l.role)).concat(champ?CHAMP_PROPS.map(f=>()=>f(nameOf(id),l.pick,id)):[]);
+  out.push(pickOf(R,pool)());
+ }
  const team=TEAM_BETS.slice();
  while(out.length<2){out.push(team.splice(Math.floor(R()*team.length),1)[0]);}
- return out;
+ return {preds:out.map(x=>x[0]),specs:out.map(x=>x[1])};
 }
 
 /* ---------- The round ---------- */
@@ -242,7 +270,8 @@ let shownOpen={};
 function openBets(){
  const r=round();
  /* Only these fields, so chips already in the lobby pot stay. */
- U({"round/n":r.n,"round/phase":"bet","round/preds":makePreds(r.n),"round/opened":TS});
+ const p=makePreds(r.n);
+ U({"round/n":r.n,"round/phase":"bet","round/preds":p.preds,"round/specs":p.specs,"round/opened":TS});
  if(window.squadPost)window.squadPost("everyone's locked in. Bets are open!","🎲 Bets");
 }
 function tick(){
@@ -255,7 +284,8 @@ function tick(){
   shownOpen[(API.room()||"")+r.n]=true;
   if(inRoom()&&(!r.opened||now()-r.opened<120000))everyoneLocked();
  }
- if(r.phase==="done")payout();
+ if(r.phase==="done"){payout();autoKda();}
+ dodgeTick();
  potTick();
 }
 function everyoneLocked(){
@@ -332,13 +362,13 @@ function kdaGold(k,d,a,won,lock){
  const pity=lock&&lock.kind==="low"&&lock.weight>=1.5?50:0;
  return{score,pity,total:Math.min(KDA_MAX,50+score+(won?100:0)+pity)};
 }
-function submitKda(){
+function submitKda(fromRiot){
  const r=round(),v=id=>Math.max(0,Math.min(99,Math.round(Number(panel.querySelector(id).value)||0)));
- const k=v("#kdaK"),d=v("#kdaD"),a=v("#kdaA");
+ const k=fromRiot?fromRiot.k:v("#kdaK"),d=fromRiot?fromRiot.d:v("#kdaD"),a=fromRiot?fromRiot.a:v("#kdaA");
  if((r.kda||{})[me()])return;
  const c=card(me()),g=kdaGold(k,d,a,!!(r.outcome&&r.outcome.win),c&&c.lock);
- U({["round/kda/"+me()]:{k,d,a,gold:g.total}});
- addGold(g.total,"K/D/A "+k+"/"+d+"/"+a);
+ U({["round/kda/"+me()]:{k,d,a,gold:g.total,riot:!!fromRiot}});
+ addGold(g.total,"K/D/A "+k+"/"+d+"/"+a+(fromRiot?" (from Riot)":""));
  if(window.squadPost)window.squadPost("went "+k+"/"+d+"/"+a+" and earned "+g.total+" gold","🏁 K/D/A");
 }
 function nextGame(){
@@ -411,6 +441,137 @@ function potWheel(ids,w,total){
    const b=o.querySelector("button");b.classList.remove("hidden");b.onclick=()=>o.remove();}
  })(t0);
 }
+/* ---------- Results from Riot (results.js) ----------
+   When the leader hits 🏁 Game over, their page fetches the finished game and pre-fills every bet.
+   The leader checks it and taps Settle. The match is saved in the round so everyone's K/D/A and
+   challenges fill in by themselves. */
+const CHAL_GOLD=75;
+let riotState={};
+function compactMatch(m){
+ const squad={};
+ for(const id in (m.squad||{})){const p=m.squad[id];
+  squad[id]={champion:p.champion||"",k:p.k,d:p.d,a:p.a,vision:p.vision==null?null:p.vision,multi:p.multi==null?(p.doubles>0?2:null):p.multi,
+   pings:p.pings==null?null:p.pings,omw:p.omw==null?null:p.omw,spells:p.spells||null,buys:p.buys||null};}
+ return {matchId:m.matchId,end:m.end||0,seconds:m.seconds||(m.minutes?m.minutes*60:null),win:!!m.win,surrender:m.surrender==null?null:!!m.surrender,team:m.team||{},squad};
+}
+async function fetchResults(){
+ const R=window.srResults,r=round();if(!R)return;
+ const key=(API.room()||"solo")+":"+r.n;
+ if(riotState.key===key&&riotState.status==="loading")return;
+ riotState={key,status:"loading"};redraw(false);
+ const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
+ try{
+  const m=await R.fetchMatch(ids,r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
+  ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
+  U({"round/match":cm,"round/auto":auto});
+  riotState={key,status:"ok"};
+ }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
+ redraw(false);
+}
+function riotLine(r){
+ const st=riotState.key===(API.room()||"solo")+":"+r.n?riotState:{};
+ if(r.match)return '<p class="gb-tally">📡 Filled in from Riot ('+Math.round((r.match.seconds||0)/60)+' min game). Check it, then tap Settle. Anything Riot couldn\'t tell is left for you.</p>';
+ if(st.status==="loading")return '<p class="gb-tally">📡 Getting the game from Riot…</p>';
+ if(st.status==="err")return '<p class="gb-tally">📡 '+esc(st.msg)+'. <button class="btn secondary small" data-act="riot" type="button">↻ Try again</button></p>';
+ return '<p class="gb-tally"><button class="btn secondary small" data-act="riot" type="button">📡 Get results from Riot</button></p>';
+}
+/* K/D/A fills itself in once the match is saved. */
+let kdaAuto={};
+function autoKda(){
+ const r=round();if(r.phase!=="done"||!r.match)return;
+ const p=(r.match.squad||{})[me()],key=(API.room()||"solo")+":"+r.n;
+ if(!p||kdaAuto[key]||(r.kda||{})[me()])return;
+ kdaAuto[key]=true;submitKda({k:p.k,d:p.d,a:p.a});
+}
+/* Challenges: +75 gold for each one done. Riot checks what it can; you answer the rest. */
+function myChallenges(){
+ const r=round(),R=window.srResults;if(!R)return [];
+ return R.challenges(me(),card(me()),r.n,r.match);
+}
+function chalBlock(r){
+ const list=myChallenges();if(!list.length)return "";
+ const mine=(r.chal||{})[me()]||{},ans=mine.ans||{};
+ if(mine.paid!=null)return '<div class="gb-bet"><div class="q">🎯 Your challenges <small>+'+CHAL_GOLD+' each</small></div><p>'+list.map(c=>((c.status==="pass"||ans[c.key])?"✅ ":"❌ ")+esc(c.label)).join("<br>")+'</p><p>Paid <b class="gb-gold">+'+mine.paid+'</b> gold.</p></div>';
+ let h='<div class="gb-bet"><div class="q">🎯 Did you do your challenges? <small>+'+CHAL_GOLD+' gold each. 📡 = checked by Riot</small></div>';
+ list.forEach(c=>{
+  h+='<div class="gb-row" style="margin:4px 0"><span style="flex:1">'+esc(c.label)+'</span>';
+  if(c.status==="pass")h+='<span class="gb-res yes">📡 Done</span>';
+  else if(c.status==="fail")h+='<span class="gb-res no">📡 Not done</span>';
+  else h+='<button class="gb-pick'+(ans[c.key]===true?' on':'')+'" data-chal="'+c.key+':yes" type="button">Did it</button><button class="gb-pick no'+(ans[c.key]===false?' on':'')+'" data-chal="'+c.key+':no" type="button">Didn\'t</button>';
+  h+='</div>';
+ });
+ const ready=list.every(c=>c.status!=="ask"||ans[c.key]!=null);
+ h+='<div class="gb-actions"><button class="btn small" data-act="chal" type="button" '+(ready?'':'disabled')+'>💰 Collect</button>'+(r.match?'':'<span class="gb-tally">Waiting on Riot? You can still answer yourself.</span>')+'</div></div>';
+ return h;
+}
+function collectChallenges(){
+ const r=round(),list=myChallenges(),mine=(r.chal||{})[me()]||{},ans=mine.ans||{};
+ if(mine.paid!=null)return;
+ const done=list.filter(c=>c.status==="pass"||(c.status==="ask"&&ans[c.key])).length,gold=done*CHAL_GOLD;
+ U({["round/chal/"+me()+"/paid"]:gold});
+ if(gold)addGold(gold,"Challenges: "+done+"/"+list.length+" done");else API.toast("No challenge gold this time");
+ if(window.squadPost)window.squadPost("did "+done+"/"+list.length+" challenges (+"+gold+" gold)","🎯 Challenges");
+}
+
+/* ---------- 🚪 Lobby dodged ----------
+   The leader taps it in champ select trouble. Bets are refunded and the game goes back to picking.
+   Everyone locked into a Fun build or Low Mastery pick is asked if their lane changed: yes reopens
+   the lane wheel for free, no locks them straight back in. */
+const LANE_KINDS=["fun","low"];
+function dodge(){
+ const r=round(),bets=r.bets||{},refunds={};
+ for(const id in bets){const amt=escrow(bets[id]||{});if(amt)refunds[id]=amt;}
+ const u={"round/phase":"pick","round/bets":null,"round/preds":null,"round/specs":null,"round/opened":null,"round/objections":null,"round/dodge":{ts:TS,refunds}};
+ Object.keys(playerNames).forEach(id=>{const c=card(id);if(lockedFor(id)&&c.lock&&LANE_KINDS.includes(c.lock.kind)){u["current/"+id+"/locked"]=false;u["current/"+id+"/prevLock"]=c.lock;}});
+ U(u);
+ if(window.squadPost)window.squadPost("🚪 Lobby dodged! Bets refunded. If your lane changed, respin it.","👑 Leader");
+}
+let dodgeSeen={};
+function dodgeTick(){
+ const d=round().dodge;if(!d||!d.ts)return;
+ const key=(API.room()||"solo")+":"+round().n+":"+d.ts;if(dodgeSeen[key])return;dodgeSeen[key]=true;
+ let done={};try{done=JSON.parse(localStorage.getItem("srDodge")||"{}");}catch(e){}
+ if(!done[key]){done[key]=1;try{localStorage.setItem("srDodge",JSON.stringify(done));}catch(e){}
+  const amt=(d.refunds||{})[me()];if(amt)addGold(amt,"Bets refunded (lobby dodged)");}
+ const c=card(me()),prev=c&&c.prevLock;
+ if(!prev||lockedFor(me())||now()-d.ts>30*60000)return;
+ const o=document.createElement("div");o.className="mg-overlay";
+ o.innerHTML='<div class="mg-card"><div class="mg-kicker">Lobby dodged</div><h2>🚪 Did your lane change?</h2>'+
+  '<p class="mg-sub">You were locked into <b>'+esc(prev.pick)+'</b>'+(prev.role?' ('+esc(roleNames[prev.role]||prev.role)+')':'')+'.</p>'+
+  '<div class="mg-row"><button class="btn" data-d="yes" type="button">Yes, respin my lane (free)</button><button class="btn secondary" data-d="no" type="button">No, keep my pick</button></div></div>';
+ document.body.appendChild(o);
+ o.querySelector('[data-d="no"]').onclick=()=>{o.remove();U({["current/"+me()+"/locked"]:true,["current/"+me()+"/lockedRound"]:round().n,["current/"+me()+"/lock"]:prev,["current/"+me()+"/prevLock"]:null});API.toast("🔒 Locked back in: "+esc(prev.pick));};
+ o.querySelector('[data-d="yes"]').onclick=()=>{o.remove();U({["current/"+me()+"/prevLock"]:null,["current/"+me()+"/lock"]:null});goMain();showRoleChoice(prev.kind);resultBox.textContent="Lobby dodged. Pick your new lane and spin again.";};
+}
+
+/* ---------- 🚫 Champ banned: a free respin of the same wheel, once a game ---------- */
+const BAN_KINDS=["fun","low","jackpot"];
+const banBtn=document.createElement("button");banBtn.type="button";banBtn.className="btn secondary hidden";banBtn.id="champBanned";banBtn.textContent="🚫 Champ banned · free respin";
+actions.appendChild(banBtn);
+function banTarget(){
+ const r=round();
+ if((r.banned||{})[me()]||!["pick","bet"].includes(r.phase))return null;
+ if(lockedFor(me())){const l=card(me()).lock;return l&&BAN_KINDS.includes(l.kind)?l:null;}
+ return pending&&BAN_KINDS.includes(pending.kind)&&!busy?pending:null;
+}
+banBtn.onclick=()=>{
+ const t=banTarget();if(!t)return;
+ if(!confirm(t.pick+" got banned? You get one free respin of that wheel this game."))return;
+ const u={["round/banned/"+me()]:true};
+ if(lockedFor(me()))Object.assign(u,{["current/"+me()+"/locked"]:false,["current/"+me()+"/lock"]:null});
+ clearPending();U(u);
+ if(window.squadPost)window.squadPost(t.pick+" got banned. Respinning.","🚫 Banned");
+ if(t.kind==="jackpot"){
+  const jp=(jackpots[me()]||jackpots.adam).filter(([c])=>c!==t.pick);
+  setWheel("Jackpot Wheel","Your jackpot pick got banned. Spin again.",jp,"💎 Spin Jackpot","Weighted odds · "+jp.map(([c,w])=>c+" "+w+"%").join(" · ")+".");
+ }else{
+  goMain();showRoleChoice(t.kind);
+  const b=document.querySelector('#flowRoles [data-role="'+t.role+'"]');if(b)b.click();
+  resultBox.textContent=t.pick+" is banned. Spin again.";
+ }
+};
+
 /* ---------- The panel under the wheel ---------- */
 function betBlock(k,q,b,r){
  const open=r.phase==="bet",x=b[k]||{},all=Object.values(r.bets||{}).map(v=>v&&v[k]).filter(Boolean);
@@ -431,7 +592,8 @@ function freeBlock(b,r){
   '<span class="gb-tally">'+all.filter(v=>v==="yes").length+' win · '+all.filter(v=>v==="no").length+' lose</span></div></div>';
 }
 function outcomeBlock(r){
- const row=(k,q)=>'<div class="gb-bet"><div class="q">'+esc(q)+'</div><div class="gb-row"><button class="gb-pick" data-out="'+k+':yes">'+(k==="win"?"We won":"Yes")+'</button><button class="gb-pick no" data-out="'+k+':no">'+(k==="win"?"We lost":"No")+'</button></div></div>';
+ const a=r.auto||{},on=(k,v)=>a[k]===v?' on':'';
+ const row=(k,q)=>'<div class="gb-bet"><div class="q">'+esc(q)+(a[k]!=null?' <small>📡 Riot</small>':'')+'</div><div class="gb-row"><button class="gb-pick'+on(k,true)+'" data-out="'+k+':yes">'+(k==="win"?"We won":"Yes")+'</button><button class="gb-pick no'+on(k,false)+'" data-out="'+k+':no">'+(k==="win"?"We lost":"No")+'</button></div></div>';
  return row("win","🏁 Did we win?")+row("p0","🔮 "+r.preds[0])+row("p1","🔮 "+r.preds[1])+'<div class="gb-actions"><button class="btn" data-act="settle" type="button">✅ Settle bets</button></div>';
 }
 function panelHtml(){
@@ -443,16 +605,17 @@ function panelHtml(){
   const waiting=on.filter(id=>!lockedFor(id));
   h+='<p>'+(L?'🔒 You\'re locked in. ':'Spin and reroll, then hit <b>🔒 Lock In</b>. ')+(waiting.length?'Waiting for: <b>'+waiting.map(nameOf).map(esc).join(", ")+'</b>':'')+'</p>'+
    '<p class="gb-tally">Bets open when everyone online is locked in.</p>';
-  if(host&&inRoom()&&lockedIds().length&&waiting.length)h+='<div class="gb-actions"><button class="btn secondary small" data-act="open" type="button">Open bets now</button></div>';
+  if(host&&lockedIds().length)h+='<div class="gb-actions">'+(inRoom()&&waiting.length?'<button class="btn secondary small" data-act="open" type="button">Open bets now</button>':'')+'<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button></div>';
  }else if(r.phase==="bet"||r.phase==="play"){
   h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   h+='<div class="gb-actions">'+(r.phase==="bet"?'<button class="btn" data-act="place" type="button">💰 Save my bets</button>':'')+
    (host&&r.phase==="bet"?'<button class="btn secondary" data-act="close" type="button">▶ Close bets · game starting</button>':'')+
-   (host&&r.phase==="play"?'<button class="btn" data-act="over" type="button">🏁 Game over</button>':'')+'</div>';
+   (host&&r.phase==="play"?'<button class="btn" data-act="over" type="button">🏁 Game over</button>':'')+
+   (host?'<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button>':'')+'</div>';
   if(!host)h+='<p class="gb-tally">'+esc(nameOf(leader()))+' closes bets and settles them after the game.</p>';
  }else if(r.phase==="settle"){
-  h+=host?'<p>How did it go? Tap the result of each bet.</p>'+outcomeBlock(r):'<p>⏳ Waiting for <b>'+esc(nameOf(leader()))+'</b> to settle the bets…</p>';
+  h+=host?'<p>How did it go? Tap the result of each bet.</p>'+riotLine(r)+outcomeBlock(r):'<p>⏳ Waiting for <b>'+esc(nameOf(leader()))+'</b> to settle the bets…</p>';
  }else if(r.phase==="done"){
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   if(windowOpen()){
@@ -472,7 +635,8 @@ function panelHtml(){
    '<label>K <input type="number" id="kdaK" min="0" max="99" value=""></label><label>D <input type="number" id="kdaD" min="0" max="99" value=""></label><label>A <input type="number" id="kdaA" min="0" max="99" value=""></label>'+
    '<button class="btn small" data-act="kda" type="button">Submit</button></div></div>';
   const rows=Object.keys(kda);
-  if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+'</td><td class="gb-gold">+'+x.gold+'</td></tr>';}).join("")+'</table>';
+  if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
+  h+=chalBlock(r);
   h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 How did that game feel?</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
@@ -501,12 +665,16 @@ panel.addEventListener("click",e=>{
  if(t.dataset.side){const k=t.dataset.side.split(":")[0];panel.querySelectorAll('[data-side^="'+k+':"]').forEach(x=>x.classList.toggle("on",x===t));
   const amt=panel.querySelector("#amt_"+k);if(amt&&!Number(amt.value))amt.value=Math.min(50,goldOf(me()));}
  if(t.dataset.out){const k=t.dataset.out.split(":")[0];panel.querySelectorAll('[data-out^="'+k+':"]').forEach(x=>x.classList.toggle("on",x===t));}
+ if(t.dataset.chal){const [k,v]=t.dataset.chal.split(":");U({["round/chal/"+me()+"/ans/"+k]:v==="yes"});}
  if(t.dataset.obj){U({["round/objections/"+me()+"/"+t.dataset.obj]:true});if(window.squadPost)window.squadPost("objected to a bet result","✋ Objection");}
  const a=t.dataset.act;
  if(a==="place")placeBets();
  if(a==="open")openBets();
  if(a==="close"){U({"round/phase":"play"});if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
- if(a==="over")U({"round/phase":"settle"});
+ if(a==="over"){U({"round/phase":"settle"});fetchResults();}
+ if(a==="riot")fetchResults();
+ if(a==="chal")collectChallenges();
+ if(a==="dodge"&&confirm("Lobby dodged? Bets get refunded and anyone whose lane changed can respin."))dodge();
  if(a==="settle")settle();
  if(a==="kda")submitKda();
  if(a==="next")nextGame();
@@ -526,13 +694,14 @@ function redraw(board){
  gambleBtn.textContent="🎲 Solo gamble ("+t+")";
  /* Only before you spin: on the Main Wheel with nothing rolled yet. */
  gambleBtn.classList.toggle("hidden",!(t>0&&currentStage==="main"&&!busy&&!pending&&!lockedFor(me())&&$("#flowTitle").textContent==="Main Wheel"&&!$("#spinActiveWheel").classList.contains("hidden")));
+ banBtn.classList.toggle("hidden",!banTarget());
  enforceLock();drawPanel();drawPotBar();
  if(board!==false&&inRoom())API.redraw();
 }
 window.srGambleRedraw=redraw;
 API.onChange(()=>{redraw(false);tick();});
 setInterval(()=>{redraw(false);tick();countdown();},1000);
-window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,addToken:()=>{setTokens(tokens()+1);return true;}};
+window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
