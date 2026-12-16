@@ -107,6 +107,7 @@ function draw(){
   h+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
  h+=(window.hubCards?window.hubCards.cardsHtml():'')+
+  board()+
   '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div>'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
   '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>';
@@ -122,6 +123,20 @@ sec.addEventListener("click",e=>{
  if(t.dataset.open)openTable(t.dataset.open);
  if(t.dataset.cards&&window.hubCards)window.hubCards.open(t.dataset.cards);
 });
+/* 🏆 Leaderboard: board game wins and hub coins. Nothing here is real gold. */
+function board(){
+ const sc=hub().score||{},coins=hub().coins||{},C=window.hubCards;
+ const ids=[...new Set([...Object.keys(sc),...Object.keys(coins)])];
+ if(!ids.length)return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Win a board game or play cards to get on the board. Just for fun, no real gold.</p></div>';
+ const wins=id=>Object.keys(BOARDS).reduce((n,g)=>n+((sc[id]||{})[g]||0),0);
+ const cn=id=>C?C.coinsOf(id):0;
+ ids.sort((a,b)=>wins(b)-wins(a)||cn(b)-cn(a));
+ return '<div class="hub-card"><h3>🏆 Hub leaderboard</h3><p>Just for fun. Real gold isn\'t touched.</p>'+ids.map((id,i)=>{
+  const w=Object.keys(BOARDS).filter(g=>(sc[id]||{})[g]).map(g=>BOARDS[g].icon+(sc[id][g])).join(" ");
+  const rf=(coins[id]||{}).refills;
+  return '<div class="hub-row"><span>'+(i===0&&wins(id)?'👑 ':'')+esc(nameOf(id))+'<br><small>'+(w||'No wins yet')+'</small></span><span>🏆 '+wins(id)+'<br><small>🪙 '+cn(id)+(rf?' · '+rf+' refill'+(rf>1?'s':''):'')+'</small></span></div>';
+ }).join("")+'</div>';
+}
 function toggleWait(g){
  if(!API.room())return;
  if(waitOf()[me()]===g){API.remove("hub/wait/"+me());return;}
@@ -195,7 +210,10 @@ function drawTable(){
  box.querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>move({col:+b.dataset.col}));
 }
 function finish(t,winner,why){
- API.update({["hub/t/"+view+"/w"]:winner,["hub/t/"+view+"/why"]:why||null,["hub/t/"+view+"/ts"]:API.TS});
+ const u={["hub/t/"+view+"/w"]:winner,["hub/t/"+view+"/why"]:why||null,["hub/t/"+view+"/ts"]:API.TS};
+ /* Leaderboard: wins per game, just for bragging. */
+ if(winner!=="draw"&&BOARDS[t.g])u["hub/score/"+winner+"/"+t.g]=(((hub().score||{})[winner]||{})[t.g]||0)+1;
+ API.update(u);
  if(window.squadPost)window.squadPost(winner==="draw"?"drew a game of "+BOARDS[t.g].name:(nameOf(winner)+" won "+BOARDS[t.g].name+(why?" ("+why+")":"")),"🎮 Hub");
 }
 function move(m){
