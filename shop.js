@@ -4,6 +4,8 @@
    Sabotage (rooms only, anonymous, only on players who haven't locked in yet):
      📜 Forced rule: a spin of their Rules Wheel lands on their card.
      🧭 Pick their lane: they have to play the lane you choose (trade for it in champ select).
+     🎯 No autofill: they have to pick a lane themselves now and queue for it.
+     Both lane sabotages only work before the target has spun this game, so they can fix their queue.
      🔁 Forced reroll: their result is thrown out and they spin the Main Wheel again.
    Each sabotage can hit the same player once per game. Sabotages are stored in rooms/<C>/shop/hits
    and the target's own page applies them (their rules, their wheel). If the target locks in
@@ -15,10 +17,12 @@ const ITEMS={
  reroll:{icon:"🎟",name:"Extra reroll",price:150,self:true,desc:"+1 reroll for this session."},
  shield:{icon:"🛡️",name:"Shield",price:200,self:true,room:true,desc:"Blocks the next sabotage aimed at you. You can hold one at a time."},
  rule:{icon:"📜",name:"Forced rule",price:300,desc:"Spins their Rules Wheel. The rule lands on their card."},
- lane:{icon:"🧭",name:"Pick their lane",price:250,desc:"They have to play the lane you choose. Time to trade in champ select."},
+ lane:{icon:"🧭",name:"Pick their lane",price:250,desc:"They have to play the lane you choose. Only before they spin, so they can change their queue."},
+ ownlane:{icon:"🎯",name:"No autofill",price:200,desc:"They have to pick a lane right now and queue for it. Only before they spin."},
  forcereroll:{icon:"🔁",name:"Forced reroll",price:350,desc:"Throws out their result. They spin the Main Wheel again."}
 };
-const SABOTAGE=["rule","lane","forcereroll"];
+const SABOTAGE=["rule","lane","ownlane","forcereroll"];
+const LANE_TYPES=["lane","ownlane"];
 const LANES={top:"🛡️ Top",jungle:"🌲 Jungle",mid:"✨ Mid",adc:"🏹 ADC",support:"💚 Support"};
 
 const css=`
@@ -56,13 +60,19 @@ function members(){
  return [...ids].filter(id=>playerNames[id]&&id!==me());
 }
 const usedOn=(id,type)=>Object.values(hits()).some(h=>h&&h.to===id&&h.type===type&&h.round===roundN()&&h.res!=="fizzled");
+/* Has this player spun anything this game? */
+const spun=id=>{const c=cardOf(id);return !!(c&&c.round===roundN()&&(c.steps||[]).length);};
 
 /* Why can't this sabotage hit that player right now? "" means it can. */
 function blockReason(type,id){
  if(!id)return "Pick a target";
  if(locked(id))return playerNames[id]+" is already locked in";
+ if(LANE_TYPES.includes(type)){
+  if(LANE_TYPES.some(t=>usedOn(id,t)))return playerNames[id]+"'s lane is already set this game";
+  if(spun(id))return playerNames[id]+" already spun. Lane sabotages only work before the spin";
+ }
  if(usedOn(id,type))return playerNames[id]+" already got one this game";
- if(type==="forcereroll"){const c=cardOf(id);if(!c||!(c.steps||[]).length)return playerNames[id]+" hasn't spun anything yet";}
+ if(type==="forcereroll"&&!spun(id))return playerNames[id]+" hasn't spun anything yet";
  return "";
 }
 
@@ -101,7 +111,7 @@ function landHits(){
   if(!h||h.to!==me()||h.res||handled.has(k))continue;
   handled.add(k);
   let res="applied",detail="";
-  if(h.round!==roundN()||locked(me()))res="fizzled";
+  if(h.round!==roundN()||locked(me())||(LANE_TYPES.includes(h.type)&&spun(me())))res="fizzled";
   else if(hasShield(me())){res="blocked";API.remove("shop/shield/"+me());}
   if(res==="applied")detail=apply(h)||"";
   API.update({["shop/hits/"+k+"/res"]:res,["shop/hits/"+k+"/detail"]:detail});
@@ -125,13 +135,17 @@ function apply(h){
  if(h.type==="lane"){
   const name=LANES[h.lane]||h.lane;
   if(window.squadPost)window.squadPost("has to play "+name.replace(/^\S+ /,""),"😈 Sabotage");
-  showHit("🧭 Someone picked your lane","<b>"+esc(name)+"</b>","Trade for it in champ select. Your Fun Build and Low Mastery wheels are stuck on this lane this game.");
+  showHit("🧭 Someone picked your lane","<b>"+esc(name)+"</b>","<b>Change your queue</b> to this lane before you all queue up. Your Fun Build and Low Mastery wheels are stuck on it this game.");
   /* Already on another lane's wheel? Back to choosing a lane. */
   if(currentWheelRole&&currentWheelRole!==h.lane&&(currentWheelKind==="fun"||currentWheelKind==="low")&&!busy){
    if(G.clearPending)G.clearPending();showRoleChoice(currentWheelKind);
   }
   enforceLane();
   return h.lane;
+ }
+ if(h.type==="ownlane"){
+  if(window.squadPost)window.squadPost("can't autofill this game. Picking a lane…","😈 Sabotage");
+  return "";
  }
  if(h.type==="forcereroll"){
   if(G.clearPending)G.clearPending();
@@ -145,7 +159,8 @@ function apply(h){
 let ov=null,box=null;
 function modal(html,wide){
  if(!ov){ov=document.createElement("div");ov.className="mg-overlay";box=document.createElement("div");box.className="mg-card";ov.appendChild(box);document.body.appendChild(ov);
-  ov.addEventListener("click",e=>{if(e.target===ov)close();});}
+  ov.addEventListener("click",e=>{if(e.target===ov&&!ov.dataset.stuck)close();});}
+ delete ov.dataset.stuck;delete ov.dataset.ownlane;
  box.classList.toggle("sh-card",!!wide);box.innerHTML=html;return box;
 }
 function close(){if(ov){ov.remove();ov=null;}}
@@ -174,10 +189,28 @@ function followUp(){
  }
 }
 
+/* ---------- No autofill: the target picks a lane before doing anything else ---------- */
+function ownLaneChoice(){
+ if(!API.room()||locked(me()))return;
+ const e=Object.entries(hits()).find(([,h])=>h&&h.to===me()&&h.type==="ownlane"&&h.res==="applied"&&!h.lane&&h.round===roundN());
+ if(!e||(ov&&ov.dataset.ownlane===e[0]))return;
+ const [k]=e;
+ const c=modal('<div class="mg-kicker">😈 Sabotage</div><h2>🎯 No autofill for you</h2>'+
+  '<p class="mg-sub">Someone decided you have to pick your lane this game. Choose it, then <b>change your queue</b> before you all queue up.</p>'+
+  '<div class="sh-lanes" style="justify-content:center">'+Object.entries(LANES).map(([l,v])=>'<button class="sh-chip" type="button" data-own="'+l+'">'+v+'</button>').join("")+'</div>');
+ ov.dataset.stuck="1";ov.dataset.ownlane=k;
+ c.querySelectorAll("[data-own]").forEach(b=>b.onclick=()=>{
+  const l=b.dataset.own;
+  API.write("shop/hits/"+k+"/lane",l);
+  if(window.squadPost)window.squadPost("is playing "+LANES[l].replace(/^\S+ /,"")+" this game (no autofill)","😈 Sabotage");
+  close();API.toast("🎯 You're playing "+LANES[l]+". Change your queue!",6000);enforceLane();
+ });
+}
+
 /* ---------- Forced lane: only that lane's button works ---------- */
 function forcedLane(){
  if(!API.room())return "";
- const h=Object.values(hits()).find(h=>h&&h.to===me()&&h.type==="lane"&&h.res==="applied"&&h.round===roundN());
+ const h=Object.values(hits()).find(h=>h&&h.to===me()&&LANE_TYPES.includes(h.type)&&h.lane&&h.res==="applied"&&h.round===roundN());
  return h&&!locked(me())?h.lane:"";
 }
 function enforceLane(){
@@ -218,8 +251,9 @@ function draw(){
    h+=itemRow("rule",blockReason("rule",t));
    const lanes='<div class="sh-lanes">'+Object.entries(LANES).map(([k,v])=>'<button class="sh-chip'+(sel.lane===k?" on":"")+'" type="button" data-lane="'+k+'">'+v+'</button>').join("")+'</div>';
    h+=itemRow("lane",blockReason("lane",t)||(sel.lane?"":"Pick a lane"),lanes);
+   h+=itemRow("ownlane",blockReason("ownlane",t));
    h+=itemRow("forcereroll",blockReason("forcereroll",t));
-   h+='<p class="sh-note">Only works on players who haven\'t locked in. If they lock in before it lands, you get your gold back. A Shield blocks it, and the gold is gone.</p>';
+   h+='<p class="sh-note">Lane sabotages only work before the target spins, so they have time to change their queue. Everything only works on players who haven\'t locked in. If they lock in before it lands, you get your gold back. A Shield blocks it, and the gold is gone.</p>';
   }
  }
  h+='<div class="mg-row" style="justify-content:center;margin-top:10px"><button class="btn secondary" type="button" id="shX">Close</button></div>';
@@ -243,9 +277,9 @@ if(gs){
  [btn,document.getElementById("fbOpen"),document.getElementById("liveOpen")].forEach(x=>{if(x)row.appendChild(x);});
 }
 
-API.onChange(()=>{landHits();followUp();enforceLane();draw();});
+API.onChange(()=>{landHits();followUp();ownLaneChoice();enforceLane();draw();});
 setInterval(enforceLane,1000);
-setTimeout(()=>{landHits();followUp();enforceLane();},1500);
+setTimeout(()=>{landHits();followUp();ownLaneChoice();enforceLane();},1500);
 
 window.srShop={open:openShop,items:ITEMS};
 })();
