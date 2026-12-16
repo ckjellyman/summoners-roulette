@@ -1,17 +1,34 @@
 (function(){
-/* 🃏 Blackjack and ♠️ poker tables for the Pregame Hub, played with session gold.
+/* 🃏 Blackjack and ♠️ poker tables for the Pregame Hub, played with 🪙 hub coins (hub/coins/<id>).
+   Coins are just for fun and have nothing to do with real gold. Everyone starts with 1000 and
+   can take a free refill when they're broke (the leaderboard shows how many refills you took).
    Blackjack (hub/bj): everyone plays their own hand against the dealer at the same time.
      At the deal every seat gets its own run of cards, so two people hitting at once never clash.
-     Win pays 2x, blackjack 2.5x, push returns your bet. Each player pays and collects their own gold.
-   Poker (hub/pk): Texas Hold'em, blinds 5/10. Sit down with up to 200 gold as chips; leaving
-     turns your chips back into gold. To keep it simple there are no side pots: nobody can put in
+     Win pays 2x, blackjack 2.5x, push returns your bet. Each player pays and collects their own coins.
+   Poker (hub/pk): Texas Hold'em, blinds 5/10. Sit down with up to 200 coins as chips; leaving
+     turns your chips back into coins. To keep it simple there are no side pots: nobody can put in
      more in a hand than the shortest stack at the table had when the hand started.
    Cards are in the room's data, so no peeking with dev tools. */
-const API=window.squadAPI,G=window.srGamble,HG=window.HubGames,C=HG.cards;
+const API=window.squadAPI,HG=window.HubGames,C=HG.cards;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nameOf=id=>(typeof playerNames!=="undefined"&&playerNames[id])||id;
-const gold=()=>G.goldOf(me());
+const START=1000,REFILL=500;
+/* Your coins. Your own writes are kept locally for a few seconds so two quick changes don't read a stale value. */
+let cache=null,lastW=0;
+const coinsOf=id=>{const c=(hub().coins||{})[id];return c&&c.v!=null?c.v:START;};
+const gold=()=>cache!=null&&Date.now()-lastW<5000?cache:coinsOf(me());
+function addCoins(n,why){
+ const v=Math.max(0,Math.round(gold()+n));cache=v;lastW=Date.now();
+ API.write("hub/coins/"+me()+"/v",v);
+ if(why)API.toast("🪙 "+(n>0?"+":"")+n+" coins · "+esc(why));
+}
+function refill(){
+ if(gold()>=BB*2)return;
+ const r=((hub().coins||{})[me()]||{}).refills||0;
+ API.write("hub/coins/"+me()+"/refills",r+1);addCoins(REFILL-gold(),"Free refill");
+ if(window.squadPost)window.squadPost("went broke at the hub tables and took a refill 🪙","🎮 Hub");
+}
 const split=s=>s?String(s).split(",").filter(Boolean):[];
 const IDLE_MS=60000;
 
@@ -68,7 +85,7 @@ function bjHtml(){
  seats.sort((a,b)=>a[0].localeCompare(b[0])).forEach(([id,s])=>{
   const cs=split(s.cards),v=cs.length?C.bj(cs):0;
   let note=s.bet?'Bet '+s.bet:'No bet yet';
-  if(cs.length)note=(s.bet||0)+' gold · '+(v>21?'Bust':C.isBlackjack(cs)?'Blackjack!':v)+(phase==="play"&&!s.stood?' · playing…':'');
+  if(cs.length)note=(s.bet||0)+' coins · '+(v>21?'Bust':C.isBlackjack(cs)?'Blackjack!':v)+(phase==="play"&&!s.stood?' · playing…':'');
   if(s.res)note+=' <span class="hc-res '+(s.res[0]==="+"?"w":s.res==="Push"?"p":"l")+'">'+esc(s.res)+'</span>';
   h+='<div class="hc-seat'+(id===me()?' me':'')+'"><div><b>'+esc(nameOf(id))+'</b><br><small>'+note+'</small></div>'+(cs.length?cardsRow(cs):'')+'</div>';
  });
@@ -88,7 +105,7 @@ function bjHtml(){
   h+='<button class="btn secondary small" data-bj="leave" type="button">Leave</button>';
  }else h+='<small style="color:#c9c2b0">Waiting for everyone to finish…</small>';
  if(busyHand&&API.now()-(m.ts||0)>IDLE_MS&&seats.some(([,s])=>inHand(s)&&!s.stood))h+='<button class="btn secondary small" data-bj="idle" type="button">⏩ Stand for slow players</button>';
- h+='<button class="btn secondary small" data-x type="button">Close</button></div><p class="mg-sub">Your gold: <b class="gb-gold">'+gold()+'</b>. Bets 10–100.</p>';
+ h+='<button class="btn secondary small" data-x type="button">Close</button></div><p class="mg-sub">Your coins: <b>🪙 '+gold()+'</b>. Bets 10–100. Just for fun: real gold isn\'t touched.'+refillBtn()+'</p>';
  return h;
 }
 function bjAct(a){
@@ -96,7 +113,7 @@ function bjAct(a){
  if(a==="sit"){API.write(P,{bet:Math.min(20,gold())});if(window.hubStopWaiting)window.hubStopWaiting();return;}
  if(!mine)return;
  if(a==="leave"){if(m.phase!=="play"||!inHand(mine))API.remove(P);return;}
- if(a==="bet"){const v=Math.max(10,Math.min(100,Math.round(Number((box.querySelector("#bjBet")||{}).value)||0)));if(v>gold()){API.toast("Not enough gold");return;}
+ if(a==="bet"){const v=Math.max(10,Math.min(100,Math.round(Number((box.querySelector("#bjBet")||{}).value)||0)));if(v>gold()){API.toast("Not enough coins");return;}
   API.update({[P+"/bet"]:v,[P+"/res"]:null,[P+"/cards"]:null});return;}
  if(a==="deal"){
   if(m.phase==="play")return;
@@ -114,7 +131,7 @@ function bjAct(a){
  if(m.phase!=="play"||!inHand(mine)||mine.stood)return;
  const cs=split(mine.cards),sl=split(mine.slice);
  if(a==="hit"||a==="double"){
-  if(a==="double"){if(cs.length!==2||gold()<mine.bet)return;G.addGold(-mine.bet,"Blackjack: double down");}
+  if(a==="double"){if(cs.length!==2||gold()<mine.bet)return;addCoins(-mine.bet,"Blackjack: double down");}
   cs.push(sl.shift());const v=C.bj(cs);
   API.update({[P+"/cards"]:cs.join(","),[P+"/slice"]:sl.join(","),[P+"/stood"]:a==="double"||v>=21,...(a==="double"?{[P+"/bet"]:mine.bet*2,[P+"/doubled"]:true}:{})});
   if(window.wheelClick)window.wheelClick(.5);return;
@@ -134,7 +151,7 @@ function bjTick(){
  if(!API.room())return;
  const m=bjMeta(),mine=(bj().seats||{})[me()],P="hub/bj/seats/"+me();
  if(m.phase==="play"&&inHand(mine)&&mine.charged===false&&mine.n===m.n&&once(m.n+":"+(m.dealer||"")+":c")){
-  API.write(P+"/charged",true);G.addGold(-(mine.doubled?mine.bet/2:mine.bet),"Blackjack bet");
+  API.write(P+"/charged",true);addCoins(-(mine.doubled?mine.bet/2:mine.bet),"Blackjack bet");
  }
  const players=bjSeats().filter(([,s])=>inHand(s)&&s.n===m.n);
  if(m.phase==="play"&&players.length&&players.every(([,s])=>s.stood)){
@@ -154,7 +171,7 @@ function bjTick(){
   else if(v===dv){back=bet;res="Push";}
   else res="−"+bet;
   API.update({[P+"/paid"]:true,[P+"/res"]:res,...(mine.doubled?{[P+"/bet"]:bet/2,[P+"/doubled"]:null}:{})});
-  if(back)G.addGold(back,"Blackjack: "+res);else API.toast("🃏 Blackjack: "+esc(res));
+  if(back)addCoins(back,"Blackjack: "+res);else API.toast("🃏 Blackjack: "+esc(res));
  }
 }
 
@@ -240,8 +257,8 @@ function pkWin(g,winners,why,show){
  if(window.squadPost)window.squadPost(winners.map(nameOf).join(" & ")+" won "+g.result.pot+" chips ("+why+")","♠️ Poker");
 }
 function pkSit(){
- const n=Math.min(BUYIN,gold());if(n<BB){API.toast("You need at least "+BB+" gold");return;}
- G.addGold(-n,"Poker buy-in");API.write("hub/pk/seats/"+me(),{chips:n,at:API.TS});
+ const n=Math.min(BUYIN,gold());if(n<BB){API.toast("You need at least "+BB+" coins");return;}
+ addCoins(-n,"Poker buy-in");API.write("hub/pk/seats/"+me(),{chips:n,at:API.TS});
  if(window.hubStopWaiting)window.hubStopWaiting();
 }
 function pkLeave(){
@@ -249,11 +266,11 @@ function pkLeave(){
  if(g&&live(g)&&g.order.includes(me())&&!g.folded[me()]){API.toast("Fold or finish the hand first");return;}
  const chips=g&&live(g)&&g.order.includes(me())?g.stacks[me()]:s.chips;
  API.remove("hub/pk/seats/"+me());
- if(chips)G.addGold(chips,"Cashed out of poker");
+ if(chips)addCoins(chips,"Cashed out of poker");
 }
 function pkHtml(){
  const g=hand(),seats=pkSeats(),mine=(pk().seats||{})[me()];
- let h='<div class="mg-kicker">♠️ Texas Hold\'em · blinds '+SB+'/'+BB+' · buy in with up to '+BUYIN+' gold</div><h2>Poker table</h2><div class="hc-felt">';
+ let h='<div class="mg-kicker">♠️ Texas Hold\'em · blinds '+SB+'/'+BB+' · buy in with up to '+BUYIN+' coins</div><h2>Poker table</h2><div class="hc-felt">';
  if(g){
   const showAll=g.street==="show"&&g.result&&g.result.show;
   h+='<div class="hc-pot">Pot '+g.pot+(g.street!=="show"?' · '+g.street.replace("pre","pre-flop"):'')+'</div>'+cardsRow(split(g.board))+
@@ -269,7 +286,7 @@ function pkHtml(){
  if(out.length)h+='<p style="color:#c9c2b0;margin:8px 0 0">Seated for next hand: '+out.map(([id,s])=>esc(nameOf(id))+' ('+s.chips+')').join(", ")+'</p>';
  if(!g&&!seats.length)h+='<p style="color:#c9c2b0">Nobody is sitting yet.</p>';
  h+='</div><div class="hc-act">';
- if(!mine)h+='<button class="btn small" data-pk="sit" type="button">🪑 Sit down ('+Math.min(BUYIN,gold())+' gold)</button>';
+ if(!mine)h+='<button class="btn small" data-pk="sit" type="button">🪑 Sit down ('+Math.min(BUYIN,gold())+' coins)</button>';
  if(g&&live(g)&&g.turn===me()){
   const call=Math.min(toCall(g,me()),g.cap-g.contrib[me()]);
   h+='<button class="btn secondary small" data-pk="fold" type="button">Fold</button>'+
@@ -282,7 +299,7 @@ function pkHtml(){
  }else if(mine){
   h+='<button class="btn small" data-pk="deal" type="button">🂠 Deal '+(g?'next ':'')+'hand</button><button class="btn secondary small" data-pk="leave" type="button">Cash out ('+mine.chips+')</button>';
  }
- h+='<button class="btn secondary small" data-x type="button">Close</button></div><p class="mg-sub">Your gold: <b class="gb-gold">'+gold()+'</b>. Leaving the table turns your chips back into gold.</p>';
+ h+='<button class="btn secondary small" data-x type="button">Close</button></div><p class="mg-sub">Your coins: <b>🪙 '+gold()+'</b>. Leaving the table turns your chips back into coins. Real gold isn\'t touched.'+refillBtn()+'</p>';
  return h;
 }
 
@@ -290,6 +307,7 @@ document.addEventListener("click",e=>{
  if(!box||!box.contains(e.target))return;
  const t=e.target.closest("button");if(!t||t.disabled)return;
  if(t.hasAttribute("data-x")){close();return;}
+ if(t.hasAttribute("data-refill")){refill();lastH="";render();return;}
  if(t.dataset.bj)bjAct(t.dataset.bj);
  const a=t.dataset.pk;
  if(a==="sit")pkSit();
@@ -305,16 +323,17 @@ document.addEventListener("click",e=>{
 let pinged="";
 function pkPing(){const g=hand();if(g&&live(g)&&g.turn===me()&&which!=="pk"){const k=g.n+":"+g.street+":"+g.ts;if(pinged!==k){pinged=k;API.toast('♠️ Your turn at the poker table. <a href="#pregameHub" style="color:#0ac8b9">Open the hub</a>',5000);}}}
 
+const refillBtn=()=>gold()<BB*2?' <button class="btn small" data-refill type="button">🪙 Broke? Take '+REFILL+'</button>':'';
 function cardsHtml(){
  const b=bjSeats(),m=bjMeta(),g=hand(),p=pkSeats();
- return '<div class="hub-card"><h3>🃏 Blackjack</h3><p>Everyone plays their own hand against the dealer. Bets 10–100 gold.</p>'+
+ return '<div class="hub-card"><h3>🃏 Blackjack</h3><p>Everyone plays their own hand against the dealer. Bets 10–100 coins.</p>'+
   '<div class="hub-row"><span>'+(b.length?b.map(([id])=>esc(nameOf(id))).join(", "):'Empty table')+'<br><small>'+(m.phase==="play"?'Hand in progress':'Between hands')+'</small></span><button class="btn small" data-cards="bj" type="button">Open table</button></div></div>'+
-  '<div class="hub-card"><h3>♠️ Poker</h3><p>Texas Hold\'em with your gold. Blinds '+SB+'/'+BB+'.</p>'+
+  '<div class="hub-card"><h3>♠️ Poker</h3><p>Texas Hold\'em with hub coins. Blinds '+SB+'/'+BB+'.</p>'+
   '<div class="hub-row"><span>'+(p.length?p.map(([id,s])=>esc(nameOf(id))+' ('+s.chips+')').join(", "):'Empty table')+'<br><small>'+(g&&live(g)?'Hand #'+g.n+' in progress':'Between hands')+'</small></span><button class="btn small" data-cards="pk" type="button">Open table</button></div></div>';
 }
 
 API.onChange(()=>{bjTick();render();pkPing();});
 setInterval(()=>{if(which)render();},5000);
-window.hubCards={cardsHtml,open:openModal,close,_pk:{hand,pkAct,pkDeal}};
+window.hubCards={coinsOf,START,cardsHtml,open:openModal,close,_pk:{hand,pkAct,pkDeal}};
 if(window.hubRedraw)window.hubRedraw();
 })();
