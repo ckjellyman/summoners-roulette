@@ -247,7 +247,7 @@ const ANY_PROPS=[
  (n,id,role)=>[n+" gets a double kill",{t:"p",id,f:"multi",min:2}],
  (n,id,role)=>{const v=VISION[role]||20;return [n+" gets "+v+"+ vision score",{t:"p",id,f:"vision",min:v}];}
 ];
-/* Never Jack. Lane and Cory only count when they're actually in the room. */
+/* Never Jack. Lane and Coreigh only count when they're actually in the room. */
 function propPlayers(){
  const on=onlineIds(),ids=["adam","cody","matt"].concat(["lane","cory"].filter(id=>on.includes(id)));
  return ids.filter(id=>lockedFor(id)&&card(id).lock);
@@ -637,7 +637,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
-  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 How did that game feel?</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
+  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
  return h;
@@ -678,7 +678,7 @@ panel.addEventListener("click",e=>{
  if(a==="settle")settle();
  if(a==="kda")submitKda();
  if(a==="next")nextGame();
- if(a==="feedback"&&window.openFeedback)window.openFeedback();
+ if(a==="feedback"&&window.openRating)window.openRating();
  if(a==="lead")U({leader:me()});
 });
 function countdown(){

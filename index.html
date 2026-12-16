@@ -235,7 +235,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 <section class="panel flow-panel" id="wheelFlow">
   <div class="section-head main-wheel-heading"><span class="num" id="flowStep">1</span><div class="main-wheel-heading-copy"><h2 id="flowTitle">Main Wheel</h2><div class="sub" id="flowSubtitle">Spin to decide your challenge for this game.</div></div><button class="btn secondary small" id="newSession" type="button">↻ New Session</button></div>
   <div class="session-controls">
-    <div class="player-picker"><label for="playerSelect">Who is playing?</label><select id="playerSelect"><option value="adam">Adam</option><option value="cody">Cody</option><option value="matt">Matt</option><option value="jack">Jack</option><option value="lane">Lane</option><option value="cory">Cory</option></select></div>
+    <div class="player-picker"><label for="playerSelect">Who is playing?</label><select id="playerSelect"><option value="adam">Adam</option><option value="cody">Cody</option><option value="matt">Matt</option><option value="jack">Jack</option><option value="lane">Lane</option><option value="cory">Coreigh</option></select></div>
     <div class="session-status" id="sessionStatus">Adam · 5 rerolls remaining</div>
     
   </div>
@@ -345,7 +345,7 @@ const wheelData={
  },
 };
 const list=(names)=>names.map((name,i)=>[name,Math.round((1.5-i*0.1)*10)/10]);
-/* Lowest-mastery champions per role, from championmastery.gg (updated 2026-12-15). Lane and Cory only get champions they have mastery on (they may not own the rest).
+/* Lowest-mastery champions per role, from championmastery.gg (updated 2026-12-15). Lane and Coreigh only get champions they have mastery on (they may not own the rest).
    Each champion counts only in its main role. Weight 1.5 for the lowest, 0.1 less per rank; champions tied on points share a weight. */
 const playerLow={
  adam:{
@@ -442,13 +442,13 @@ function refreshSessionStatus(){
  const data=sessions[currentPlayer];
  sessionStatus.textContent=playerNames[currentPlayer]+" · "+data.rerollsLeft+" reroll"+(data.rerollsLeft===1?"":"s")+" remaining";
 }
-const playerNames={adam:"Adam",cody:"Cody",matt:"Matt",jack:"Jack",lane:"Lane",cory:"Cory"};
+const playerNames={adam:"Adam",cody:"Cody",matt:"Matt",jack:"Jack",lane:"Lane",cory:"Coreigh"};
 function resetSessions(){
  for(const p of Object.keys(sessions)){sessions[p]={rerollsLeft:maxRerolls,used:{fun:[],low:[]}};}
  refreshSessionStatus();
 }
-const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:currentPlayer==="lane"?{own:"Lane’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cory"?{own:"Cory’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
-const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8","Jack’s Choice":"#d9480f","Lane’s Choice":"#c2255c","Cory’s Choice":"#1098ad"};
+const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:currentPlayer==="lane"?{own:"Lane’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cory"?{own:"Coreigh’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
+const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8","Jack’s Choice":"#d9480f","Lane’s Choice":"#c2255c","Coreigh’s Choice":"#1098ad"};
 const getMainEntries=()=>mainEntries.map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="fun"?"#173b6c":e.id==="low"?"#754052":choiceColors[label]||e.color;return {...e,label,color};});
 const championColors={
  "Urgot":"#8b8c75","Pantheon":"#b96b35","Fiddle":"#344c35","Karma":"#36a58b","Nasus":"#b28a42","Lulu":"#b36bd1","Thresh":"#38a58b","Gangplank":"#c87932","Mordekaiser":"#633a9b","Skarner":"#8050c8","Nidalee":"#c99b52","Lee Sin":"#d58a43","Fizz":"#39b8c4","Teemo":"#75a84b","Tahm":"#477c62","Illaoi":"#258d83","Trynd":"#b84c46","Bard":"#d5a84c","Olaf":"#6d9fca",
