@@ -247,7 +247,7 @@ const ANY_PROPS=[
  (n,id,role)=>[n+" gets a double kill",{t:"p",id,f:"multi",min:2}],
  (n,id,role)=>{const v=VISION[role]||20;return [n+" gets "+v+"+ vision score",{t:"p",id,f:"vision",min:v}];}
 ];
-/* Never Jack. Lane and Cory only count when they're actually in the room. */
+/* Never Jack. Lane and Coreigh only count when they're actually in the room. */
 function propPlayers(){
  const on=onlineIds(),ids=["adam","cody","matt"].concat(["lane","cory"].filter(id=>on.includes(id)));
  return ids.filter(id=>lockedFor(id)&&card(id).lock);
