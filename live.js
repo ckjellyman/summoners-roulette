@@ -7,7 +7,7 @@
    The card shows both teams: champion, summoner spells, keystone, solo queue rank and win rate,
    and mastery on that champion. Squad members are highlighted with the challenge they locked in. */
 const PROXY="https://riot-proxy.ckjelly777.workers.dev";
-const RIOT={adam:"sllab amgil#wasd",cody:"jelly#sad",matt:"iamaname2#na1",jack:"mlg me#na1",lane:"lanrico#na1"};
+const RIOT={adam:"sllab amgil#wasd",cody:"jelly#sad",matt:"iamaname2#na1",jack:"mlg me#na1",lane:"lanrico#na1",cory:"Big PP#9588"};
 const POLL_MS=60000,POLL_MAX=30; // keep looking for up to half an hour after locking in
 const API=window.squadAPI,G=window.srGamble;
 const me=()=>currentPlayer;
