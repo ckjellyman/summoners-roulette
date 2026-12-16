@@ -7,6 +7,7 @@
      🎯 No autofill: they have to pick a lane themselves now and queue for it.
      Both lane sabotages only work before the target has spun this game, so they can fix their queue.
      🔁 Forced reroll: their result is thrown out and they spin the Main Wheel again.
+     🎰 Rigged wheel: their next Main Wheel spin lands on Fun, Low Mastery or Rules. They find out after.
    Each sabotage can hit the same player once per game. Sabotages are stored in rooms/<C>/shop/hits
    and the target's own page applies them (their rules, their wheel). If the target locks in
    before it lands, the buyer gets the gold back. A Shield blocks it and the gold is gone. */
@@ -19,9 +20,12 @@ const ITEMS={
  rule:{icon:"📜",name:"Forced rule",price:300,desc:"Spins their Rules Wheel. The rule lands on their card."},
  lane:{icon:"🧭",name:"Pick their lane",price:250,desc:"They have to play the lane you choose. Only before they spin, so they can change their queue."},
  ownlane:{icon:"🎯",name:"No autofill",price:200,desc:"They have to pick a lane right now and queue for it. Only before they spin."},
- forcereroll:{icon:"🔁",name:"Forced reroll",price:350,desc:"Throws out their result. They spin the Main Wheel again."}
+ forcereroll:{icon:"🔁",name:"Forced reroll",price:350,desc:"Throws out their result. They spin the Main Wheel again."},
+ rig:{icon:"🎰",name:"Rigged wheel",price:300,desc:"Their next Main Wheel spin lands where you choose. They only find out after it lands. Only before they spin."}
 };
-const SABOTAGE=["rule","lane","ownlane","forcereroll"];
+/* Main Wheel slices the Rigged wheel can force, by their label on the wheel. */
+const RIG={fun:["🎨 Fun","Fun wheel"],low:["🥴 Low Mastery","The low wheel"],rules:["📜 Rules","Rules Wheel"]};
+const SABOTAGE=["rule","lane","ownlane","forcereroll","rig"];
 const LANE_TYPES=["lane","ownlane"];
 const LANES={top:"🛡️ Top",jungle:"🌲 Jungle",mid:"✨ Mid",adc:"🏹 ADC",support:"💚 Support"};
 
@@ -67,6 +71,7 @@ const spun=id=>{const c=cardOf(id);return !!(c&&c.round===roundN()&&(c.steps||[]
 function blockReason(type,id){
  if(!id)return "Pick a target";
  if(locked(id))return playerNames[id]+" is already locked in";
+ if(type==="rig"&&spun(id))return playerNames[id]+" already spun. Rig it before they spin";
  if(LANE_TYPES.includes(type)){
   if(LANE_TYPES.some(t=>usedOn(id,t)))return playerNames[id]+"'s lane is already set this game";
   if(spun(id))return playerNames[id]+" already spun. Lane sabotages only work before the spin";
@@ -96,6 +101,7 @@ function buy(type,target,lane){
  }else{
   if(!API.room()||blockReason(type,target))return;
   if(type==="lane"&&!LANES[lane])return;
+  if(type==="rig"&&!RIG[lane])return;
   if(!pay(type,it.name+" on "+playerNames[target]))return;
   API.write("shop/hits/"+API.key(),{by:me(),to:target,type,lane:lane||null,round:roundN(),price:it.price,ts:API.TS});
   API.toast("😈 Sent. "+esc(playerNames[target])+" won't know it was you.");
@@ -111,7 +117,7 @@ function landHits(){
   if(!h||h.to!==me()||h.res||handled.has(k))continue;
   handled.add(k);
   let res="applied",detail="";
-  if(h.round!==roundN()||locked(me())||(LANE_TYPES.includes(h.type)&&spun(me())))res="fizzled";
+  if(h.round!==roundN()||locked(me())||((LANE_TYPES.includes(h.type)||h.type==="rig")&&spun(me())))res="fizzled";
   else if(hasShield(me())){res="blocked";API.remove("shop/shield/"+me());}
   if(res==="applied")detail=apply(h)||"";
   API.update({["shop/hits/"+k+"/res"]:res,["shop/hits/"+k+"/detail"]:detail});
@@ -147,6 +153,8 @@ function apply(h){
   if(window.squadPost)window.squadPost("can't autofill this game. Picking a lane…","😈 Sabotage");
   return "";
  }
+ /* Rigged wheel: nothing shows yet. The next Main Wheel spin lands on it, then they find out. */
+ if(h.type==="rig")return h.lane;
  if(h.type==="forcereroll"){
   if(G.clearPending)G.clearPending();
   if(!busy)goMain();
@@ -184,6 +192,7 @@ function followUp(){
    if(Date.now()-(h.ts||0)>10*60*1000)continue; // old news from before you loaded the page
    const who=esc(playerNames[h.to]||h.to);
    if(h.res==="blocked")API.toast("🛡️ "+who+"'s shield blocked your "+ITEMS[h.type].name.toLowerCase()+".",5000);
+   else if(h.type==="rig")API.toast("🎰 "+who+"'s wheel is rigged. It lands on "+esc((RIG[h.lane]||["",h.lane])[0])+" next spin.",5000);
    else API.toast("😈 Your "+ITEMS[h.type].name.toLowerCase()+" landed on "+who+(h.detail&&h.type==="rule"?": "+esc(h.detail):"")+".",5000);
   }
  }
@@ -207,6 +216,35 @@ function ownLaneChoice(){
  });
 }
 
+/* ---------- 🎰 Rigged wheel: the next Main Wheel spin lands on the chosen slice ---------- */
+function myRig(){
+ if(!API.room()||locked(me()))return null;
+ const e=Object.entries(hits()).find(([,h])=>h&&h.to===me()&&h.type==="rig"&&h.res==="applied"&&!h.used&&h.round===roundN());
+ return e?{k:e[0],h:e[1]}:null;
+}
+let rigLanded=null;
+const baseChoose=window.chooseWeighted;
+window.chooseWeighted=function(){
+ const r=currentStage==="main"&&!currentWheelKind?myRig():null;
+ if(r){
+  const want=(RIG[r.h.lane]||[])[1],i=currentEntries.findIndex(e=>e.label===want);
+  if(i>=0){rigLanded=r;API.update({["shop/hits/"+r.k+"/used"]:true});return i;}
+ }
+ return baseChoose.apply(this,arguments);
+};
+const baseHandle=window.handleResult;
+window.handleResult=function(label){
+ const out=baseHandle.apply(this,arguments);
+ if(rigLanded){
+  const r=rigLanded;rigLanded=null;
+  setTimeout(()=>{
+   if(window.squadPost)window.squadPost("found out their wheel was rigged 🎰","😈 Sabotage");
+   showHit("🎰 Your wheel was rigged!","<b>"+esc(label)+"</b>","Someone paid to make it land there. You can still use a reroll if you have one.");
+  },700);
+ }
+ return out;
+};
+
 /* ---------- Forced lane: only that lane's button works ---------- */
 function forcedLane(){
  if(!API.room())return "";
@@ -227,7 +265,7 @@ if(roleGrid)roleGrid.addEventListener("click",e=>{
 },true);
 
 /* ---------- Shop window ---------- */
-let sel={target:"",lane:""};
+let sel={target:"",lane:"",rig:""};
 function itemRow(type,why,extra){
  const it=ITEMS[type],poor=G.goldOf(me())<it.price,reason=why||(poor?"Not enough gold":"");
  return '<div class="sh-item"><div class="ic">'+it.icon+'</div><div><b>'+it.name+'</b><small>'+it.desc+'</small>'+
@@ -243,6 +281,14 @@ function draw(){
  if(room)h+=itemRow("shield",hasShield(me())?"You already have a shield up":"");
  if(!room)h+='<p class="sh-note">Join a room to buy a Shield or sabotage your friends.</p>';
  else{
+  const T=window.srTeam;
+  if(T){
+   h+='<div class="sh-sec">Team wheels · everyone plays</div>';
+   const why=T.blockReason(),poor=G.goldOf(me())<T.PRICE;
+   Object.entries(T.WHEELS).forEach(([k,w])=>{const reason=why||(poor?"Not enough gold":"");
+    h+='<div class="sh-item"><div class="ic">'+w.icon+'</div><div><b>'+w.title+'</b><small>'+w.desc+' Can\'t be blocked. Everyone who does it gets +'+T.GOLD+' gold.</small>'+(reason?'<small class="why">'+esc(reason)+'</small>':'')+'</div>'+
+     '<button class="btn small sh-buy" type="button" data-team="'+k+'"'+(reason?' disabled':'')+'>💰 '+T.PRICE+'</button></div>';});
+  }
   h+='<div class="sh-sec">Sabotage · anonymous</div>';
   if(!ms.length)h+='<p class="sh-note">Nobody else is in the room yet.</p>';
   else{
@@ -253,6 +299,8 @@ function draw(){
    h+=itemRow("lane",blockReason("lane",t)||(sel.lane?"":"Pick a lane"),lanes);
    h+=itemRow("ownlane",blockReason("ownlane",t));
    h+=itemRow("forcereroll",blockReason("forcereroll",t));
+   const slices='<div class="sh-lanes">'+Object.entries(RIG).map(([k,v])=>'<button class="sh-chip'+(sel.rig===k?" on":"")+'" type="button" data-rig="'+k+'">'+v[0]+'</button>').join("")+'</div>';
+   h+=itemRow("rig",blockReason("rig",t)||(sel.rig?"":"Pick where it lands"),slices);
    h+='<p class="sh-note">Lane sabotages only work before the target spins, so they have time to change their queue. Everything only works on players who haven\'t locked in. If they lock in before it lands, you get your gold back. A Shield blocks it, and the gold is gone.</p>';
   }
  }
@@ -261,10 +309,12 @@ function draw(){
  box.querySelector("#shX").onclick=close;
  box.querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{sel.target=b.dataset.target;draw();});
  box.querySelectorAll("[data-lane]").forEach(b=>b.onclick=()=>{sel.lane=b.dataset.lane;draw();});
+ box.querySelectorAll("[data-rig]").forEach(b=>b.onclick=()=>{sel.rig=b.dataset.rig;draw();});
+ box.querySelectorAll("[data-team]").forEach(b=>b.onclick=()=>{const T=window.srTeam,w=T&&T.WHEELS[b.dataset.team];if(!w||!confirm("Buy the "+w.title+" wheel for "+T.PRICE+" gold? Everyone skips their wheels this game."))return;T.buy(b.dataset.team);draw();});
  box.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
   const type=b.dataset.buy,it=ITEMS[type];
-  if(SABOTAGE.includes(type)&&!confirm(it.name+(type==="lane"?" ("+LANES[sel.lane].replace(/^\S+ /,"")+")":"")+" on "+playerNames[sel.target]+" for "+it.price+" gold?"))return;
-  buy(type,sel.target,sel.lane);
+  if(SABOTAGE.includes(type)&&!confirm(it.name+(type==="lane"?" ("+LANES[sel.lane].replace(/^\S+ /,"")+")":type==="rig"?" ("+RIG[sel.rig][0]+")":"")+" on "+playerNames[sel.target]+" for "+it.price+" gold?"))return;
+  buy(type,sel.target,type==="rig"?sel.rig:sel.lane);
  });
 }
 function openShop(){modal("",true);draw();}

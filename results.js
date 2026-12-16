@@ -116,6 +116,12 @@ function rulesOf(card,roundN){
 function challenges(id,card,roundN,m){
  const p=m&&(m.squad||squadOf(m))[id];
  const out=[],lock=card&&card.lock;
+ /* Team wheel: one challenge for the whole team, worth more. */
+ if(lock&&lock.kind==="team"){
+  const T=window.srTeam,v=T&&p?T.check(lock,p):null;
+  out.push({key:"team",label:"Team wheel: "+lock.pick,status:v==null?"ask":v?"pass":"fail",gold:T?T.GOLD:150});
+  return out;
+ }
  if(lock&&lock.kind!=="rule"){
   const champ=lockChampion(lock);
   const label=lock.kind==="fun"?"Play "+lock.pick+(champ?" ("+champ+")":""):lock.kind==="choice"?"Play what "+lock.pick.replace(/’s Choice|'s Choice/,"")+" picked":"Play "+lock.pick;
