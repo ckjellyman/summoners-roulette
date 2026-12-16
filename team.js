@@ -47,12 +47,14 @@ const labelOf=t=>{const s=sliceOf(t);if(!s)return "";return s.icon+" "+s.name+(t
 const round=()=>G.round();
 const team=()=>{const r=round(),t=r.team;return t&&WHEELS[t.type]?t:null;};
 const lockedFor=id=>G.lockedFor(id);
+const isSkip=id=>{const c=(API.state().current||{})[id];return !!(c&&c.lock&&c.lock.kind==="skip");};
 function blockReason(){
  if(!API.room())return "Join a room first";
  const r=round();
  if(r.phase!=="pick")return "Only before bets open";
  if(team())return "This game already has a team wheel";
- const ids=Object.keys(playerNames).filter(id=>lockedFor(id));
+ /* Players skipping the wheel (just bets) stay out of team wheels. */
+ const ids=Object.keys(playerNames).filter(id=>lockedFor(id)&&!isSkip(id));
  if(ids.length)return ids.map(id=>playerNames[id]).join(", ")+(ids.length>1?" are":" is")+" already locked in. Team wheels are only before anyone locks in";
  return "";
 }
@@ -140,7 +142,9 @@ function overlay(t,animate){
 /* ---------- Everyone skips their wheel and locks in on the team result ---------- */
 function lockMe(t){
  const n=round().n,id=me(),c=((API.state().current||{})[id])||{};
- if(c.locked&&c.lockedRound===n&&c.lock&&c.lock.kind==="team")return;
+ if(c.locked&&c.lockedRound===n&&c.lock&&(c.lock.kind==="team"||c.lock.kind==="skip"))return;
+ /* Went back to the Main Wheel (↩ under the wheel): you're off the team wheel this game. */
+ if((round().teamOut||{})[id])return;
  if(G.clearPending)G.clearPending();
  try{if(typeof cancelSpin==="function")cancelSpin();if(typeof goMain==="function")goMain();}catch(e){}
  const lock={kind:"team",team:t.type,idx:t.idx,sub:t.sub||null,pick:labelOf(t),role:""};
@@ -148,12 +152,14 @@ function lockMe(t){
 }
 const banner=document.createElement("div");banner.className="tm-banner hidden";
 {const lb=document.querySelector(".gb-lockbar");if(lb)lb.insertAdjacentElement("beforebegin",banner);}
-banner.addEventListener("click",e=>{if(e.target.closest("[data-tmo]")){const t=team();if(t)overlay(t,false);}});
+banner.addEventListener("click",e=>{
+ if(e.target.closest("[data-tmo]")){const t=team();if(t)overlay(t,false);}
+});
 let seen={};
 function sync(){
  const t=API.room()?team():null;
- if(!t){banner.classList.add("hidden");return;}
- const key=API.room()+":"+round().n;
+ if(!t||(round().teamOut||{})[me()]){banner.classList.add("hidden");return;}
+ const key=API.room()+":"+round().n+":"+(t.ts||"");
  const h=WHEELS[t.type].icon+" Team wheel: <b>"+esc(labelOf(t))+'</b><button class="btn secondary small" type="button" data-tmo>'+(t.type==="comp"?"See champions":"Details")+'</button>';
  if(banner._h!==h){banner._h=h;banner.innerHTML=h;}
  banner.classList.remove("hidden");
