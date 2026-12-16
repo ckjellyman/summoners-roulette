@@ -11,7 +11,7 @@ const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const PRICE=500,TEAM_GOLD=150;
-const SMITE=11,TELEPORT=12,HEARTSTEEL=3084;
+const TELEPORT=12,HEARTSTEEL=3084;
 
 const COMP=[
  {icon:"🥷",name:"All stealth",color:"#4b3a7a",champs:["Twitch","Teemo","Shaco","Evelynn","Akshan","Vayne","Rengar","Kha'Zix","Akali","Wukong","LeBlanc","Pyke","Kai'Sa","Senna","Viego","Talon","Neeko","Qiyana"],extra:["Galio","Shen","Orianna"],extraNote:"Combo picks to go with the stealth"},
@@ -27,7 +27,6 @@ const COMP=[
 const INVADE=["their top side jungle","their bot side jungle","top lane","mid lane","bot lane"];
 const STRAT=[
  {icon:"🌀",name:"Everyone takes TP",short:"All TP",color:"#7a4fb0",desc:"Everyone runs Teleport this game.",spell:TELEPORT},
- {icon:"🌲",name:"Everyone takes Smite",short:"All Smite",color:"#3f8a3a",desc:"Everyone runs Smite this game. Yes, even the ADC.",spell:SMITE},
  {icon:"⬆️",name:"Roam top",color:"#a8562a",desc:"Kill their top laner as much as possible. Every free moment goes top."},
  {icon:"⬇️",name:"Roam bot",color:"#2a7fa8",desc:"Kill their bot lane as much as possible. Every free moment goes bot."},
  {icon:"🐺",name:"Hunt their jungler",short:"Hunt jungler",color:"#6a3a3a",desc:"Hunt their jungler all game. Anyone nearby joins when they show."},
