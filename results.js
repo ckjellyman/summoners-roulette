@@ -116,6 +116,7 @@ function rulesOf(card,roundN){
 function challenges(id,card,roundN,m){
  const p=m&&(m.squad||squadOf(m))[id];
  const out=[],lock=card&&card.lock;
+ if(lock&&lock.kind==="skip")return out;
  /* Team wheel: one challenge for the whole team, worth more. */
  if(lock&&lock.kind==="team"){
   const T=window.srTeam,v=T&&p?T.check(lock,p):null;

@@ -178,7 +178,7 @@ function clearPending(){pending=null;lockBtn.classList.add("hidden");}
 ["#backToMain","#spinAgain","#useReroll","#newSession","#spinActiveWheel"].forEach(s=>{const b=$(s);if(b)b.addEventListener("click",clearPending);});
 $("#activeWheelCanvas").addEventListener("click",()=>{if(busy)clearPending();});
 $("#playerSelect").addEventListener("change",()=>{clearPending();wasLocked=null;redraw();});
-const KIND_LABEL={fun:"Fun build",low:"Low Mastery",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice",team:"Team wheel"};
+const KIND_LABEL={fun:"Fun build",low:"Low Mastery",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice",team:"Team wheel",skip:"Just bets"};
 lockBtn.onclick=()=>{
  if(!pending||busy)return;
  const r=round(),id=me(),lock=pending;
@@ -206,6 +206,33 @@ function enforceLock(){
   if(wasLocked===true&&!busy){goMain();resultBox.textContent="New game! Spin your wheel.";}
  }
  wasLocked=L;
+}
+
+/* ---------- ⏭ Skip the wheel: play the game, just do bets and the live game ----------
+   Locks you in with no champion or rule, so you don't hold up bets. Until bets open you can go back. */
+const skipBtn=document.createElement("button");skipBtn.type="button";skipBtn.className="btn secondary small hidden";skipBtn.id="skipWheel";skipBtn.textContent="⏭ Skip the wheel · just bets";
+actions.appendChild(skipBtn);
+const unskipBtn=document.createElement("button");unskipBtn.type="button";unskipBtn.className="btn secondary small hidden";unskipBtn.id="unskipWheel";unskipBtn.textContent="↩ Back to the Main Wheel";
+actions.appendChild(unskipBtn);
+skipBtn.onclick=()=>{
+ if(busy||lockedFor(me()))return;
+ if(!confirm("Skip the wheel this game? You still play and can bet and watch the live game, but no champion, rules or challenge gold."))return;
+ clearPending();
+ const r=round();
+ if(!inRoom()&&!(loc.current[me()]&&loc.current[me()].steps))loc.current[me()]={steps:[]};
+ U({["current/"+me()+"/locked"]:true,["current/"+me()+"/lockedRound"]:r.n,["current/"+me()+"/lock"]:{kind:"skip",pick:"Skipping the wheel",role:""}});
+ if(window.squadPost)window.squadPost("is skipping the wheel this game (just bets)","⏭ Skip");
+ tick();
+};
+unskipBtn.onclick=()=>{
+ const c=card(me());if(!c||!c.lock||c.lock.kind!=="skip"||round().phase!=="pick")return;
+ U({["current/"+me()+"/locked"]:false,["current/"+me()+"/lock"]:null});
+ if(window.squadPost)window.squadPost("is back on the wheel","⏭ Skip");
+};
+function drawSkip(){
+ const L=lockedFor(me()),l=L?card(me()).lock||{}:{},ph=round().phase;
+ skipBtn.classList.toggle("hidden",!(!L&&!busy&&ph==="pick"));
+ unskipBtn.classList.toggle("hidden",!(L&&l.kind==="skip"&&ph==="pick"));
 }
 
 /* ---------- Solo gamble tokens: one per game, bank up to 3 ---------- */
@@ -699,7 +726,7 @@ function redraw(board){
  /* Only before you spin: on the Main Wheel with nothing rolled yet. */
  gambleBtn.classList.toggle("hidden",!(t>0&&currentStage==="main"&&!busy&&!pending&&!lockedFor(me())&&$("#flowTitle").textContent==="Main Wheel"&&!$("#spinActiveWheel").classList.contains("hidden")));
  banBtn.classList.toggle("hidden",!banTarget());
- enforceLock();drawPanel();drawPotBar();
+ enforceLock();drawSkip();drawPanel();drawPotBar();
  if(board!==false&&inRoom())API.redraw();
 }
 window.srGambleRedraw=redraw;
