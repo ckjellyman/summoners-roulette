@@ -62,6 +62,7 @@ const css=`
 .gs-notes{margin:0;padding-left:18px;font-size:.92rem;line-height:1.35;color:#eef1f6;text-align:left}
 .gs-notes li{margin:5px 0}
 .gs-notes b{color:#f1d99a}
+.gs-rr{padding-left:14px;margin:3px 0 0;font-size:.86rem;color:#c9d2de}.gs-rr li{margin:2px 0}.gs-rr b{color:#9fd8e0}
 @media(max-width:640px){
  .gs-inner{padding:26px 10px 16px;gap:12px}
  .gs-panel{padding:10px 12px 14px}
@@ -156,8 +157,10 @@ function notesCol(d){
  /* Generic keystone reminder unless the build's own tips already talk about it. */
  const kn=String(d[2]).toLowerCase(),abbr={"press the attack":"pta","hail of blades":"hob"}[kn];
  if(kt&&!lines.some(x=>{const l=x.toLowerCase();return l.includes(kn)||(abbr&&new RegExp('\\b'+abbr+'\\b').test(l));}))lines.push(d[2]+": "+kt);
+ const rr=runeReminders(d);if(rr)lines.push(rr);
  if(!lines.length)return "";
  return '<div class="gs-col"><h4>Build notes</h4><ul class="gs-notes">'+lines.map(x=>{
+  if(x.startsWith("Rune reminders: "))return '<li><b>Rune reminders:</b><ul class="gs-rr">'+x.slice(16).split(" · ").map(y=>{const i=y.indexOf(" — ");return '<li><b>'+esc(y.slice(0,i))+'</b> '+esc(y.slice(i+3))+'</li>';}).join("")+'</ul></li>';
   const m=x.match(/^(How it works|Strong when|Weak when|Tip|[A-Z][\w' ]{2,24}):\s+(.*)$/);
   return '<li>'+(m?'<b>'+esc(m[1])+':</b> '+esc(m[2]):esc(x))+'</li>';
  }).join("")+'</ul></div>';
@@ -182,6 +185,50 @@ const KEYSTONE_TIPS={
  "Unsealed Spellbook":"you can swap your summoner spells during the game. Change them to suit the fight",
  "Glacial Augment":"slowing a champion with your items or attacks drops slowing ice. Kite them"
 };
+/* Short reminders for runes you have to play around (stacks, cooldowns, conditions).
+   Only the ones in the build's rune page are shown, as one "Rune reminders" line. */
+const RUNE_TIPS={
+ "Manaflow Band":"hit a champion with a spell every 15s for permanent mana",
+ "Bone Plating":"blocks damage from the next 3 hits after you take a hit, then has a long cooldown. Trade when it's up, back off when it's used",
+ "Gathering Storm":"free AP/AD every 10 minutes, so you get stronger the longer the game goes",
+ "Scorch":"your first spell hit on a champion every 10s burns them. Poke with it early",
+ "Shield Bash":"after you get a shield, your next auto hits harder. Shield, then auto",
+ "Sudden Impact":"after a dash, blink or stealth your next hits get bonus penetration. Dash in, then hit",
+ "Cheap Shot":"bonus true damage on champions you've slowed or stunned",
+ "Demolish":"stand near an enemy tower for 3 seconds and your next auto hits it hard",
+ "Overgrowth":"minions and monsters dying near you give permanent health. Stay near the wave",
+ "Magical Footwear":"free boots at 12 minutes (sooner with takedowns). Don't buy boots",
+ "Biscuit Delivery":"you get biscuits early. Eat them for health and mana",
+ "Legend: Haste":"stacks from takedowns and last hits, so last-hit well",
+ "Legend: Alacrity":"stacks attack speed from takedowns and last hits, so last-hit well",
+ "Legend: Bloodline":"stacks lifesteal from takedowns and last hits, so last-hit well",
+ "Treasure Hunter":"bonus gold the first time you get a takedown on each champion. Spread your kills",
+ "Ultimate Hunter":"each new champion takedown lowers your ult cooldown for good",
+ "Grisly Mementos":"takedowns give permanent stacks, so every kill or assist counts",
+ "Triumph":"takedowns heal you and give gold. Stay in fights for the reset",
+ "Second Wind":"regen after a champion hurts you. Good against poke",
+ "Taste of Blood":"heal when you damage a champion, every 20s",
+ "Absolute Focus":"bonus damage while you're above 70% health. Don't take free poke",
+ "Font of Life":"slowing or stunning an enemy lets your allies heal by hitting them",
+ "Nimbus Cloak":"using a summoner spell gives a burst of move speed",
+ "Last Stand":"more damage when you're low. Don't panic and leave at half health",
+ "Coup de Grace":"more damage to low-health champions. Save your burst to finish",
+ "Cut Down":"more damage to champions with more max health than you",
+ "Presence of Mind":"takedowns restore mana",
+ "Revitalize":"your heals and shields are stronger, even more on low-health targets",
+ "Unflinching":"tenacity and slow resist, more when you're low",
+ "Cash Back":"get some gold back when you finish legendary items",
+ "Triple Tonic":"free elixirs as you level. Drink them",
+ "Approach Velocity":"move faster toward slowed or stunned enemies",
+ "Celerity":"bonus move speed, and move speed buffs are stronger",
+ "Waterwalking":"move speed and stats in the river. Fight there",
+ "Transcendence":"ability haste, and at level 11 takedowns lower your basic cooldowns"
+};
+function runeReminders(d){
+ const r=((window.SR_BUILDS||{}).runes||{})[d[0]];if(!r)return "";
+ const list=[...(r.primary||[]).slice(1),...(r.secondary||[])].filter(n=>RUNE_TIPS[n]);
+ return list.length?"Rune reminders: "+list.map(n=>n+" — "+RUNE_TIPS[n]).join(" · "):"";
+}
 /* Background: a random skin's splash art for the champion. Splash images live at an
    unversioned Data Dragon path (cdn/img/champion/splash/<Id>_<skinNum>.jpg). */
 const SPLASH="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/";
