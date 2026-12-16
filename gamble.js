@@ -325,20 +325,19 @@ function payout(){
  else if(lines.length)API.toast("Bets: "+lines.join(" · "));
 }
 /* K/D/A gold: each kill 30, each assist 18, each death −15 (never below 0), so a 20/5/3 carry and a
-   1/2/30 enchanter both land around 550. Plus 50 for playing, 100 for a win, 50 for finishing your
-   challenge and 50 for suffering through your lowest-mastery champion. Capped at 750 a game. */
+   1/2/30 enchanter both land around 550. Plus 50 for playing, 100 for a win and 50 for suffering through your lowest-mastery champion. Capped at 750 a game. */
 const KDA_MAX=750;
-function kdaGold(k,d,a,won,rule,lock){
+function kdaGold(k,d,a,won,lock){
  const score=Math.max(0,30*k+18*a-15*d);
  const pity=lock&&lock.kind==="low"&&lock.weight>=1.5?50:0;
- return{score,pity,total:Math.min(KDA_MAX,50+score+(won?100:0)+(rule?50:0)+pity)};
+ return{score,pity,total:Math.min(KDA_MAX,50+score+(won?100:0)+pity)};
 }
 function submitKda(){
  const r=round(),v=id=>Math.max(0,Math.min(99,Math.round(Number(panel.querySelector(id).value)||0)));
- const k=v("#kdaK"),d=v("#kdaD"),a=v("#kdaA"),rule=panel.querySelector("#kdaRule").checked;
+ const k=v("#kdaK"),d=v("#kdaD"),a=v("#kdaA");
  if((r.kda||{})[me()])return;
- const c=card(me()),g=kdaGold(k,d,a,!!(r.outcome&&r.outcome.win),rule,c&&c.lock);
- U({["round/kda/"+me()]:{k,d,a,rule,gold:g.total}});
+ const c=card(me()),g=kdaGold(k,d,a,!!(r.outcome&&r.outcome.win),c&&c.lock);
+ U({["round/kda/"+me()]:{k,d,a,gold:g.total}});
  addGold(g.total,"K/D/A "+k+"/"+d+"/"+a);
  if(window.squadPost)window.squadPost("went "+k+"/"+d+"/"+a+" and earned "+g.total+" gold","🏁 K/D/A");
 }
@@ -469,11 +468,11 @@ function panelHtml(){
    h+='<p>'+(p?'💰 Your bets paid <b class="gb-gold">'+p.total+'</b> gold.':'💰 Paying out…')+'</p>';
   }
   const kda=r.kda||{};
-  if(!kda[me()])h+='<div class="gb-bet"><div class="q">🏁 Your K/D/A <small>Kills 30 · assists 18 · deaths −15 · +50 for playing · +100 for a win · +50 if you completed your challenge · max 750</small></div><div class="gb-kda">'+
+  if(!kda[me()])h+='<div class="gb-bet"><div class="q">🏁 Your K/D/A <small>Kills 30 · assists 18 · deaths −15 · +50 for playing · +100 for a win · max 750</small></div><div class="gb-kda">'+
    '<label>K <input type="number" id="kdaK" min="0" max="99" value=""></label><label>D <input type="number" id="kdaD" min="0" max="99" value=""></label><label>A <input type="number" id="kdaA" min="0" max="99" value=""></label>'+
-   '<label><input type="checkbox" id="kdaRule"> I completed my challenge</label><button class="btn small" data-act="kda" type="button">Submit</button></div></div>';
+   '<button class="btn small" data-act="kda" type="button">Submit</button></div></div>';
   const rows=Object.keys(kda);
-  if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Challenge</th><th>Gold</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+'</td><td>'+(x.rule?'✅':'—')+'</td><td class="gb-gold">+'+x.gold+'</td></tr>';}).join("")+'</table>';
+  if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+'</td><td class="gb-gold">+'+x.gold+'</td></tr>';}).join("")+'</table>';
   h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 How did that game feel?</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
