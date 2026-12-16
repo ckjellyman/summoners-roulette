@@ -5,6 +5,8 @@
 // /live?riotId=Name%23TAG   -> the game that player is in right now (10 players, champs, ranks)
 // /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
 //                              team objectives, surrender. Used to settle bets and check challenges.
+// /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
+//                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
 const REGION = "https://na1.api.riotgames.com", ACCOUNTS = "https://americas.api.riotgames.com";
 
@@ -27,7 +29,39 @@ export default {
       return r.json();
     };
     try {
-      const url = new URL(req.url), [name, tag] = (url.searchParams.get("riotId") || "").split("#");
+      const url = new URL(req.url);
+      if (url.pathname === "/history") {
+        const puuid = url.searchParams.get("puuid") || "";
+        if (!/^[\w-]{20,100}$/.test(puuid)) return out({ error: "Use ?puuid=..." }, 400);
+        const count = Math.max(1, Math.min(8, Number(url.searchParams.get("count")) || 4));
+        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${puuid}/ids?count=${count}`)) || [];
+        const games = [];
+        for (const id of ids) {
+          // A finished match never changes, so each one is kept for a week. Friends who played the same game share it.
+          const key = new Request("https://riot-proxy.cache/match/" + id);
+          let sum = null;
+          const c = await cache.match(key);
+          if (c) sum = await c.json();
+          else {
+            let m = null;
+            try { m = await riot(`${ACCOUNTS}/lol/match/v5/matches/${id}`); } catch (e) { break; } // rate limited: send what we have
+            if (!m) continue;
+            sum = { queue: m.info.queueId, end: m.info.gameEndTimestamp, min: Math.round(m.info.gameDuration / 60), p: {} };
+            for (const p of m.info.participants) sum.p[p.puuid] = {
+              champId: p.championId, pos: p.teamPosition, win: p.win, k: p.kills, d: p.deaths, a: p.assists,
+              vision: p.visionScore, wards: p.wardsPlaced,
+              early: p.challenges && p.challenges.takedownsFirstXMinutes != null ? p.challenges.takedownsFirstXMinutes : null,
+            };
+            ctx.waitUntil(cache.put(key, new Response(JSON.stringify(sum), { headers: { "Cache-Control": "max-age=604800" } })));
+          }
+          const p = sum.p[puuid];
+          if (p) games.push({ queue: sum.queue, end: sum.end, min: sum.min, ...p });
+        }
+        const res = out({ games }, 200, 1800);
+        ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+      const [name, tag] = (url.searchParams.get("riotId") || "").split("#");
       if (!name || !tag) return out({ error: "Use ?riotId=Name%23TAG" }, 400);
       const acc = await riot(`${ACCOUNTS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
       if (!acc) return out({ error: "Riot ID not found" }, 404);
@@ -42,7 +76,7 @@ export default {
             const solo = ranks.find((r) => r.queueType === "RANKED_SOLO_5x5");
             const mastery = p.puuid && await riot(`${REGION}/lol/champion-mastery/v4/champion-masteries/by-puuid/${p.puuid}/by-champion/${p.championId}`);
             return {
-              riotId: p.riotId || "Hidden", team: p.teamId, championId: p.championId,
+              riotId: p.riotId || "Hidden", puuid: p.puuid || null, team: p.teamId, championId: p.championId,
               spells: [p.spell1Id, p.spell2Id], keystone: p.perks && p.perks.perkIds && p.perks.perkIds[0],
               rank: solo ? { tier: solo.tier, div: solo.rank, lp: solo.leaguePoints, wins: solo.wins, losses: solo.losses } : null,
               mastery: mastery ? { level: mastery.championLevel, points: mastery.championPoints } : null,

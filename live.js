@@ -50,6 +50,11 @@ const css=`
 .lv-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .lv-foot a.btn{text-decoration:none}
 .lv-note{font:500 .75rem system-ui;color:#8a8576;text-align:center;margin-top:8px}
+.lv-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.lv-tag{padding:1px 6px;border-radius:99px;font:700 .66rem system-ui;background:#16233a;border:1px solid #2c3d57;color:#cdd6e4;white-space:nowrap;cursor:help}
+.lv-tag.good{border-color:#2fbf7188;color:#7fe0a8}.lv-tag.bad{border-color:#e0504f88;color:#ff9a99}
+.lv-recent{font:600 .7rem system-ui;color:#a09b8c;margin-top:2px}
+.lv-recent b{color:#f0e6d2}.lv-recent b.good{color:#2fbf71}.lv-recent b.bad{color:#e0504f}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -109,6 +114,58 @@ function rankText(r){
  return '<div class="lv-rank"><span style="color:'+(TIERS[r.tier]||"#f0e6d2")+'">'+esc(name)+'</span> '+r.lp+' LP'+
   '<small><span class="lv-wr '+(games>=10&&wr>=55?"hot":games>=10&&wr<=45?"cold":"")+'">'+wr+'%</span> · '+r.wins+'W '+r.losses+'L</small></div>';
 }
+/* ---------- Tags ----------
+   Easy ones come with the live game (mastery, solo queue record). The rest come from each player's
+   last 8 games (worker /history), fetched once per game for the whole room and shared in Firebase. */
+const tag=(t,tip,cls)=>'<span class="lv-tag'+(cls?" "+cls:"")+'" title="'+esc(tip)+'">'+t+'</span>';
+function easyTags(p){
+ const out=[],pts=p.mastery?p.mastery.points:0,r=p.rank,g=r?r.wins+r.losses:0,wr=g?100*r.wins/g:0;
+ if(pts<5000)out.push(tag("🆕 New on champ","Under 5k mastery points on this champion","bad"));
+ else if(pts>=1000000)out.push(tag("🐐 One-trick","1M+ mastery on this champion","good"));
+ else if(pts>=250000)out.push(tag("🧠 Main","250k+ mastery on this champion","good"));
+ if(g>=20&&wr>=55)out.push(tag("🔥 Winning","55%+ win rate in solo queue this season","good"));
+ if(g>=20&&wr<=45)out.push(tag("🧊 Struggling","45% or lower win rate in solo queue this season","bad"));
+ return out.join("");
+}
+const SR_QUEUES=[400,420,430,440,490,700];
+const LOLA_POS={top:"TOP",jungle:"JUNGLE",middle:"MIDDLE",bottom:"BOTTOM",support:"UTILITY"};
+const POS_NAME={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"ADC",UTILITY:"Support"};
+/* Best guess at their role this game: Smite means jungle, otherwise the champion's usual lane. */
+function guessPos(p){
+ if((p.spells||[]).includes(11))return "JUNGLE";
+ const l=((window.SR_LOLA||{}).data||{})[p.championId];return l?LOLA_POS[l.lane]||"":"";
+}
+let hist={gameId:null,data:{}};
+function histHtml(p){
+ const h=p.puuid&&hist.data[p.puuid];
+ if(!p.puuid)return "";
+ if(!h)return '<span class="lv-tag" title="Loading their recent games">…</span>';
+ if(h.err)return "";
+ const all=h.games||[],sr=all.filter(x=>SR_QUEUES.includes(x.queue)),out=[];
+ if(all.length){let n=0;const w=all[0].win;while(n<all.length&&all[n].win===w)n++;
+  if(n>=3)out.push(w?tag("📈 "+n+" win streak","Won their last "+n+" games","good"):tag("📉 "+n+" loss streak","Lost their last "+n+" games","bad"));}
+ if(sr.length>=2){
+  const avg=f=>sr.reduce((s,x)=>s+(x[f]||0),0)/sr.length;
+  const pos={};sr.forEach(x=>{if(x.pos)pos[x.pos]=(pos[x.pos]||0)+1;});
+  const main=Object.keys(pos).sort((a,b)=>pos[b]-pos[a])[0],mainN=main?pos[main]:0;
+  if(avg("d")>=7)out.push(tag("💀 Dies a lot",avg("d").toFixed(1)+" deaths a game lately","bad"));
+  const e=sr.filter(x=>x.early!=null);
+  if(e.length>=2&&e.reduce((s,x)=>s+x.early,0)/e.length>=3)out.push(tag("⚔️ Early fighter","3+ kills or assists in the first 10 minutes lately"));
+  const vpm=sr.reduce((s,x)=>s+(x.vision||0),0)/Math.max(1,sr.reduce((s,x)=>s+(x.min||0),0));
+  if(vpm<(main==="UTILITY"?1.2:0.5))out.push(tag("👁️ Low vision",vpm.toFixed(2)+" vision score a minute lately","bad"));
+  const now=guessPos(p);
+  if(main&&mainN>=3&&now&&now!==main)out.push(tag("🔄 Off-role?","Usually plays "+POS_NAME[main]+" (a guess from their champion and spells)","bad"));
+ }
+ let line="";
+ if(all.length){
+  const w=all.filter(x=>x.win).length,k=all.reduce((s,x)=>s+x.k+x.a,0)/Math.max(1,all.reduce((s,x)=>s+x.d,0));
+  const on=all.filter(x=>String(x.champId)===String(p.championId));
+  const cn=champ(p.championId).name,ow=on.filter(x=>x.win).length,owr=on.length?Math.round(100*ow/on.length):0;
+  const onTxt=on.length?'On '+esc(cn)+': <b class="'+(on.length>=2&&owr>=60?"good":on.length>=2&&owr<=40?"bad":"")+'">'+ow+'W '+(on.length-ow)+'L ('+owr+'%)</b>':'No '+esc(cn)+' games lately';
+  line='<div class="lv-recent">'+onTxt+' · Last '+all.length+': '+w+'W '+(all.length-w)+'L · '+k.toFixed(1)+' KDA</div>';
+ }
+ return out.join("")+line;
+}
 const fmtPts=p=>p>=1e6?(p/1e6).toFixed(1)+"M":p>=1000?Math.round(p/1000)+"k":String(p);
 function row(p){
  const c=champ(p.championId),k=keystone(p.keystone),sq=squadOf(p.riotId);
@@ -120,6 +177,7 @@ function row(p){
   '<div class="lv-champ">'+(c.url?'<img src="'+c.url+'" alt="'+esc(c.name)+'">':'<img alt="">')+(k?'<img class="lv-ks" src="'+k.url+'" alt="'+esc(k.name)+'" title="'+esc(k.name)+'">':'')+'</div>'+
   '<div class="lv-who"><div class="lv-name">'+(sq?"⭐ "+esc(playerNames[sq]||sq)+' <small>'+esc(name)+'</small>':esc(name)+(tag?' <small>#'+esc(tag)+'</small>':''))+'</div>'+
   '<div class="lv-sub">'+sp+' '+esc(c.name)+' · '+m+'</div>'+
+  '<div class="lv-tags">'+easyTags(p)+'<span data-hist="'+esc(p.puuid||'')+'" style="display:contents">'+histHtml(p)+'</span></div>'+
   (chal?'<div class="lv-chal">🔒 '+esc(chal)+'</div>':'')+'</div>'+
   rankText(p.rank)+'</div>';
 }
@@ -166,11 +224,70 @@ async function showGame(found){
   '<div class="lv-foot"><button class="btn" id="lvRefresh" type="button">↻ Refresh</button>'+
   '<a class="btn secondary" href="'+porofessor(RIOT[found.id])+'" target="_blank" rel="noopener">Open on Porofessor</a>'+
   '<button class="btn secondary" id="lvX" type="button">Close</button></div>'+
-  '<div class="lv-note">Ranks are solo queue. Data refreshes at most once a minute.</div>',true);
+  '<div class="lv-note">Ranks are solo queue. Win rate on their champion comes from each player\'s last 8 games (Riot doesn\'t share more than that cheaply). They fill in over the first few minutes, enemies first, so we never hit Riot\'s limit. Hover a tag to see why.</div>',true);
  c.querySelector("#lvX").onclick=close;
  c.querySelector("#lvRefresh").onclick=()=>openLive();
  clearInterval(clockTimer);clock(g.start);clockTimer=setInterval(()=>clock(g.start),1000);
+ startHistory(g);
 }
+/* ---------- Recent games for the tags ----------
+   One page per room fetches them (one small request per player, spaced out so Riot's rate limit
+   is never hit) and shares them in rooms/<C>/liveHist. Everyone else just reads them. If anything
+   fails, the card still works, just without those tags. */
+let curGame=null,fetching=null;
+const HIST_GAP=window.SR_HIST_GAP||20000;
+function pullRoomHist(){
+ const h=API.room()&&API.state().liveHist;
+ if(h&&curGame&&h.gameId===curGame.gameId&&h.p)Object.assign(hist.data,h.p);
+}
+function paintHist(){
+ if(!box||!curGame)return;
+ box.querySelectorAll("[data-hist]").forEach(el=>{
+  const p=(curGame.players||[]).find(x=>x.puuid&&x.puuid===el.dataset.hist);
+  if(p){const h=histHtml(p);if(el._h!==h){el._h=h;el.innerHTML=h;}}
+ });
+}
+async function startHistory(g){
+ curGame=g;
+ if(hist.gameId!==g.gameId)hist={gameId:g.gameId,data:{}};
+ pullRoomHist();paintHist();
+ /* Enemies first: they're the ones worth scouting. */
+ const myTeam=((g.players||[]).find(p=>squadOf(p.riotId))||{}).team;
+ const ps=(g.players||[]).filter(p=>p.puuid).sort((a,b)=>(a.team===myTeam)-(b.team===myTeam));
+ if(!ps.length||fetching===g.gameId)return;
+ if(API.room()){
+  const h=API.state().liveHist;
+  if(h&&h.gameId===g.gameId&&(h.done||(h.by!==me()&&API.now()-(h.ts||0)<60000)))return; // done, or someone else is on it
+  fetching=g.gameId;
+  API.write("liveHist",{gameId:g.gameId,by:me(),ts:API.TS,p:(h&&h.gameId===g.gameId&&h.p)||null});
+ }
+ fetching=g.gameId;
+ /* Two pages can claim at the same moment: wait, then only the one whose claim stuck carries on. */
+ const mineClaim=()=>{const h=API.room()&&API.state().liveHist;return !API.room()||(h&&h.gameId===g.gameId&&h.by===me());};
+ if(API.room()){await new Promise(r=>setTimeout(r,2500));if(!mineClaim()){fetching=null;return;}}
+ for(const p of ps){
+  if(hist.gameId!==g.gameId||!mineClaim())break;
+  if(hist.data[p.puuid])continue;
+  let v;
+  try{
+   const r=await fetch(PROXY+"/history?count=8&puuid="+encodeURIComponent(p.puuid)),d=await r.json().catch(()=>({}));
+   if(!r.ok||d.error){v={err:1};if(/429/.test(d.error||""))break;} // rate limited: stop, try again later
+   else v={games:(d.games||[]).slice(0,8)};
+  }catch(e){v={err:1};}
+  hist.data[p.puuid]=v;
+  if(API.room())API.update({["liveHist/p/"+p.puuid]:v,"liveHist/ts":API.TS}); // ts: still working on it
+  paintHist();
+  /* Up to 9 Riot calls per player; one player every 20 seconds keeps us near half of the
+     personal key's 100 calls per 2 minutes, leaving room for the live game checks. */
+  await new Promise(r=>setTimeout(r,HIST_GAP));
+ }
+ if(hist.gameId===g.gameId&&mineClaim())ps.forEach(p=>{if(!hist.data[p.puuid])hist.data[p.puuid]={err:1};});
+ paintHist();
+ if(fetching===g.gameId)fetching=null;
+ if(API.room()&&hist.gameId===g.gameId&&mineClaim())API.write("liveHist/done",true);
+}
+API.onChange(()=>{if(ov&&curGame){pullRoomHist();paintHist();startHistory(curGame);}});
+
 /* Open the live game: check everyone, then show the card or "nobody's in game". */
 async function openLive(){
  modal('<div class="mg-kicker">📺 Live game</div><h2>Looking for your game…</h2><p class="mg-sub">Checking '+esc(candidates().map(id=>playerNames[id]).join(", "))+'.</p>');
