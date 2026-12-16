@@ -33,6 +33,7 @@ const STRAT=[
  {icon:"🐉",name:"Every dragon",color:"#c4602a",desc:"Take every dragon when it spawns, with everyone there."},
  {icon:"👏",name:"\"wp\" on every kill",short:"\"wp\" on kills",color:"#2a8a7a",desc:"Everyone types \"wp\" in chat whenever an enemy dies."},
  {icon:"🚪",name:"Level 1 invade",color:"#8a2a5a",desc:"Everyone invades at level 1.",sub:INVADE},
+ {icon:"🛟",name:"Play safe",color:"#2a6a8a",desc:"\"Play safe\": 4 or 5 of you dive one lane under their tower, at least 2 or 3 times by 20 minutes."},
  {icon:"🎯",name:"Hunt the ADC",color:"#a82a2a",desc:"After 15 minutes, hunt their ADC. Every ult goes on the ADC."}
 ];
 const WHEELS={
