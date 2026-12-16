@@ -112,7 +112,7 @@ function addGold(delta,why,id){
 document.getElementById("newSession").addEventListener("click",()=>{
  if(!API.room()){soloGold={};saveSolo();redraw();API.toast("New session · gold back to "+START_GOLD);return;}
  if(isHost()&&confirm("New session for the whole room? Everyone's gold goes back to "+START_GOLD+"."))
-  {API.update({gold:null,fbGold:null});if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
+  {API.update({gold:null,fbGold:null,shop:null});if(window.squadPost)window.squadPost("started a new session. Everyone's gold is back to "+START_GOLD+"!","👑 Leader");}
 });
 window.srGold={of:goldOf,add:addGold,cap:BET_CAP};
 
@@ -532,7 +532,7 @@ function redraw(board){
 window.srGambleRedraw=redraw;
 API.onChange(()=>{redraw(false);tick();});
 setInterval(()=>{redraw(false);tick();countdown();},1000);
-window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,addToken:()=>{setTokens(tokens()+1);return true;}};
+window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
