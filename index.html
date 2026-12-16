@@ -416,7 +416,12 @@ const rules=[
  "One of your first 3 items has to be on support page",
  "Type in all chat every couple minutes",
  "Ping the jungler every 2 minutes",
- "Play with the map at max scale"
+ "Play with the map at max scale",
+ "Don't ping at all this game",
+ "Ping On My Way on a lane you're not near every 5 minutes",
+ "Buy Cull or Dark Seal at some point (not as your starting item)",
+ "Type \"my bad\" in team chat every time you die",
+ "Type \"so balanced\" in all chat every time you die"
 ];
 /* Jackpot wheel per player: 90% main pick, 9% second, 1% Yuumi. */
 const jackpots={adam:[["Ezreal",90],["Rumble",9],["Yuumi",1]],cody:[["Talon",90],["Rumble",9],["Yuumi",1]],matt:[["Cho'Gath",90],["Rumble",9],["Yuumi",1]],jack:[["Tryndamere",90],["Rumble",9],["Yuumi",1]],lane:[["Yasuo",90],["Master Yi",9],["Yuumi",1]],cory:[["Jinx",90],["Jhin",9],["Yuumi",1]]};
@@ -881,6 +886,7 @@ document.querySelectorAll("#roles .role").forEach(btn=>btn.addEventListener("cli
 <script src="minigames.js"></script>
 <script src="squad.js"></script>
 <script src="gamble.js"></script>
+<script src="results.js"></script>
 <script src="duels.js"></script>
 <script src="feedback.js"></script>
 <script src="live.js"></script>

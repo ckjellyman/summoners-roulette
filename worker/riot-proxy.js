@@ -1,0 +1,103 @@
+// riot-proxy: the Cloudflare Worker that keeps the Riot API key secret and hands the website only game data.
+// Paste this into the worker's code editor in Cloudflare and Deploy. The key is NOT in here:
+// it lives in the worker's settings as a secret named RIOT_KEY.
+//
+// /live?riotId=Name%23TAG   -> the game that player is in right now (10 players, champs, ranks)
+// /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
+//                              team objectives, surrender. Used to settle bets and check challenges.
+const SITE = "https://ckjellyman.github.io"; // only our site may use this
+const REGION = "https://na1.api.riotgames.com", ACCOUNTS = "https://americas.api.riotgames.com";
+
+export default {
+  async fetch(req, env, ctx) {
+    const origin = req.headers.get("Origin") || "";
+    const cors = { "Access-Control-Allow-Origin": origin === SITE ? SITE : "null", "Content-Type": "application/json" };
+    const out = (data, status = 200, maxAge = 0) =>
+      new Response(JSON.stringify(data), { status, headers: { ...cors, "Cache-Control": "max-age=" + maxAge } });
+    if (req.method === "OPTIONS") return new Response(null, { headers: { ...cors, "Access-Control-Allow-Methods": "GET" } });
+
+    // Reuse an answer for a minute so 5 friends loading at once don't hit Riot's rate limit.
+    const cache = caches.default, hit = await cache.match(req.url);
+    if (hit) { const r = new Response(hit.body, hit); r.headers.set("Access-Control-Allow-Origin", cors["Access-Control-Allow-Origin"]); return r; }
+
+    const riot = async (u) => {
+      const r = await fetch(u, { headers: { "X-Riot-Token": env.RIOT_KEY } });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("Riot said " + r.status);
+      return r.json();
+    };
+    try {
+      const url = new URL(req.url), [name, tag] = (url.searchParams.get("riotId") || "").split("#");
+      if (!name || !tag) return out({ error: "Use ?riotId=Name%23TAG" }, 400);
+      const acc = await riot(`${ACCOUNTS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
+      if (!acc) return out({ error: "Riot ID not found" }, 404);
+      let res;
+
+      if (url.pathname === "/live") {
+        const g = await riot(`${REGION}/lol/spectator/v5/active-games/by-summoner/${acc.puuid}`);
+        if (!g) res = out({ inGame: false }, 200, 30);
+        else {
+          const players = await Promise.all(g.participants.map(async (p) => {
+            const ranks = (p.puuid && await riot(`${REGION}/lol/league/v4/entries/by-puuid/${p.puuid}`)) || [];
+            const solo = ranks.find((r) => r.queueType === "RANKED_SOLO_5x5");
+            const mastery = p.puuid && await riot(`${REGION}/lol/champion-mastery/v4/champion-masteries/by-puuid/${p.puuid}/by-champion/${p.championId}`);
+            return {
+              riotId: p.riotId || "Hidden", team: p.teamId, championId: p.championId,
+              spells: [p.spell1Id, p.spell2Id], keystone: p.perks && p.perks.perkIds && p.perks.perkIds[0],
+              rank: solo ? { tier: solo.tier, div: solo.rank, lp: solo.leaguePoints, wins: solo.wins, losses: solo.losses } : null,
+              mastery: mastery ? { level: mastery.championLevel, points: mastery.championPoints } : null,
+            };
+          }));
+          res = out({ inGame: true, gameId: g.gameId, queue: g.gameQueueConfigId, start: g.gameStartTime, players }, 200, 60);
+        }
+      } else if (url.pathname === "/match") {
+        const ids = await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?count=1`);
+        const m = ids && ids[0] && await riot(`${ACCOUNTS}/lol/match/v5/matches/${ids[0]}`);
+        if (!m) res = out({ error: "No recent match" }, 404);
+        else {
+          const me = m.info.participants.find((p) => p.puuid === acc.puuid);
+          const team = m.info.teams.find((t) => t.teamId === me.teamId), o = team.objectives;
+          const enemy = m.info.teams.find((t) => t.teamId !== me.teamId);
+
+          // Items bought and when (seconds into the game), from the match timeline. Undos are taken back out.
+          const buys = {};
+          try {
+            const tl = await riot(`${ACCOUNTS}/lol/match/v5/matches/${ids[0]}/timeline`);
+            for (const f of (tl && tl.info.frames) || []) for (const e of f.events || []) {
+              const list = (buys[e.participantId] = buys[e.participantId] || []);
+              if (e.type === "ITEM_PURCHASED") list.push([e.itemId, Math.round(e.timestamp / 1000)]);
+              if (e.type === "ITEM_UNDO" && e.beforeId) {
+                const i = list.map((x) => x[0]).lastIndexOf(e.beforeId);
+                if (i >= 0) list.splice(i, 1);
+              }
+            }
+          } catch (e) { /* no timeline: items just can't be checked */ }
+
+          const pings = (p) => Object.keys(p).filter((k) => /Pings$/.test(k)).reduce((s, k) => s + (p[k] || 0), 0);
+          res = out({
+            matchId: m.metadata.matchId, end: m.info.gameEndTimestamp,
+            seconds: m.info.gameDuration, minutes: Math.round(m.info.gameDuration / 60),
+            win: team.win, surrender: !!(me.gameEndedInSurrender || me.gameEndedInEarlySurrender),
+            team: { kills: o.champion.kills, firstBlood: o.champion.first, dragons: o.dragon.kills, firstDragon: o.dragon.first,
+                    barons: o.baron.kills, firstTower: o.tower.first, grubs: o.horde ? o.horde.kills : 0,
+                    inhibsLost: enemy ? enemy.objectives.inhibitor.kills : 0 },
+            players: m.info.participants.map((p) => ({
+              riotId: p.riotIdGameName + "#" + p.riotIdTagline, team: p.teamId, champion: p.championName, role: p.teamPosition,
+              k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled + p.neutralMinionsKilled,
+              doubles: p.doubleKills, multi: p.largestMultiKill, firstBlood: p.firstBloodKill,
+              vision: p.visionScore, gold: p.goldEarned, dmg: p.totalDamageDealtToChampions,
+              wards: p.wardsPlaced, controlWards: p.visionWardsBoughtInGame,
+              pings: pings(p), omw: p.onMyWayPings || 0,
+              spells: [p.summoner1Id, p.summoner2Id],
+              items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5, p.item6],
+              buys: buys[p.participantId] || [],
+            })),
+          }, 200, 300);
+        }
+      } else res = out({ error: "Unknown path" }, 404);
+
+      if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
+      return res;
+    } catch (e) { return out({ error: e.message }, 502); }
+  },
+};
