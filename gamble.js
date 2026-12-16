@@ -192,7 +192,7 @@ lockBtn.onclick=()=>{
 };
 /* While you're locked in the wheel can't be spun or rerolled. When the next game starts
    you're unlocked and sent back to the Main Wheel. */
-let wasLocked=null;
+let wasLocked=null,wentBack=false;
 function enforceLock(){
  const L=lockedFor(me());
  if(L){
@@ -203,13 +203,16 @@ function enforceLock(){
   if(!busy&&resultBox.textContent.indexOf("🔒")<0)resultBox.textContent="🔒 Locked in. Good luck this game!";
  }else{
   lockBar.classList.add("hidden");
-  if(wasLocked===true&&!busy){goMain();resultBox.textContent="New game! Spin your wheel.";}
+  if(wasLocked===true&&!busy){goMain();resultBox.textContent=wentBack?"Back on the Main Wheel. Spin when you're ready.":"New game! Spin your wheel.";}
+  wentBack=false;
  }
  wasLocked=L;
 }
 
 /* ---------- ⏭ Skip the wheel: play the game, just do bets and the live game ----------
-   Locks you in with no champion or rule, so you don't hold up bets. Until bets open you can go back. */
+   Locks you in with no champion or rule, so you don't hold up bets.
+   ↩ Back to the Main Wheel: anyone skipping or on a team wheel can go back to their own wheel, no reroll needed,
+   until the game is over. */
 const skipBtn=document.createElement("button");skipBtn.type="button";skipBtn.className="btn secondary small hidden";skipBtn.id="skipWheel";skipBtn.textContent="⏭ Skip the wheel · just bets";
 actions.appendChild(skipBtn);
 const unskipBtn=document.createElement("button");unskipBtn.type="button";unskipBtn.className="btn secondary small hidden";unskipBtn.id="unskipWheel";unskipBtn.textContent="↩ Back to the Main Wheel";
@@ -225,14 +228,17 @@ skipBtn.onclick=()=>{
  tick();
 };
 unskipBtn.onclick=()=>{
- const c=card(me());if(!c||!c.lock||c.lock.kind!=="skip"||round().phase!=="pick")return;
- U({["current/"+me()+"/locked"]:false,["current/"+me()+"/lock"]:null});
- if(window.squadPost)window.squadPost("is back on the wheel","⏭ Skip");
+ const c=card(me()),ph=round().phase;if(!c||!c.lock||!BACK_KINDS.includes(c.lock.kind)||!BACK_PHASES.includes(ph))return;
+ const kind=c.lock.kind,u={["current/"+me()+"/locked"]:false,["current/"+me()+"/lock"]:null,["current/"+me()+"/steps"]:null};
+ if(kind==="team")u["round/teamOut/"+me()]=true;
+ wentBack=true;U(u);goMain();
+ if(window.squadPost)window.squadPost(kind==="team"?"left the team wheel and is spinning their own wheel":"is back on the wheel","↩ Main Wheel");
 };
+const BACK_KINDS=["skip","team"],BACK_PHASES=["pick","bet"];
 function drawSkip(){
  const L=lockedFor(me()),l=L?card(me()).lock||{}:{},ph=round().phase;
  skipBtn.classList.toggle("hidden",!(!L&&!busy&&ph==="pick"));
- unskipBtn.classList.toggle("hidden",!(L&&l.kind==="skip"&&ph==="pick"));
+ unskipBtn.classList.toggle("hidden",!(L&&BACK_KINDS.includes(l.kind)&&BACK_PHASES.includes(ph)));
 }
 
 /* ---------- Solo gamble tokens: one per game, bank up to 3 ---------- */
