@@ -287,19 +287,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 const mainEntries=[
  {id:"fun",label:"Fun wheel",weight:1.4,color:"#4438c8"},
  {id:"jackpot",label:"Jackpot wheel",weight:0.2,color:"#a89a00"},
- {id:"choiceRules",label:"Rules Wheel",weight:1.4,color:"#8523a8"},
- {id:"ownChoice",label:"",weight:0.225,color:"#159b35"},
+ {id:"choiceRules",label:"Rules Wheel",weight:1.3,color:"#8523a8"},
+ {id:"ownChoice",label:"",weight:1.2,color:"#159b35"},
  {id:"choice",label:"",weight:0.5,color:"#20bcae"},
  {id:"choiceAlt",label:"",weight:0.5,color:"#c47a32"},
- {id:"low",label:"The low wheel",weight:0.9,color:"#4b2110"}
+ {id:"low",label:"The low wheel",weight:0.8,color:"#4b2110"}
 ];
 const wheelData={
  fun:{
-  top:["Mathematically Correct Pantheon","Tank / Norm Fiddle","Grasp Karma","3 Cull Urgot","AP / Big A Nasus","On Hit Lulu","AD/AP Thresh","Tankplank","AP / Full Shred / Heal Morde for the End","AP Skarner","AD Nidalee","Heal Lee Sin","AD Fizz","Tank HS / AD Teemo","AP Tahm","Lethality Illaoi","AP Trynd","On Hit Bard","Crit Olaf","Normal Vayne","Tank Jayce"],
+  top:["Mathematically Correct Pantheon","Tank / Norm Fiddle","Grasp Karma","3 Cull Urgot","AP / Big A Nasus","On Hit Lulu","AD/AP Thresh","Tankplank","AP / Full Shred / Heal Morde for the End","AP Skarner","AD Nidalee","Heal Lee Sin","AD Fizz","Tank HS / AD Teemo","AP Tahm","Lethality Illaoi","AP Trynd","On Hit Bard","Crit Olaf","Normal Vayne","Tank Jayce","Thief Ornn"],
   jungle:["Fizz","Bad AP or Good AP Shen","Twitch","AP Malphite","AP Gnar","AP Briar","On Hit Daisy","Mosquito Kha'Zix","Elise Big Autos","AD Sylas","Nuclear Bear","AP Rammus","AD Skarner","AP Zac","Movement Speed Warwick","Lethality Sion"],
-  mid:["Full AP Galio","Tank Azir","Triple Tear Ryze","AP Ezreal","AD Ahri","AP Irelia","AP Akshan","AP Kog'Maw","Lethality Vi","AP Xin Zhao","Heal Trundle","AP Ashe","Lethality Jhin","Tank Morgana","Lethality Yone","AD LeBlanc","Lethality / AP Wukong"],
-  adc:["Lethality Vayne","Lethality Jinx","Chinese AP Kai'Sa","AP-ish Kalista","Any Mage Bot","Yasuo","AD Twisted Fate","Lethality Ashe","AP Varus","The Fast Jhin","Mathematically Correct Jhin","Riven","Crit Jayce","AD Kennen"],
-  support:["Sett","Full AP Amumu","Heartsteel Pyke","Heal Brand","AP MF","AP Twitch","Eclipse Leona","Eclipse Nautilus","Damage Sona","AP Maokai","AP Alistar","AP Senna","AP Blitz","Lee Sin AD or AP","AP Jarvan","Orianna"]
+  mid:["Full AP Galio","Tank Azir","Triple Tear Ryze","AP Ezreal","AD Ahri","AP Irelia","AP Akshan","AP Kog'Maw","Lethality Vi","AP Xin Zhao","Heal Trundle","AP Ashe","Lethality Jhin","Tank Morgana","Lethality Yone","AD LeBlanc","Lethality / AP Wukong","Nuclear Blitzcrank","HP Regen Sett"],
+  adc:["Lethality Vayne","Lethality Jinx","Chinese AP Kai'Sa","AP-ish Kalista","Any Mage Bot","Yasuo","AD Twisted Fate","Lethality Ashe","AP Varus","Jhin","Riven","Crit Jayce","AD Kennen"],
+  support:["Sett","Full AP Amumu","Heartsteel Pyke","Heal Brand","AP MF","AP Twitch","Eclipse Leona","Eclipse Nautilus","Damage Sona","AP Maokai","AP Alistar","AP Senna","AP Blitz","Lee Sin AD or AP","AP Jarvan","Orianna","Kayle Support","Lethality Ezreal"]
  },
 };
 const list=(names)=>names.map((name,i)=>[name,Math.round((1.5-i*0.1)*10)/10]);
