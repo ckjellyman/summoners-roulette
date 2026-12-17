@@ -1,21 +1,28 @@
 # Build to-do
 
 Champions that still need another build (alternate tabs). Main goal: a **tankier option** for one
-friend on some of them, not all. "Maybe" = look at it, not required.
+friend on some of them, not all. "Maybe" = look at it, not required. The user writes these builds;
+these are their notes so far.
 
-Done in Dec 2026: Twitch jungle + support (both have two now), Zeri (Triforce + AP), Heartsteel
-Illaoi / Bard / Vi / LeBlanc / Maokai, AD Malphite, Bruiser Kha'Zix, Heal Volibear, AP Mid
-Blitzcrank, Tank Yone, Artillery (E max) Kog'Maw.
+Done in Dec 2026: Twitch jungle + support have two builds each, Jhin ADC is one entry with two tabs.
 
-## Still open
-- Pantheon: maybe an AP build (his kit barely scales with AP, only R does, so it'd be a meme build)
-- Rammus jungle (user mentioned MS Rammus)
-- Volibear AP / lethality, Wukong AP / lethality (mentioned earlier)
+## Ideas from the user
+- Zeri (new ADC): old-school Triforce + Titanic Hydra. Think about Experimental Hexplate, and it
+  surely needs Runaan's Hurricane. Maybe an AP build too
+- Malphite jungle: crit build with Infinity Edge and the crit item that empowers autos after ulting
+- Kha'Zix jungle: bruiser, leaning into Grasp of the Undying and Eclipse
+- Volibear jungle: heal-heavy, maybe Grasp of the Undying. No Warmog's
+- Heartsteel versions: Illaoi, Bard, Vi, LeBlanc, Maokai
+- Blitzcrank mid: a normal AP build too
+- Yone mid: a tank build (fairly normal items for him)
+- Kog'Maw mid: normal AP build that builds Tear and maxes E (current build's strength is W)
+- Pantheon: maybe an AP build (only his R really scales with AP)
+- Tankier bot builds, maybe: Ashe, Kalista, Vayne
+
+## Still open from earlier
+- Rammus jungle (MS Rammus), Volibear AP / lethality, Wukong AP / lethality
 - Akshan mid: needs to be looked at
 - Jayce (top Tank, ADC Crit)
 - Jarvan IV, Orianna support
-- Tankier bot builds, maybe: Ashe, Kalista, Vayne
-- Jhin: two separate ADC entries (The Fast Jhin, Mathematically Correct Jhin). User will look at
-  merging them into one entry with two tabs
 - More junglers and more ADCs in general
 - Crit Aatrox (not on any lane yet), maybe
