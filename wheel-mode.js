@@ -1,13 +1,12 @@
 (function(){
 /* 🎚 Main wheel preset picker (top-left of the wheel). Chaos / Balanced / Picks, see WHEEL_MODES in index.html.
-   In a room the choice is shared (room/wheelMode) so everyone spins the same wheel; solo it's saved on this phone. */
+   Each player picks their own; it's saved on their phone and only changes their own wheel. */
 const area=document.querySelector(".built-wheel-area");if(!area||typeof WHEEL_MODES==="undefined")return;
-const API=window.squadAPI;
 const st=document.createElement("style");st.textContent=`.mode-pick{position:absolute;top:6px;left:6px;z-index:3}.mode-pick .snd-menu{left:0;right:auto}
 .mode-pick small{display:block;font-weight:600;color:#a09b8c;font-size:.7rem}`;document.head.appendChild(st);
 const box=document.createElement("div");box.className="mode-pick";area.appendChild(box);
 const pct=k=>{const w=WHEEL_MODES[k].w,t=Object.values(w).reduce((a,b)=>a+b,0);return Math.round(w.ownChoice/t*100);};
-let open=false,last=wheelMode();
+let open=false;
 function draw(){
  const m=wheelMode();
  box.innerHTML='<button class="snd-btn" type="button" aria-label="Wheel odds">'+WHEEL_MODES[m].name+'</button>'+
@@ -21,11 +20,11 @@ box.addEventListener("click",e=>{
  const b=e.target.closest("[data-m]");
  if(!b){open=!open;draw();return;}
  const k=b.dataset.m;open=false;
- if(API&&API.room()){API.update({wheelMode:k});if(window.squadPost)window.squadPost("set the Main Wheel to "+WHEEL_MODES[k].name,"Wheel odds");}
- try{localStorage.setItem("srWheelMode",k);}catch(x){}
- last=k;draw();redrawWheel();
+ try{localStorage.setItem("srWheelMode:"+currentPlayer,k);}catch(x){}
+ draw();redrawWheel();
 });
 document.addEventListener("click",e=>{if(open&&!box.contains(e.target)){open=false;draw();}});
-if(API)API.onChange(()=>{const m=wheelMode();if(m!==last){last=m;draw();redrawWheel();}});
 draw();redrawWheel();
+/* Switching who is playing shows that player's own preset. */
+const sel=document.getElementById("playerSelect");if(sel)sel.addEventListener("change",()=>setTimeout(()=>{draw();redrawWheel();},0));
 })();

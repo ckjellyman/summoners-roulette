@@ -407,16 +407,14 @@ function resetSessions(){
 }
 const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:currentPlayer==="lane"?{own:"Lane’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cory"?{own:"Coreigh’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
 const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8","Jack’s Choice":"#d9480f","Lane’s Choice":"#c2255c","Coreigh’s Choice":"#1098ad"};
-/* Main wheel presets (🎚 picker on the wheel, wheel-mode.js). In a room the whole room shares one. */
+/* Main wheel presets (🎚 picker on the wheel, wheel-mode.js). Each player picks their own, saved on their phone. */
 const WHEEL_MODES={
  chaos:{name:"🌪️ Chaos",w:{fun:1.5,jackpot:0.2,choiceRules:1.4,ownChoice:0.225,choice:0.5,choiceAlt:0.5,low:0.9}},
  balanced:{name:"⚖️ Balanced",w:{fun:1.4,jackpot:0.2,choiceRules:1.3,ownChoice:1.2,choice:0.5,choiceAlt:0.5,low:0.8}},
  picks:{name:"🤝 Picks",w:{fun:5,jackpot:3,choiceRules:6,ownChoice:50,choice:18,choiceAlt:18,low:0}}
 };
 function wheelMode(){
- const API=window.squadAPI,r=API&&API.room()&&(API.state()||{}).wheelMode;
- if(r&&WHEEL_MODES[r])return r;
- try{const v=localStorage.getItem("srWheelMode");if(WHEEL_MODES[v])return v;}catch(e){}
+ try{const v=localStorage.getItem("srWheelMode:"+currentPlayer);if(WHEEL_MODES[v])return v;}catch(e){}
  return "balanced";
 }
 const getMainEntries=()=>mainEntries.map(e=>({...e,weight:WHEEL_MODES[wheelMode()].w[e.id]})).filter(e=>e.weight>0).map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="fun"?"#173b6c":e.id==="low"?"#754052":choiceColors[label]||e.color;return {...e,label,color};});
