@@ -15,11 +15,11 @@ const TELEPORT=12,HEARTSTEEL=3084;
 
 const COMP=[
  {icon:"🥷",name:"All stealth",color:"#4b3a7a",champs:["Twitch","Teemo","Shaco","Evelynn","Akshan","Vayne","Rengar","Kha'Zix","Akali","Wukong","LeBlanc","Pyke","Kai'Sa","Senna","Viego","Talon","Neeko","Qiyana"],extra:["Galio","Shen","Orianna"],extraNote:"Combo picks to go with the stealth"},
- {icon:"🍄",name:"All yordles",color:"#5d8a3a",champs:["Teemo","Tristana","Veigar","Lulu","Poppy","Corki","Heimerdinger","Kennen","Rumble","Ziggs","Gnar","Fizz","Kled","Vex","Amumu","Yuumi"]},
+ {icon:"🍄",name:"All yordles",color:"#5d8a3a",hideList:true,note:"Any yordle.",champs:["Teemo","Tristana","Veigar","Lulu","Poppy","Corki","Heimerdinger","Kennen","Rumble","Ziggs","Gnar","Fizz","Kled","Vex","Amumu","Yuumi"]},
  {icon:"🏹",name:"All marksmen",color:"#a8692a",tag:"Marksman",note:"Any champion Riot calls a marksman.",champs:["Jinx","Caitlyn","Ashe","Vayne","Draven","Ezreal","Jhin","Kai'Sa","Lucian","Miss Fortune","Sivir","Tristana","Twitch","Varus","Xayah","Zeri","Aphelios","Kalista","Kog'Maw","Samira","Nilah","Smolder","Corki","Senna","Quinn","Graves","Kindred"]},
  {icon:"🪝",name:"All hooks",color:"#2f7f8a",champs:["Thresh","Nautilus","Pyke","Blitzcrank","Darius","Ivern","Kalista","Urgot","Skarner"]},
  {icon:"🌍",name:"All global ults",short:"Global ults",color:"#2f5fa8",champs:["Shen","Pantheon","Twisted Fate","Briar","Xerath","Gangplank","Ezreal","Ashe","Jinx","Draven","Ziggs","Karthus","Soraka","Nocturne","Senna"]},
- {icon:"🛡️",name:"All supports",color:"#3f9a6a",tag:"Support",note:"Any support. Someone still has to go top and jungle.",champs:["Thresh","Leona","Nautilus","Lulu","Janna","Nami","Soraka","Sona","Yuumi","Karma","Morgana","Blitzcrank","Braum","Rakan","Pyke","Bard","Zyra","Brand","Taric","Alistar","Rell","Milio","Renata Glasc","Seraphine","Senna","Zilean"]},
+ {icon:"🛡️",name:"All supports",color:"#3f9a6a",hideList:true,tag:"Support",note:"Any support. Someone still has to go top and jungle.",champs:["Thresh","Leona","Nautilus","Lulu","Janna","Nami","Soraka","Sona","Yuumi","Karma","Morgana","Blitzcrank","Braum","Rakan","Pyke","Bard","Zyra","Brand","Taric","Alistar","Rell","Milio","Renata Glasc","Seraphine","Senna","Zilean"]},
  {icon:"❤️",name:"All Heartsteel",color:"#a83a4a",note:"Any champion. Everyone builds Heartsteel.",champs:[]},
  {icon:"💀",name:"Revives and death passives",short:"Revives",color:"#5a5a6a",champs:["Zac","Sion","Kog'Maw","Zilean","Anivia","Akshan","Kindred","Karthus","Taric","Kayle","Tryndamere","Renata Glasc"]},
  {icon:"💨",name:"Run fast",color:"#c4a32a",note:"Team speed buffs or just fast.",champs:["Kled","Karma","Zilean","Master Yi","Nami","Nunu","Sivir","Rakan","Olaf","Hecarim","Rammus","Singed","Bard","Janna","Lulu"]}
@@ -71,8 +71,11 @@ function buy(type){
 /* ---------- The shared spin ---------- */
 const css=`
 .tm-card{width:min(100%,520px)}
-.tm-wheel{position:relative;width:min(78vw,300px);height:min(78vw,300px);margin:10px auto 6px}
-.tm-wheel canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px #c8aa6e,0 0 30px #0ac8b955;transition:transform 5s cubic-bezier(.12,.72,.08,1)}
+.mg-overlay.tm-ov{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.88)}
+.tm-card{overflow-x:hidden}
+.tm-wheel{position:relative;width:min(78vw,300px);height:min(78vw,300px);margin:14px auto 6px}
+.tm-disc{width:100%;height:100%;border-radius:50%;overflow:hidden;contain:paint;box-shadow:0 0 0 5px #c8aa6e,0 0 30px #0ac8b955}
+.tm-wheel canvas{display:block;width:100%;height:100%;will-change:transform;transition:transform 5s cubic-bezier(.12,.72,.08,1)}
 .tm-wheel i{position:absolute;left:50%;top:-10px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #f1d99a;filter:drop-shadow(0 2px 3px #000)}
 .tm-res{min-height:1.5em;font:800 1.2rem Georgia,serif;color:#f1d99a;margin-top:6px}
 .tm-desc{color:#cdbe91;margin:6px 0}
@@ -88,15 +91,15 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 function champImg(name){
  const champs=(typeof riotAssets!=="undefined"&&riotAssets.champions)||{};
  const c=Object.values(champs).find(x=>norm(x.name)===norm(name)||norm(x.id)===norm(name)||norm(x.name).startsWith(norm(name)));
- return c&&typeof ddragonRoot!=="undefined"?ddragonRoot+"/img/champion/"+c.image.full:"";
+ return c&&typeof ddragonRoot!=="undefined"&&riotAssets.version?ddragonRoot+riotAssets.version+"/img/champion/"+c.image.full:"";
 }
 function champChips(list){
- return '<div class="tm-champs">'+list.map(n=>{const u=champImg(n);return '<span>'+(u?'<img src="'+u+'" alt="">':'')+esc(n)+'</span>';}).join("")+'</div>';
+ return '<div class="tm-champs">'+list.map(n=>{const u=champImg(n);return '<span>'+(u?'<img src="'+u+'" alt="" onerror="this.remove()">':'')+esc(n)+'</span>';}).join("")+'</div>';
 }
 function resultHtml(t){
  const s=sliceOf(t),w=WHEELS[t.type];if(!s)return "";
  let h='<div class="tm-desc">'+(t.type==="comp"?esc(s.note||"Everyone plays one of these."):esc(s.desc)+(t.sub?" Where: <b>"+esc(t.sub)+"</b>.":""))+'</div>';
- if(t.type==="comp"&&s.champs.length)h+=champChips(s.champs);
+ if(t.type==="comp"&&s.champs.length&&!s.hideList)h+=champChips(s.champs);
  if(s.extra)h+='<div class="tm-sub">'+esc(s.extraNote||"Also fits")+'</div>'+champChips(s.extra);
  h+='<p class="mg-sub" style="margin-top:10px">'+(t.type==="strat"?"Pick any champions you want. ":"")+'Everyone who does it gets <b class="gb-gold">+'+TEAM_GOLD+'</b> gold. '+(canRiot(t)?"📡 Riot checks it after the game.":"After the game you each say if you did it.")+'</p>';
  return h;
@@ -117,9 +120,9 @@ let ov=null;
 function overlay(t,animate){
  if(ov)ov.remove();
  const w=WHEELS[t.type];
- ov=document.createElement("div");ov.className="mg-overlay";
+ ov=document.createElement("div");ov.className="mg-overlay tm-ov";
  ov.innerHTML='<div class="mg-card tm-card"><div class="mg-kicker">'+w.icon+' Team wheel · bought by '+esc(playerNames[t.by]||t.by)+'</div><h2>'+w.title+'</h2>'+
-  '<p class="mg-sub">'+esc(w.desc)+'</p><div class="tm-wheel"><canvas width="600" height="600"></canvas><i></i></div><div class="tm-res">&nbsp;</div><div class="tm-body"></div>'+
+  '<p class="mg-sub">'+esc(w.desc)+'</p><div class="tm-wheel"><div class="tm-disc"><canvas width="600" height="600"></canvas></div><i></i></div><div class="tm-res">&nbsp;</div><div class="tm-body"></div>'+
   '<button class="btn'+(animate?' hidden':'')+'" type="button" data-tmx>Let\'s go</button></div>';
  document.body.appendChild(ov);
  const cv=ov.querySelector("canvas"),N=w.list.length,segDeg=360/N;
