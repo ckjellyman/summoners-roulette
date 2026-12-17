@@ -177,11 +177,11 @@ function listen(){
 }
 const listeners=[];
 function notify(){listeners.forEach(f=>{try{f();}catch(e){console.error(e);}});}
-function heartbeat(){if(room)put("players/"+me(),{name:nameOf(me()),seen:TS});}
+function heartbeat(){if(room)try{localStorage.setItem("srRoomAt",Date.now());}catch(e){}if(room)put("players/"+me(),{name:nameOf(me()),seen:TS});}
 function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 async function join(code){
  room=code;state={};seenInbox=new Set();feedShown=new Set();firstLoad=true;
- try{localStorage.setItem("srRoom",code);}catch(e){}
+ try{localStorage.setItem("srRoom",code);localStorage.setItem("srRoomAt",Date.now());}catch(e){}
  const q=new URLSearchParams(location.search);q.set("room",code);history.replaceState(null,"","?"+q.toString());
  /* Clock skew vs the server, so "online" and "x minutes ago" are right on every phone. */
  try{const r=await fetch(DB+"/.info/serverTimeOffset.json");skew=Number(await r.json())||0;}catch(e){}
@@ -259,7 +259,11 @@ document.getElementById("playerSelect").addEventListener("change",()=>{if(room){
 /* Best effort: show as offline right away when the page closes. */
 addEventListener("pagehide",()=>{if(room)fetch(url("players/"+me()),{method:"DELETE",keepalive:true}).catch(()=>{});});
 
-const startRoom=(q.get("room")||"").toUpperCase()||(()=>{try{return localStorage.getItem("srRoom")||"";}catch(e){return"";}})();
+/* A room you were in more than 8 hours ago is treated as last night's: don't drop back into it.
+   A fresh invite link (a different code in ?room=) still joins. */
+const STALE=8*3600e3,stale=code=>{try{const at=localStorage.getItem("srRoomAt");return !!at&&localStorage.getItem("srRoom")===code&&Date.now()-at>STALE;}catch(e){return false;}};
+let startRoom=(q.get("room")||"").toUpperCase()||(()=>{try{return localStorage.getItem("srRoom")||"";}catch(e){return"";}})();
+if(startRoom&&stale(startRoom)){startRoom="";try{localStorage.removeItem("srRoom");}catch(e){}q.delete("room");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:""));}
 /* Rejoin automatically only if we know who you are; otherwise ask first. */
 if(/^[A-Z0-9]{4}$/.test(startRoom)){
  const w=savedWho();
