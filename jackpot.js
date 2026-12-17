@@ -96,12 +96,12 @@ function splash(name){
 function reveal(label){
  const list=(typeof jackpots!=="undefined"&&(jackpots[currentPlayer]||jackpots.adam))||[];
  const i=list.findIndex(([c])=>c===label),w=i>=0?list[i][1]:0;
- const tier=w&&w<=2?{cls:"legend",t:"Legendary · "+w+"% chance",colors:RAINBOW,n:220}:w&&w<=15?{cls:"rare",t:"✨ Rare jackpot · "+w+"% chance",colors:GOLD.concat(["#5cc8ff","#c58bff"]),n:160}:{cls:"",t:"💎 Jackpot",colors:GOLD,n:110};
+ const tier=w&&w<=2?{cls:"legend",t:"Legendary jackpot",colors:RAINBOW,n:220}:w&&w<=15?{cls:"rare",t:"✨ Rare jackpot",colors:GOLD.concat(["#5cc8ff","#c58bff"]),n:160}:{cls:"",t:"💎 Jackpot",colors:GOLD,n:110};
  const o=document.createElement("div");o.className="jp-reveal";
  const img=splash(label);
  o.innerHTML='<div class="jp-card '+tier.cls+'">'+(img?'<img src="'+img+'" alt="">':'<img alt="">')+'<div class="jp-shine"></div>'+
-  '<div class="jp-cap"><div class="jp-tier">'+tier.t+'</div><div class="jp-name">'+String(label).replace(/[<>&]/g,"")+'</div><div class="jp-tap">Tap to continue</div></div></div>';
- document.body.appendChild(o);o.onclick=()=>o.remove();
+  '<div class="jp-cap"><div class="jp-tier">'+tier.t+'</div><div class="jp-name">'+String(label).replace(/[<>&]/g,"")+'</div><div class="jp-tap">Tap to close</div></div></div>';
+ document.body.appendChild(o);o.onclick=()=>o.remove();setTimeout(()=>{o.style.transition="opacity .4s";o.style.opacity="0";setTimeout(()=>o.remove(),400);},4500);
  rain(tier.n,tier.colors);
  if(window.wheelFanfare)window.wheelFanfare();
  if(tier.cls==="legend")setTimeout(()=>{if(window.wheelFanfare)window.wheelFanfare();rain(160,RAINBOW);},900);

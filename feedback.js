@@ -42,6 +42,12 @@ const COMPLIMENTS=[
 const HYPE=["Certified good game. 🏆","That's a highlight-reel game right there.","MVP behavior. Screenshot the scoreboard.","You're on fire. Queue again immediately."];
 
 const css=`
+.fb-bar{position:fixed;left:50%;bottom:12px;z-index:1050;width:min(94vw,420px);transform:translateX(-50%);padding:10px 12px 6px;background:linear-gradient(155deg,#17243a,#09111e);border:1px solid #c8aa6e;border-radius:14px;box-shadow:0 10px 30px #000c;color:#f0e6d2;animation:fbUp .3s ease-out}
+.fb-bar.out{opacity:0;transform:translate(-50%,20px);transition:.25s}
+@keyframes fbUp{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translateX(-50%)}}
+.fb-bar-top{display:flex;align-items:center;gap:8px;font-size:.92rem}.fb-bar-top b:first-child{flex:0 1 auto}
+.fb-bar-x{margin-left:auto;border:none;background:none;color:#a09b8c;font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px}
+.fb-bar .fb-faces{margin:6px 0 4px}.fb-bar .fb-faces button{font-size:1.5rem;padding:4px 0}
 .fb-faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
 .fb-faces button{font-size:1.9rem;padding:6px 0;border-radius:10px;border:1px solid #45566d;background:#101c2c;cursor:pointer;transition:.12s;position:relative}
 .fb-faces button small{position:absolute;right:4px;bottom:2px;font:700 .65rem system-ui;color:#a09b8c}
@@ -75,16 +81,20 @@ function modal(html){
 }
 const close=()=>{if(ov){ov.remove();ov=null;}};
 
-/* 😃 The face rating pops up by itself at the end of each game (once your K/D/A is in). */
+/* 😃 The face rating slides up as a small bar at the end of each game (once your K/D/A is in).
+   It doesn't block anything: tap a face to answer, × to skip, or just ignore it. */
+let bar=null;
 window.openRating=function(){
- let rating=0;const paid=paidThisSession();
- const c=modal('<div class="mg-kicker">🏁 Game over</div><h2>How did that game feel?</h2>'+
-  '<p class="mg-sub">1 is furious, 10 is the best night ever.'+(paid?'':' <b class="gb-gold">+'+REWARD+' gold</b> for answering (once a session).')+'</p>'+
-  '<div class="fb-faces">'+FACES.map((f,i)=>'<button type="button" data-r="'+(i+1)+'" title="'+(i+1)+'/10">'+f+'<small>'+(i+1)+'</small></button>').join("")+'</div>'+
-  '<div class="mg-row"><button class="btn" id="fbSend" type="button" disabled>Send</button><button class="btn secondary" id="fbX" type="button">Skip</button></div>');
- c.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{rating=+b.dataset.r;c.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===b));c.querySelector("#fbSend").disabled=false;});
- c.querySelector("#fbX").onclick=close;
- c.querySelector("#fbSend").onclick=()=>{if(rating)send(rating,"");};
+ if(bar)bar.remove();
+ const paid=paidThisSession();
+ bar=document.createElement("div");bar.className="fb-bar";
+ bar.innerHTML='<div class="fb-bar-top"><b>🏁 How did that game feel?</b>'+(paid?'':' <span class="gb-gold">+'+REWARD+' gold</span>')+'<button type="button" class="fb-bar-x" aria-label="Skip">×</button></div>'+
+  '<div class="fb-faces">'+FACES.map((f,i)=>'<button type="button" data-r="'+(i+1)+'" title="'+(i+1)+'/10">'+f+'<small>'+(i+1)+'</small></button>').join("")+'</div>';
+ document.body.appendChild(bar);
+ const me_=bar,hide=()=>{if(me_.isConnected){me_.classList.add("out");setTimeout(()=>me_.remove(),250);}if(bar===me_)bar=null;};
+ bar.querySelector(".fb-bar-x").onclick=hide;
+ bar.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{hide();send(+b.dataset.r,"");});
+ setTimeout(hide,45000);
 };
 /* 💬 Feedback button: just ideas, bugs and complaints. */
 window.openFeedback=function(){
@@ -94,7 +104,7 @@ window.openFeedback=function(){
   '<div class="mg-row"><button class="btn" id="fbSend" type="button">Send</button><button class="btn secondary" id="fbX" type="button">Not now</button></div>');
  c.querySelector("#fbX").onclick=close;
  c.querySelector("#fbSend").onclick=()=>{const t=c.querySelector("#fbText").value.trim();if(!t)return;post(null,t);
-  modal('<div class="mg-kicker">Feedback</div><h2>Thanks! 💌</h2><p class="mg-sub">Got it.</p><button class="btn" id="fbDone" type="button">Back to the wheel</button>');box.querySelector("#fbDone").onclick=close;};
+  close();API.toast("💌 Thanks! Feedback sent.");};
 };
 function post(rating,text){
  const r=(API.state().round)||{};
@@ -107,7 +117,7 @@ function maybeRate(){
  const r=G.round();
  if(r.phase!=="done"||!(r.kda||{})[me()])return;
  try{if(localStorage.getItem(ratedKey(r.n)))return;}catch(e){return;}
- if(document.querySelector(".mg-overlay")||(document.getElementById("buildGuidePopup")&&!document.getElementById("buildGuidePopup").classList.contains("hidden")))return;
+ if(bar||document.querySelector(".mg-overlay")||(document.getElementById("buildGuidePopup")&&!document.getElementById("buildGuidePopup").classList.contains("hidden")))return;
  try{localStorage.setItem(ratedKey(r.n),"1");}catch(e){}
  window.openRating();
 }
@@ -131,7 +141,11 @@ function reward(rating,gold,token){
  }else if(rating<=4){
   body='<h2>'+face+' Shake it off</h2><p class="fb-quote">Put on something happy before the next queue.</p>'+
    '<p><a class="btn secondary" href="'+PLAYLIST+'" target="_blank" rel="noopener">🎵 Happy playlists on Spotify</a></p>';
- }else if(rating<=9){
+ }else{
+  const msg=rating<=9?face+' Hey, nice game · “'+esc(COMPLIMENTS[Math.floor(Math.random()*COMPLIMENTS.length)])+'”':face+' '+esc(HYPE[Math.floor(Math.random()*HYPE.length)]);
+  API.toast(msg+(token?' · 🎲 free gamble token!':''),5000);return;
+ }
+ if(false){
   body='<h2>'+face+' Hey, nice game</h2><p class="fb-quote">“'+esc(COMPLIMENTS[Math.floor(Math.random()*COMPLIMENTS.length)])+'”</p>';
  }else{
   body='<h2>'+face+' '+esc(HYPE[Math.floor(Math.random()*HYPE.length)])+'</h2><p class="fb-quote">Happiest possible rating gets a bonus: <span class="gb-gold">+'+TOP_BONUS+' gold</span>.</p>';

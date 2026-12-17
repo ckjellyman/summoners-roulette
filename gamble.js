@@ -325,13 +325,7 @@ function tick(){
  potTick();
 }
 function everyoneLocked(){
- const ids=lockedIds();
- const o=document.createElement("div");o.className="mg-overlay";
- o.innerHTML='<div class="mg-card"><div class="mg-kicker">Lobby</div><h2>🔒 Everyone\'s locked in!</h2>'+
-  '<table class="gb-table">'+ids.map(id=>{const l=card(id).lock||{};return '<tr><td><b>'+esc(nameOf(id))+'</b></td><td>'+esc(l.pick||"")+'</td><td style="color:#a09b8c">'+esc(KIND_LABEL[l.kind]||"")+'</td></tr>';}).join("")+'</table>'+
-  '<p class="mg-sub" style="margin-top:12px">Bets are open below the wheel: a free "Do we win?" bet and 2 predictions.</p><button class="btn" type="button">Let\'s bet</button></div>';
- document.body.appendChild(o);if(window.wheelChime)window.wheelChime();
- o.querySelector("button").onclick=()=>{o.remove();panel.scrollIntoView({behavior:"smooth",block:"center"});};
+ API.toast("🔒 <b>Everyone's locked in!</b> Bets are open below the wheel.",5000);if(window.wheelChime)window.wheelChime();
 }
 const myBets=()=>((round().bets||{})[me()])||{};
 function escrow(b){return ["p0","p1"].reduce((s,k)=>s+((b[k]&&b[k].amt)||0),0);}
@@ -474,7 +468,7 @@ function potWheel(ids,w,total){
   if(k<1)requestAnimationFrame(f);
   else{if(window.wheelChime)window.wheelChime();o.querySelector(".mg-reel").classList.add("hit");
    o.querySelector(".mg-status").innerHTML=(w===me()?"🏆 You win ":"🏆 "+esc(nameOf(w))+" wins ")+'<span class="gb-gold">'+total+' gold</span>!';
-   const b=o.querySelector("button");b.classList.remove("hidden");b.onclick=()=>o.remove();}
+   const b=o.querySelector("button");b.classList.remove("hidden");b.onclick=()=>o.remove();o.onclick=()=>o.remove();setTimeout(()=>o.remove(),2800);}
  })(t0);
 }
 /* ---------- Results from Riot (results.js) ----------

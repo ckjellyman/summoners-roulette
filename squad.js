@@ -10,7 +10,7 @@
      inbox/<id>/<push> {from, rule, ts}    rules passed to that player
    A room nobody has used for 12 hours is wiped when someone next joins it (fresh start). */
 const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
-const ONLINE_MS=60000,BEAT_MS=20000,FEED_KEEP=40,STALE_MS=12*3600*1000;
+const ONLINE_MS=60000,BEAT_MS=20000,FEED_KEEP=40,STALE_MS=24*3600*1000;
 const TS={".sv":"timestamp"};
 
 const css=`
@@ -152,10 +152,9 @@ function checkInbox(){
  }
 }
 function showPassed(v,k){
- const o=document.createElement("div");o.className="mg-overlay";
- o.innerHTML='<div class="mg-card"><div class="mg-kicker">Pass it on</div><h2>🎯 '+esc(v.from)+' passed you a rule!</h2><div class="mg-rule">📜 '+esc(v.rule)+'</div><p class="mg-sub">They won their minigame, so this rule is yours now.</p><button class="btn" type="button">Ugh, fine</button></div>';
- document.body.appendChild(o);
- o.querySelector("button").onclick=()=>{o.remove();del("inbox/"+me()+"/"+k);addStep(me(),"Passed from "+v.from,v.rule,false);};
+ /* No popup: the rule goes straight onto your card and a toast tells you who sent it. */
+ del("inbox/"+me()+"/"+k);addStep(me(),"Passed from "+v.from,v.rule,false);
+ toast("🎯 <b>"+esc(v.from)+"</b> passed you a rule: <b>"+esc(v.rule)+"</b>",7000);
 }
 
 /* Apply Firebase stream events (put/patch at a path) to our local copy of the room. */
@@ -177,7 +176,22 @@ function listen(){
 }
 const listeners=[];
 function notify(){listeners.forEach(f=>{try{f();}catch(e){console.error(e);}});}
-function heartbeat(){if(room)try{localStorage.setItem("srRoomAt",Date.now());}catch(e){}if(room)put("players/"+me(),{name:nameOf(me()),seen:TS});}
+function heartbeat(){if(!room)return;try{localStorage.setItem("srRoomAt",Date.now());}catch(e){}remember(room);put("at",TS);put("players/"+me(),{name:nameOf(me()),seen:TS});}
+/* Room cleanup. Firebase won't list every room, so each phone remembers the rooms it has been in
+   and deletes any of them nobody has touched for STALE_MS (a day). Rooms only live a day anyway. */
+function remembered(){try{return JSON.parse(localStorage.getItem("srRooms")||"{}")||{};}catch(e){return {};}}
+function remember(code){try{const m=remembered();m[code]=Date.now();localStorage.setItem("srRooms",JSON.stringify(m));}catch(e){}}
+function lastUsedOf(r){const t=[r.at,...Object.values(r.players||{}).map(x=>x&&x.seen),...Object.values(r.current||{}).map(x=>x&&x.ts),...Object.values(r.feed||{}).map(x=>x&&x.ts)].filter(Number);return t.length?Math.max(...t):0;}
+async function sweepRooms(){
+ const m=remembered();try{const cur=localStorage.getItem("srRoom");if(cur&&!m[cur])m[cur]=+localStorage.getItem("srRoomAt")||1;}catch(e){}
+ for(const code of Object.keys(m)){
+  if(code===room||Date.now()-m[code]<STALE_MS)continue;
+  try{const r=await (await fetch(DB+"/rooms/"+code+".json")).json();
+   if(r&&Date.now()+skew-lastUsedOf(r)>STALE_MS)await fetch(DB+"/rooms/"+code+".json",{method:"DELETE"});
+   if(!r||Date.now()+skew-lastUsedOf(r)>STALE_MS)delete m[code];}catch(e){}
+ }
+ try{localStorage.setItem("srRooms",JSON.stringify(m));}catch(e){}
+}
 function newCode(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
 async function join(code){
  room=code;state={};seenInbox=new Set();feedShown=new Set();firstLoad=true;
@@ -190,9 +204,7 @@ async function join(code){
  try{
   const old=await (await fetch(url())).json();
   if(old){
-   const times=[...Object.values(old.players||{}).map(x=>x.seen),...Object.values(old.current||{}).map(x=>x.ts),...Object.values(old.feed||{}).map(x=>x.ts)].filter(Number);
-   const lastUsed=times.length?Math.max(...times):0;
-   if(Date.now()+skew-lastUsed>STALE_MS)await fetch(url(),{method:"DELETE"});
+   if(Date.now()+skew-lastUsedOf(old)>STALE_MS)await fetch(url(),{method:"DELETE"});
   }
  }catch(e){}
  /* Whoever opens a room first is its leader (👑): they settle bets after each game. */
@@ -269,4 +281,5 @@ if(/^[A-Z0-9]{4}$/.test(startRoom)){
  const w=savedWho();
  if(w){becomeWho(w);join(startRoom);}else{pendingCode=startRoom;drawBar();setTimeout(()=>{const s=bar.querySelector("#sqWho");if(s)s.focus();},300);}
 }else drawBar();
+setTimeout(sweepRooms,4000);
 })();

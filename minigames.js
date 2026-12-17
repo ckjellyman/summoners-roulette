@@ -137,7 +137,10 @@ function finish(won,msg){
  const left=rerollsLeft(),canRetry=!won&&stakes.allowRetry&&left>0;
  card.innerHTML='<div class="mg-result"><div class="mg-kicker">Minigame over</div><h3 class="'+(won?'win':'lose')+'">'+(won?'🏆 Victory!':'💀 Defeat!')+'</h3><p class="mg-sub">'+msg+'</p><p><b>'+what+'</b></p>'+
   '<div class="mg-row">'+(canRetry?'<button class="btn secondary" id="mgRetry" type="button">↻ Use a reroll to retry ('+left+' left)</button>':'')+'<button class="btn" id="mgContinue" type="button">'+(canRetry?'Accept':'Continue')+'</button></div></div>';
- card.querySelector("#mgContinue").onclick=()=>{overlay.remove();overlay=null;const cb=doneCb;doneCb=null;if(cb)cb(won);};
+ const go=()=>{if(!overlay)return;overlay.remove();overlay=null;const cb=doneCb;doneCb=null;if(cb)cb(won);};
+ card.querySelector("#mgContinue").onclick=go;
+ /* No choice to make: carry on by itself after a moment (or tap anywhere). */
+ if(!canRetry){later(go,2200);overlay.onclick=go;}
  /* Retry: spend one reroll and play the same game again (fresh puzzle/round), same stakes. */
  if(canRetry)card.querySelector("#mgRetry").onclick=()=>{
   sessions[currentPlayer].rerollsLeft--;
@@ -665,7 +668,8 @@ function announce(pass,rule,go){
  modal('<div class="mg-announce '+(pass?'pass':'double')+'"><div class="mg-kicker">Twist!</div><h2>'+(pass?'🎯 Pass it on!':'⚠️ Double trouble!')+'</h2>'+
   '<div class="mg-rule">📜 '+rule+'</div><p class="mg-sub">'+(pass?'Win this challenge and you can give your rule to a friend.':'Lose this game and you get a second rule on top.')+'</p>'+
   '<button class="btn" id="mgGo" type="button">Let\'s go</button></div>');
- card.querySelector("#mgGo").onclick=go;
+ let went=false;const start=()=>{if(went)return;went=true;go();};
+ card.querySelector("#mgGo").onclick=start;setTimeout(start,1800);
 }
 /* Slot reel: a front-facing reel under your first rule that scrolls to the second rule. */
 function slotReel(first,options,cb){
@@ -682,7 +686,7 @@ function slotReel(first,options,cb){
   const row=Math.floor(y/rowH);if(row!==lastRow){lastRow=row;if(window.wheelClick)window.wheelClick(1-k);}
   if(k<1)requestAnimationFrame(f);
   else{if(window.wheelChime)window.wheelChime();card.querySelector(".mg-reel").classList.add("hit");
-   card.querySelector("#mgStatus").textContent="📜 Rule 2: "+pick;const b=card.querySelector("#mgDone");b.classList.remove("hidden");b.onclick=()=>{closeModal();cb(pick);};}
+   card.querySelector("#mgStatus").textContent="📜 Rule 2: "+pick;const b=card.querySelector("#mgDone");b.classList.remove("hidden");let shut=false;const done=()=>{if(shut)return;shut=true;closeModal();cb(pick);};b.onclick=done;setTimeout(done,2200);}
  })(t0);
 }
 const baseHandleResult=window.handleResult;

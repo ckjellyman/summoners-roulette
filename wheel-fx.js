@@ -20,28 +20,70 @@ function noiseBuffer(a){
  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
  return noise;
 }
-/* Prize-wheel flapper "clack": a short bright plastic snap plus a little body.
+/* Wheel tick sounds. Pick one with the 🔊 button on the wheel (saved per phone):
+   wood    - a wooden flapper hitting pegs: resonant knock + soft room echo (default)
+   soft    - a muted, distant tick
+   classic - the original bright plastic clack
+   off     - silent (no landing chime either)
    Volume follows speed: a quiet rattle while the wheel is fast, clear clacks as it slows.
-   Capped at ~25 clacks a second. */
-let lastClick=0;
-function click(speed){
- const a=audio();if(!a)return;
- const now=performance.now();
- if(now-lastClick<40)return;
- lastClick=now;
- const t=a.currentTime,fast=Math.min(Math.max(speed,0),1);
- const vol=0.035+0.115*Math.pow(1-fast,2);
- // Snap: filtered noise burst, very short
+   Capped at ~25 clicks a second. */
+const SOUNDS={wood:"🪵 Wood",soft:"🤫 Soft",classic:"🔔 Classic",off:"🔇 Off"};
+let style=(()=>{try{const v=localStorage.getItem("srWheelSound");return SOUNDS[v]?v:"wood";}catch(e){return "wood";}})();
+let room=null;
+function roomBus(a){
+ if(room)return room;
+ /* A tiny synthetic room: 0.3s of decaying noise as the reverb impulse, mixed in quietly. */
+ const len=Math.floor(a.sampleRate*.3),ir=a.createBuffer(2,len,a.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);}
+ const conv=a.createConvolver();conv.buffer=ir;const wet=a.createGain();wet.gain.value=.18;
+ const bus=a.createGain();bus.connect(a.destination);bus.connect(conv);conv.connect(wet);wet.connect(a.destination);
+ return room=bus;
+}
+function burst(a,t,vol,filters,len){
+ const src=a.createBufferSource();src.buffer=noiseBuffer(a);
+ let n=src;filters.forEach(([type,f,q])=>{const x=a.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;n.connect(x);n=x;});
+ const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0004,t+len);
+ n.connect(g);g.connect(roomBus(a));src.start(t);src.stop(t+.03);
+}
+function wood(a,t,vol){
+ const v=.94+Math.random()*.12;
+ burst(a,t,vol*.9,[["bandpass",2400*v,2.5]],.012);          // the flapper's snap
+ burst(a,t,vol*1.6,[["bandpass",820*v,9]],.045);            // the wooden body ringing
+ const o=a.createOscillator(),g=a.createGain();o.type="sine";  // the peg's low knock
+ o.frequency.setValueAtTime(210*v,t);o.frequency.exponentialRampToValueAtTime(120,t+.04);
+ g.gain.setValueAtTime(vol*.6,t);g.gain.exponentialRampToValueAtTime(.0004,t+.05);
+ o.connect(g);g.connect(roomBus(a));o.start(t);o.stop(t+.06);
+}
+function soft(a,t,vol){
+ const v=.95+Math.random()*.1;
+ burst(a,t,vol*1.4,[["lowpass",1600,0],["bandpass",1050*v,3]],.02);
+}
+function classic(a,t,vol){
  const src=a.createBufferSource();src.buffer=noiseBuffer(a);
  const hp=a.createBiquadFilter();hp.type="highpass";hp.frequency.value=1800;
  const bp=a.createBiquadFilter();bp.type="peaking";bp.frequency.value=3200;bp.gain.value=6;
  const ng=a.createGain();ng.gain.setValueAtTime(vol,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.012);
  src.connect(hp);hp.connect(bp);bp.connect(ng);ng.connect(a.destination);src.start(t);src.stop(t+.03);
- // Body: tiny pitched knock so it sounds like plastic on a peg, not static
  const o=a.createOscillator();o.type="triangle";
  o.frequency.setValueAtTime(1400+Math.random()*120,t);o.frequency.exponentialRampToValueAtTime(700,t+.025);
  const og=a.createGain();og.gain.setValueAtTime(vol*.5,t);og.gain.exponentialRampToValueAtTime(.0005,t+.03);
  o.connect(og);og.connect(a.destination);o.start(t);o.stop(t+.035);
+}
+let lastClick=0;
+function click(speed,at){
+ if(style==="off")return;
+ const a=audio();if(!a)return;
+ const now=performance.now();
+ if(at==null){if(now-lastClick<40)return;lastClick=now;}
+ const t=at!=null?at:a.currentTime,fast=Math.min(Math.max(speed,0),1);
+ const vol=(0.03+0.12*Math.pow(1-fast,2))*(.88+Math.random()*.24);
+ ({wood,soft,classic})[style](a,t,vol);
+}
+/* Preview: a short wheel slowing down. */
+function preview(){
+ const a=audio();if(!a)return;let t=a.currentTime+.05,gap=.045;
+ for(let i=0;i<16;i++){click(Math.max(0,1-i/12),t);t+=gap;gap*=1.17;}
+ if(style!=="off")setTimeout(chime,(t-a.currentTime)*1000);
 }
 function tone(freq,at,len,vol,type){
  const a=audio();if(!a)return;
@@ -51,6 +93,7 @@ function tone(freq,at,len,vol,type){
  o.connect(g);g.connect(a.destination);o.start(at);o.stop(at+len+.05);
 }
 function chime(){
+ if(style==="off")return;
  const a=audio();if(!a)return;const t=a.currentTime+.02;
  [659,988].forEach((f,i)=>tone(f,t+i*.1,.55,.05,"sine"));
 }
@@ -59,6 +102,24 @@ function fanfare(){
  [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,d])=>{tone(f,t+d,.35,.09,"square");tone(f/2,t+d,.35,.05)});
 }
 window.wheelClick=click;window.wheelChime=()=>chime();window.wheelFanfare=()=>fanfare();
+/* 🔊 sound picker in the wheel's corner */
+(function(){
+ const area=document.querySelector(".built-wheel-area");if(!area)return;
+ const st=document.createElement("style");st.textContent=`
+.snd-pick{position:absolute;top:6px;right:6px;z-index:3}
+.snd-btn{border:1px solid #45566d;background:#0b1421cc;color:#f0e6d2;border-radius:99px;padding:5px 10px;font:700 .8rem system-ui;cursor:pointer}
+.snd-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:4px;padding:6px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
+.snd-menu button{white-space:nowrap;text-align:left;border:1px solid transparent;background:none;color:#f0e6d2;padding:6px 10px;border-radius:7px;font:700 .85rem system-ui;cursor:pointer}
+.snd-menu button.on{border-color:#c8aa6e;background:#152238}`;
+ document.head.appendChild(st);
+ const box=document.createElement("div");box.className="snd-pick";area.appendChild(box);
+ const draw=open=>{box.innerHTML='<button class="snd-btn" type="button" aria-label="Wheel sound">'+SOUNDS[style]+'</button>'+
+  (open?'<div class="snd-menu">'+Object.keys(SOUNDS).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===style?'on':'')+'">'+SOUNDS[k]+'</button>').join("")+'</div>':'');
+  box.querySelector(".snd-btn").onclick=e=>{e.stopPropagation();draw(!open);};
+  box.querySelectorAll("[data-s]").forEach(b=>b.onclick=e=>{e.stopPropagation();style=b.dataset.s;try{localStorage.setItem("srWheelSound",style);}catch(x){}preview();draw(true);});};
+ draw(false);
+ document.addEventListener("click",e=>{if(!box.contains(e.target)&&box.querySelector(".snd-menu"))draw(false);});
+})();
 const canvas=document.getElementById("activeWheelCanvas");
 function angleNow(){
  const m=getComputedStyle(canvas).transform;
