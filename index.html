@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("srTheme");if(t==="light"||t==="superlight")document.documentElement.className+=" th-pre",document.documentElement.style.background="#fff",setTimeout(function(){document.documentElement.classList.remove("th-pre")},4000);}catch(e){}</script>
+<style>html.th-pre body{visibility:hidden}</style>
 <title>Summoner's Roulette — League Challenge Hub</title>
 <style>
 :root{color-scheme:dark;--bg:#090d16;--panel:#111a2a;--panel2:#17243a;--gold:#d8b46a;--gold2:#f1d99a;--muted:#9aabc1;--line:#2c3d55;--blue:#75b9e7}
@@ -407,7 +409,19 @@ function resetSessions(){
 }
 const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:currentPlayer==="lane"?{own:"Lane’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cory"?{own:"Coreigh’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
 const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Matt’s Choice":"#5940c8","Jack’s Choice":"#d9480f","Lane’s Choice":"#c2255c","Coreigh’s Choice":"#1098ad"};
-const getMainEntries=()=>mainEntries.map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="fun"?"#173b6c":e.id==="low"?"#754052":choiceColors[label]||e.color;return {...e,label,color};});
+/* Main wheel presets (🎚 picker on the wheel, wheel-mode.js). Each player picks their own, saved on their phone. */
+const WHEEL_MODES={
+ chaos:{name:"🌪️ Chaos",w:{fun:1.5,jackpot:0.2,choiceRules:1.4,ownChoice:0.225,choice:0.5,choiceAlt:0.5,low:0.9}},
+ balanced:{name:"⚖️ Balanced",w:{fun:1.4,jackpot:0.2,choiceRules:1.3,ownChoice:1.2,choice:0.5,choiceAlt:0.5,low:0.8}},
+ picks:{name:"🤝 Picks",w:{fun:5,jackpot:3,choiceRules:6,ownChoice:50,choice:18,choiceAlt:18,low:0}},
+ /* Your own weights, set in the picker's Custom editor (saved per player). */
+ custom:{name:"🛠️ Custom",get w(){try{const v=JSON.parse(localStorage.getItem("srWheelCustom:"+currentPlayer)||"null");if(v&&Object.values(v).some(x=>x>0))return Object.assign({},WHEEL_MODES.balanced.w,v);}catch(e){}return Object.assign({},WHEEL_MODES.balanced.w);}}
+};
+function wheelMode(){
+ try{const v=localStorage.getItem("srWheelMode:"+currentPlayer);if(WHEEL_MODES[v])return v;}catch(e){}
+ return "balanced";
+}
+const getMainEntries=()=>mainEntries.map(e=>({...e,weight:WHEEL_MODES[wheelMode()].w[e.id]})).filter(e=>e.weight>0).map(e=>{const label=e.id==="ownChoice"?playerChoiceLabels().own:e.id==="choice"?playerChoiceLabels().full:e.id==="choiceAlt"?playerChoiceLabels().half:e.label;const color=e.id==="choiceRules"?"#c66a1a":e.id==="fun"?"#173b6c":e.id==="low"?"#754052":choiceColors[label]||e.color;return {...e,label,color};});
 const championColors={
  "Urgot":"#3f6f2a","Pantheon":"#aa6d41","Fiddle":"#2a6f44","Karma":"#298473","Nasus":"#30637e","Lulu":"#893934","Thresh":"#168475","Gangplank":"#9e7336","Mordekaiser":"#33876f","Skarner":"#a1613d","Nidalee":"#7d4d30","Lee Sin":"#6f2a3e","Fizz":"#325585","Teemo":"#856433","Tahm":"#6f2a32","Illaoi":"#7e6230","Trynd":"#2e5a79","Bard":"#9f6f3c","Olaf":"#8d5926",
  "Shen":"#2b3b72","Twitch":"#217854","Malphite":"#843234","Gnar":"#af5928","Briar":"#2e4c7a","Daisy":"#785f21","Kha'Zix":"#36728e","Elise":"#782140","Sylas":"#3e53a4","Nuclear Bear":"#375591","Volibear":"#375591","Rammus":"#a66c34","Zac":"#317326","Warwick":"#376f2a","Sion":"#891032",
@@ -845,6 +859,8 @@ document.getElementById("closeSurprise").addEventListener("click",()=>document.g
 <script src="champ-stats.js"></script>
 <script src="hub-party.js"></script>
 <script src="rewards.js"></script>
+<script src="wheel-mode.js"></script>
 <script src="intro.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>
