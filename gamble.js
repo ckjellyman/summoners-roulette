@@ -480,7 +480,7 @@ let riotState={};
 function compactMatch(m){
  const squad={};
  for(const id in (m.squad||{})){const p=m.squad[id];
-  squad[id]={champion:p.champion||"",k:p.k,d:p.d,a:p.a,vision:p.vision==null?null:p.vision,multi:p.multi==null?(p.doubles>0?2:null):p.multi,
+  squad[id]={champion:p.champion||"",k:p.k,d:p.d,a:p.a,firstBlood:!!p.firstBlood,vision:p.vision==null?null:p.vision,multi:p.multi==null?(p.doubles>0?2:null):p.multi,
    pings:p.pings==null?null:p.pings,omw:p.omw==null?null:p.omw,spells:p.spells||null,buys:p.buys||null,
    role:p.role||"",cs:p.cs==null?null:p.cs,gold:p.gold==null?null:p.gold,dmg:p.dmg==null?null:p.dmg,wards:p.wards==null?null:p.wards,controlWards:p.controlWards==null?null:p.controlWards};}
  return {matchId:m.matchId,end:m.end||0,seconds:m.seconds||(m.minutes?m.minutes*60:null),win:!!m.win,surrender:m.surrender==null?null:!!m.surrender,team:m.team||{},squad};
