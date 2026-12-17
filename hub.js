@@ -15,7 +15,8 @@ const BOARDS={
  checkers:{icon:"⛀",name:"Checkers",eng:HG.checkers,colors:["r","b"],cn:["Red","Black"]},
  c4:{icon:"🔴",name:"Connect 4",eng:HG.c4,colors:["r","y"],cn:["Red","Yellow"]}
 };
-const WAIT={chess:"♟️ Chess",checkers:"⛀ Checkers",c4:"🔴 Connect 4",imp:"🎭 Imposter",gw:"🕵️ Guess Who",tv:"🧠 Trivia",duel:"⚔️ Duel",sketch:"🎨 LoLSketch",bj:"🃏 Blackjack",poker:"♠️ Poker"};
+/* "Looking to play" is only for group games. 2-player games just open a table. */
+const WAIT={sketch:"🎨 LoLSketch",poker:"♠️ Poker",imp:"🎭 Imposter",tv:"🧠 Trivia",bj:"🃏 Blackjack"};
 /* Leaderboard icons for every game that records wins. */
 const SCORE_ICON={chess:"♟️",checkers:"⛀",c4:"🔴",imp:"🎭",gw:"🕵️",tv:"🧠"};
 const OLD_MS=3*3600*1000;
@@ -73,19 +74,19 @@ let open=true;try{open=localStorage.getItem("srHubOpen")!=="0";}catch(e){}
 
 const hub=()=>(API.room()&&API.state().hub)||{};
 const online=()=>API.room()?API.online():[];
-const waitOf=()=>{const w=hub().wait||{},on=online(),out={};for(const id in w)if(on.includes(id)&&w[id]&&w[id].g)out[id]=w[id].g;return out;};
+const waitOf=()=>{const w=hub().wait||{},on=online(),out={};for(const id in w)if(on.includes(id)&&w[id]&&WAIT[w[id].g])out[id]=w[id].g;return out;};
 const tables=()=>Object.entries(hub().t||{}).filter(([,t])=>t&&t.g&&BOARDS[t.g]&&API.now()-(t.ts||0)<OLD_MS);
 const stateOf=t=>{try{return JSON.parse(t.s);}catch(e){return BOARDS[t.g].eng.init();}};
 
 function draw(){
  const room=!!API.room(),w=waitOf(),mine=w[me()];
  let h='<div class="hub-head" data-h="toggle"><div><h2>🎮 Pregame Hub</h2><small>Something to play while you wait for the queue</small></div><span class="tog">'+(open?"Hide ▲":"Show ▼")+'</span></div>';
- if(!open){sec.innerHTML=h;return;}
+ if(!open){if(sec._h!==h){sec._h=h;sec.innerHTML=h;}return;}
  h+='<div class="hub-body">';
  if(!room){
   h+='<p class="hub-note">Join a room (above) to play chess, checkers, Connect 4, blackjack and poker with your friends.</p>'+
    '<div class="hub-grid"><div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions.</p><a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a></div></div></div>';
-  sec.innerHTML=h;return;
+  if(sec._h!==h){sec._h=h;sec.innerHTML=h;}return;
  }
  /* Who's up for what */
  const groups={};for(const id in w)(groups[w[id]]=groups[w[id]]||[]).push(nameOf(id));
@@ -170,7 +171,6 @@ function newTable(g){
  const mine=tables().find(([,t])=>t.g===g&&(t.p||[])[0]===me()&&!(t.p||[])[1]);
  const k=mine?mine[0]:API.key();
  if(!mine)API.write("hub/t/"+k,{g,p:[me()],s:JSON.stringify(BOARDS[g].eng.init()),ts:API.TS});
- API.write("hub/wait/"+me(),{g,ts:API.TS});
  if(!mine&&window.squadPost)window.squadPost("opened a "+BOARDS[g].name+" table. Come play!","🎮 Hub");
  openTable(k);
 }
@@ -305,6 +305,9 @@ setInterval(()=>{draw();},15000);
 setTimeout(tidy,4000);
 document.getElementById("playerSelect").addEventListener("change",()=>{sec._h="";draw();});
 draw();
+/* The party and card games load after this file: draw again once they're on the page. */
+setTimeout(()=>{sec._h="";draw();},0);
+addEventListener("load",()=>{sec._h="";draw();});
 window.hubBoards={open:openTable,draw,close};
 window.hubRedraw=()=>{sec._h="";draw();};
 })();
