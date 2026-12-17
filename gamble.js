@@ -37,6 +37,9 @@ const css=`
 .gb-tally{font-size:.8rem;color:#a09b8c}
 .gb-res{font-weight:800}.gb-res.yes{color:#4fd18b}.gb-res.no{color:#ff7a7a}.gb-res.void{color:#a09b8c;text-decoration:line-through}
 .gb-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gb-leadbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;padding:8px 10px;border-radius:10px;background:#2a2212;border:1px solid #8e7547}
+.gb-leadtag{font:800 .72rem system-ui;letter-spacing:.12em;text-transform:uppercase;color:#f1d99a;margin-right:4px}
+.gb-give select{padding:8px 10px;border-radius:9px;border:1px solid #3b5878;background:#1a2b42;color:#e9f3ff;font:700 .85rem system-ui}
 .gb-kda{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .gb-kda label{font-size:.85rem;color:#c9c2b0}
 .gb-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem}
@@ -632,23 +635,34 @@ function outcomeBlock(r){
  const row=(k,q)=>'<div class="gb-bet"><div class="q">'+esc(q)+(a[k]!=null?' <small>📡 Riot</small>':'')+'</div><div class="gb-row"><button class="gb-pick'+on(k,true)+'" data-out="'+k+':yes">'+(k==="win"?"We won":"Yes")+'</button><button class="gb-pick no'+on(k,false)+'" data-out="'+k+':no">'+(k==="win"?"We lost":"No")+'</button></div></div>';
  return row("win","🏁 Did we win?")+row("p0","🔮 "+r.preds[0])+row("p1","🔮 "+r.preds[1])+'<div class="gb-actions"><button class="btn" data-act="settle" type="button">✅ Settle bets</button></div>';
 }
+/* 👑 Leader bar: every leader control in one place, at the top of the game panel.
+   The next step of the game is the gold button; the rest sit next to it. */
+function leadBar(r,host,on){
+ if(!host)return "";
+ const b=[],wait=on.filter(id=>!lockedFor(id));
+ if(r.phase==="pick"&&lockedIds().length&&inRoom()&&wait.length)b.push('<button class="btn small" data-act="open" type="button">🎲 Open bets now</button>');
+ if(r.phase==="bet")b.push('<button class="btn small" data-act="close" type="button">▶ Close bets · game starting</button>');
+ if(r.phase==="play")b.push('<button class="btn small" data-act="over" type="button">🏁 Game over</button>');
+ if(r.phase==="done")b.push('<button class="btn small" data-act="next" type="button">▶ Next game</button>');
+ if(["pick","bet","play"].includes(r.phase)&&(lockedIds().length||r.phase!=="pick"))b.push('<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button>');
+ b.push('<button class="btn secondary small" data-act="newsession" type="button">↻ New Session</button>');
+ const others=inRoom()?on.filter(id=>id!==me()):[];
+ if(others.length)b.push('<span class="gb-give"><select id="gbGive"><option value="">👑 Give leader to…</option>'+others.map(id=>'<option value="'+id+'">'+esc(nameOf(id))+'</option>').join("")+'</select></span>');
+ return '<div class="gb-leadbar"><span class="gb-leadtag">👑 '+(inRoom()?'Leader':'You')+'</span>'+b.join("")+'</div>';
+}
 function panelHtml(){
  const r=round(),host=isHost(),L=lockedFor(me()),b=myBets(),on=onlineIds();
  const lead=inRoom()?'<small>👑 Leader: '+esc(nameOf(leader())||"nobody")+(on.includes(leader())?'':' (offline)')+'</small>':'<small>Playing solo</small>';
- let h='<h3><span>🎲 Game '+r.n+'</span>'+lead+'</h3>';
+ let h='<h3><span>🎲 Game '+r.n+'</span>'+lead+'</h3>'+leadBar(r,host,on);
  if(r.phase==="pick"){
   if(!L&&!lockedIds().length&&!inRoom())return "";
   const waiting=on.filter(id=>!lockedFor(id));
   h+='<p>'+(L?'🔒 You\'re locked in. ':'Spin and reroll, then hit <b>🔒 Lock In</b>. ')+(waiting.length?'Waiting for: <b>'+waiting.map(nameOf).map(esc).join(", ")+'</b>':'')+'</p>'+
    '<p class="gb-tally">Bets open when everyone online is locked in.</p>';
-  if(host&&lockedIds().length)h+='<div class="gb-actions">'+(inRoom()&&waiting.length?'<button class="btn secondary small" data-act="open" type="button">Open bets now</button>':'')+'<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button></div>';
  }else if(r.phase==="bet"||r.phase==="play"){
   h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
-  h+='<div class="gb-actions">'+(r.phase==="bet"?'<button class="btn" data-act="place" type="button">💰 Save my bets</button>':'')+
-   (host&&r.phase==="bet"?'<button class="btn secondary" data-act="close" type="button">▶ Close bets · game starting</button>':'')+
-   (host&&r.phase==="play"?'<button class="btn" data-act="over" type="button">🏁 Game over</button>':'')+
-   (host?'<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button>':'')+'</div>';
+  if(r.phase==="bet")h+='<div class="gb-actions"><button class="btn" data-act="place" type="button">💰 Save my bets</button></div>';
   if(!host)h+='<p class="gb-tally">'+esc(nameOf(leader()))+' closes bets and settles them after the game.</p>';
  }else if(r.phase==="settle"){
   h+=host?'<p>How did it go? Tap the result of each bet.</p>'+riotLine(r)+outcomeBlock(r):'<p>⏳ Waiting for <b>'+esc(nameOf(leader()))+'</b> to settle the bets…</p>';
@@ -673,7 +687,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
-  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button>'+(host?'<button class="btn" data-act="next" type="button">▶ Next game</button>':'')+'</div>';
+  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button>'+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
  return h;
@@ -695,6 +709,13 @@ function drawPanel(){
  if(round().phase==="settle")picks.forEach(p=>{if(p&&p.startsWith("out:")){const v=p.slice(4),k=v.split(":")[0];panel.querySelectorAll('[data-out^="'+k+':"]').forEach(x=>x.classList.toggle("on",x.dataset.out===v));}});
  countdown();
 }
+panel.addEventListener("change",e=>{
+ if(e.target.id!=="gbGive"||!e.target.value)return;
+ const to=e.target.value;
+ if(!confirm("Make "+nameOf(to)+" the leader? They'll run bets and games from now on.")){e.target.value="";return;}
+ U({leader:to});
+ if(window.squadPost)window.squadPost("made "+nameOf(to)+" the leader","👑 Leader");
+});
 panel.addEventListener("click",e=>{
  const t=e.target.closest("button");if(!t||t.disabled)return;
  if(t.dataset.free)panel.querySelectorAll("[data-free]").forEach(x=>x.classList.toggle("on",x===t));
@@ -717,6 +738,7 @@ panel.addEventListener("click",e=>{
  if(a==="feedback"&&window.openRating)window.openRating();
  if(a==="stats")openStats();
  if(a==="lead")U({leader:me()});
+ if(a==="newsession")document.getElementById("newSession").click();
 });
 function countdown(){
  panel.querySelectorAll(".gb-count").forEach(el=>{const s=Math.max(0,Math.ceil((Number(el.dataset.until)-now())/1000));el.textContent=s+"s";});
