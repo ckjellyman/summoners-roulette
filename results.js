@@ -86,7 +86,7 @@ function checkRule(rule,p,m){
 /* Which champion does this lock mean? */
 function lockChampion(lock){
  if(!lock)return "";
- if(lock.kind==="low"||lock.kind==="jackpot")return lock.pick;
+ if(lock.kind==="low"||lock.kind==="top"||lock.kind==="jackpot")return lock.pick;
  if(lock.kind==="fun"){
   const lanes=(window.SR_BUILDS||{}).lanes||{},b=(lanes[lock.role]||{})[lock.pick];
   return b&&b[0]?b[0][1]:"";

@@ -172,7 +172,7 @@ window.handleResult=function(label){
  if(!(wheel==="Main Wheel"&&ROUTE.includes(label))&&!lockedFor(me())){
   let weight=0;
   if(kind==="low"){const e=((playerLow[me()]||{})[role]||[]).find(x=>x[0]===label);weight=e?e[1]:0;}
-  pending={kind:kind==="fun"?"fun":kind==="low"?"low":wheel==="Jackpot Wheel"?"jackpot":wheel==="Rules Wheel"?"rule":"choice",pick:label,role:role||"",weight,wheel};
+  pending={kind:kind==="fun"?"fun":kind==="low"?"low":kind==="top"?"top":wheel==="Jackpot Wheel"?"jackpot":wheel==="Rules Wheel"?"rule":"choice",pick:label,role:role||"",weight,wheel};
   lockBtn.classList.remove("hidden");
  }
  return r;
@@ -181,7 +181,7 @@ function clearPending(){pending=null;lockBtn.classList.add("hidden");}
 ["#backToMain","#spinAgain","#useReroll","#newSession","#spinActiveWheel"].forEach(s=>{const b=$(s);if(b)b.addEventListener("click",clearPending);});
 $("#activeWheelCanvas").addEventListener("click",()=>{if(busy)clearPending();});
 $("#playerSelect").addEventListener("change",()=>{clearPending();wasLocked=null;redraw();});
-const KIND_LABEL={fun:"Fun build",low:"Low Mastery",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice",team:"Team wheel",skip:"Just bets"};
+const KIND_LABEL={fun:"Fun build",low:"Low Mastery",top:"My mains",jackpot:"Jackpot",rule:"Rule",choice:"Friend's choice",team:"Team wheel",skip:"Just bets"};
 lockBtn.onclick=()=>{
  if(!pending||busy)return;
  const r=round(),id=me(),lock=pending;
@@ -292,7 +292,7 @@ function makePreds(n){
  const R=rng((API.room()||"solo"+Date.now())+":"+n),out=[];
  const players=propPlayers();
  if(players.length&&R()<0.75){
-  const id=pickOf(R,players),l=card(id).lock,champ=l.kind==="fun"||l.kind==="low";
+  const id=pickOf(R,players),l=card(id).lock,champ=l.kind==="fun"||l.kind==="low"||l.kind==="top";
   const pool=ANY_PROPS.map(f=>()=>f(nameOf(id),id,l.role)).concat(champ?CHAMP_PROPS.map(f=>()=>f(nameOf(id),l.pick,id)):[]);
   out.push(pickOf(R,pool)());
  }
@@ -551,7 +551,7 @@ function collectChallenges(){
    The leader taps it in champ select trouble. Bets are refunded and the game goes back to picking.
    Everyone locked into a Fun build or Low Mastery pick is asked if their lane changed: yes reopens
    the lane wheel for free, no locks them straight back in. */
-const LANE_KINDS=["fun","low"];
+const LANE_KINDS=["fun","low","top"];
 function dodge(){
  const r=round(),bets=r.bets||{},refunds={};
  for(const id in bets){const amt=escrow(bets[id]||{});if(amt)refunds[id]=amt;}
@@ -579,7 +579,7 @@ function dodgeTick(){
 }
 
 /* ---------- 🚫 Champ banned: a free respin of the same wheel, once a game ---------- */
-const BAN_KINDS=["fun","low","jackpot"];
+const BAN_KINDS=["fun","low","top","jackpot"];
 const banBtn=document.createElement("button");banBtn.type="button";banBtn.className="btn secondary hidden";banBtn.id="champBanned";banBtn.textContent="🚫 Champ banned · free respin";
 actions.appendChild(banBtn);
 function banTarget(){

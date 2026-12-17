@@ -143,7 +143,7 @@ function apply(h){
   if(window.squadPost)window.squadPost("has to play "+name.replace(/^\S+ /,""),"😈 Sabotage");
   showHit("🧭 Someone picked your lane","<b>"+esc(name)+"</b>","<b>Change your queue</b> to this lane before you all queue up. Your Fun Build and Low Mastery wheels are stuck on it this game.");
   /* Already on another lane's wheel? Back to choosing a lane. */
-  if(currentWheelRole&&currentWheelRole!==h.lane&&(currentWheelKind==="fun"||currentWheelKind==="low")&&!busy){
+  if(currentWheelRole&&currentWheelRole!==h.lane&&(currentWheelKind==="fun"||currentWheelKind==="low"||currentWheelKind==="top")&&!busy){
    if(G.clearPending)G.clearPending();showRoleChoice(currentWheelKind);
   }
   enforceLane();
