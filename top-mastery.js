@@ -1,5 +1,5 @@
 (function(){
-/* 🎯 My Mains: instead of the Main Wheel, pick your role and spin your own top mastery champions.
+/* 🎯 My Mains (🎚 odds picker → Mains): instead of the Main Wheel, pick your role and spin your own top mastery champions.
    Helps when you can't decide what to play. Rerolls work like on any lane wheel.
    Data: each player's top 15 mastery champions per role, from championmastery.gg (updated 2026-12-17).
    Each champion counts only in its main lane (lolalytics). Weight 1.5 for the most played, 0.05 less per rank
@@ -48,14 +48,6 @@ window.SR_TOP={
   support:[["Thresh",1.5],["Blitzcrank",1.45],["Maokai",1.4],["Senna",1.35],["Nami",1.3],["Braum",1.25],["Lux",1.2],["Tahm Kench",1.15],["Pyke",1.1],["Morgana",1.05],["Nautilus",1],["Alistar",0.95],["Poppy",0.9],["Soraka",0.85],["Brand",0.8]]
  }
 };
-const actions=document.querySelector(".flow-actions");if(!actions)return;
-const b=document.createElement("button");b.type="button";b.className="btn secondary small hidden";b.id="pickMains";b.textContent="🎯 Pick from my mains";
-const skip=document.getElementById("skipWheel");
-if(skip)skip.insertAdjacentElement("beforebegin",b);else actions.appendChild(b);
-b.onclick=()=>{if(busy||currentStage!=="main")return;showRoleChoice("top");vis();};
-function vis(){
- const G=window.srGamble,locked=G&&G.lockedFor&&G.lockedFor(currentPlayer);
- b.classList.toggle("hidden",!(currentStage==="main"&&!busy&&!locked&&window.SR_TOP[currentPlayer]));
-}
-setInterval(vis,500);vis();
+/* Chosen from the 🎚 odds picker on the wheel (🎯 Mains). The old separate button is gone. */
+if(typeof currentStage!=="undefined"&&currentStage==="main"&&typeof goMain==="function"&&wheelMode()==="mains")goMain();
 })();
