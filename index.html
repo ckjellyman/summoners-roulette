@@ -395,7 +395,7 @@ const backButton=document.getElementById("backToMain"),againButton=document.getE
 let currentPlayer="adam",currentEntries=mainEntries,currentRotation=0,busy=false,currentStage="main",pendingKind=null,selectedRole=null;
 let currentWheelKind=null,currentWheelRole=null,currentWheelBase=[],lastRolledLabel=null;
 let maxRerolls=5;
-const sessions=Object.fromEntries(["adam","cody","matt","jack","lane","cory"].map(p=>[p,{rerollsLeft:5,used:{fun:[],low:[]}}]));
+const sessions=Object.fromEntries(["adam","cody","matt","jack","lane","cory"].map(p=>[p,{rerollsLeft:5,used:{fun:[],low:[],top:[]}}]));
 const rerollButton=document.getElementById("useReroll");
 const sessionStatus=document.getElementById("sessionStatus");
 function refreshSessionStatus(){
@@ -404,7 +404,7 @@ function refreshSessionStatus(){
 }
 const playerNames={adam:"Adam",cody:"Cody",matt:"Matt",jack:"Jack",lane:"Lane",cory:"Coreigh"};
 function resetSessions(){
- for(const p of Object.keys(sessions)){sessions[p]={rerollsLeft:maxRerolls,used:{fun:[],low:[]}};}
+ for(const p of Object.keys(sessions)){sessions[p]={rerollsLeft:maxRerolls,used:{fun:[],low:[],top:[]}};}
  refreshSessionStatus();
 }
 const playerChoiceLabels=()=>currentPlayer==="adam"?{own:"Adam’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cody"?{own:"Cody’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:currentPlayer==="jack"?{own:"Jack’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"}:currentPlayer==="lane"?{own:"Lane’s Choice",full:"Cody’s Choice",half:"Matt’s Choice"}:currentPlayer==="cory"?{own:"Coreigh’s Choice",full:"Adam’s Choice",half:"Matt’s Choice"}:{own:"Matt’s Choice",full:"Adam’s Choice",half:"Cody’s Choice"};
@@ -565,7 +565,7 @@ function spin(){
   if(currentStage==="main"&&!currentWheelKind&&Math.random()<0.01)document.getElementById("surprisePopup").classList.remove("hidden");
   spinButton.disabled=false;busy=false;
   if(currentWheelKind){
-   const used=sessions[currentPlayer].used[currentWheelKind];
+   const used=sessions[currentPlayer].used[currentWheelKind]=sessions[currentPlayer].used[currentWheelKind]||[];
    if(!used.includes(chosen.label))used.push(chosen.label);
    lastRolledLabel=chosen.label;
    currentEntries=normalizeEntries(currentWheelBase.filter(item=>!used.includes(Array.isArray(item)?item[0]:item)));
@@ -600,10 +600,13 @@ function setWheel(title,subtitle,entries,buttonText,note,kind=null,role=null){
  spinButton.disabled=!available.length;nextBox.classList.add("hidden");backButton.classList.remove("hidden");againButton.classList.add("hidden");rerollButton.classList.add("hidden");
  currentStage="wheel";refreshSessionStatus();
 }
+/* Lane wheels: Fun Builds, Low Mastery, and My Mains (your top mastery champions, top-mastery.js). */
+const LANE_WHEELS={fun:{name:"Fun Builds",what:"fun build",from:"Fun wheel"},low:{name:"Low Mastery",what:"low mastery champion",from:"The low wheel"},top:{name:"My Mains",what:"champion from your mains",from:"🎯 Pick from my mains"}};
 function showRoleChoice(kind){
- pendingKind=kind;currentStage="role";stepBox.textContent="2";titleBox.textContent=kind==="fun"?"Choose Your Role · Fun Builds":"Choose Your Role · Low Mastery";
- subtitleBox.textContent="Select the lane you were assigned.";resultBox.textContent="Your Main Wheel result: "+(kind==="fun"?"Fun wheel":"The low wheel");
- spinButton.classList.add("hidden");nextBox.classList.remove("hidden");instructionBox.textContent=kind==="fun"?"Choose your role to load that lane's Fun Builds wheel.":"Choose your role to load that lane's Low Mastery wheel.";
+ const LW=LANE_WHEELS[kind]||LANE_WHEELS.fun;
+ pendingKind=kind;currentStage="role";stepBox.textContent="2";titleBox.textContent="Choose Your Role · "+LW.name;
+ subtitleBox.textContent="Select the lane you were assigned.";resultBox.textContent=kind==="top"?"Pick from your mains":"Your Main Wheel result: "+LW.from;
+ spinButton.classList.add("hidden");nextBox.classList.remove("hidden");instructionBox.textContent="Choose your role to load that lane's "+LW.name+" wheel.";
  document.querySelectorAll("#flowRoles .role").forEach(b=>b.classList.remove("active"));
  backButton.classList.remove("hidden");againButton.classList.add("hidden");
 }
@@ -812,7 +815,7 @@ rerollButton.addEventListener("click",()=>{const data=sessions[currentPlayer];if
  else if(!currentWheelKind){goMain();data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spin();}
  else{
   if(!currentEntries.length)return;
-  if(lastRolledLabel){data.used[currentWheelKind]=data.used[currentWheelKind].filter(name=>name!==lastRolledLabel);lastRolledLabel=null;currentEntries=normalizeEntries(currentWheelBase.filter(item=>!data.used[currentWheelKind].includes(Array.isArray(item)?item[0]:item)));currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";}
+  if(lastRolledLabel){data.used[currentWheelKind]=(data.used[currentWheelKind]||[]).filter(name=>name!==lastRolledLabel);lastRolledLabel=null;currentEntries=normalizeEntries(currentWheelBase.filter(item=>!data.used[currentWheelKind].includes(Array.isArray(item)?item[0]:item)));currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";}
   data.rerollsLeft--;refreshSessionStatus();rerollButton.classList.add("hidden");spinButton.classList.remove("hidden");spinButton.disabled=false;spin();
  }
 });
@@ -833,8 +836,9 @@ document.querySelectorAll("#flowRoles .role").forEach(btn=>btn.addEventListener(
  selectedRole=btn.dataset.role;
  document.querySelectorAll("#flowRoles .role").forEach(b=>b.classList.toggle("active",b===btn));
  const kind=pendingKind,role=selectedRole;
- const entries=kind==="fun"?wheelData.fun[role]:playerLow[currentPlayer][role];
- setWheel(roleNames[role]+" · "+(kind==="fun"?"Fun Builds":"Low Mastery"),"Spin for your "+roleNames[role]+" "+(kind==="fun"?"fun build":"low mastery champion")+".",entries,"🎡 Spin "+(kind==="fun"?"Fun Builds":"Low Mastery"),"",kind,role);
+ const entries=kind==="fun"?wheelData.fun[role]:kind==="top"?((window.SR_TOP||{})[currentPlayer]||{})[role]||[]:playerLow[currentPlayer][role];
+ const LW=LANE_WHEELS[kind]||LANE_WHEELS.fun;
+ setWheel(roleNames[role]+" · "+LW.name,"Spin for your "+roleNames[role]+" "+LW.what+".",entries,"🎡 Spin "+LW.name,"",kind,role);
 }));
 backButton.addEventListener("click",goMain);
 againButton.addEventListener("click",goMain);
@@ -860,6 +864,7 @@ document.getElementById("closeSurprise").addEventListener("click",()=>document.g
 <script src="hub-party.js"></script>
 <script src="rewards.js"></script>
 <script src="wheel-mode.js"></script>
+<script src="top-mastery.js"></script>
 <script src="intro.js"></script>
 <script src="theme.js"></script>
 </body>
