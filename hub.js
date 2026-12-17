@@ -112,7 +112,7 @@ function draw(){
   h+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
  h+=(window.hubParty?window.hubParty.cardsHtml():'')+(window.hubCards?window.hubCards.cardsHtml():'')+
-  board()+
+  board()+(window.srRumbleCard?window.srRumbleCard():'')+
   '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div>'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
   '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>';

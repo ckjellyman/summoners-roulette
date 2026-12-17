@@ -498,12 +498,14 @@ const MICRO_TIME={lasthit:4.5,keys:3.5,find:4,hook:2.3,mash:4,count:3.2,tilt:3.5
 const MICRO_TIMEOUT_WIN={tilt:"Stayed calm. Report and move on"};
 function gauntlet(forced){
  const order=Array.isArray(forced)?forced:Object.keys(MICRO).sort(()=>Math.random()-.5).slice(0,3);let round=0,wins=0;const log=[];
- frame("Minigame","Lightning Round","3 microgames, back to back. Win 2 of 3!",'<div class="mg-status" id="mgStatus"></div><div class="mg-timer"><i id="mgBar"></i></div><div class="mg-micro" id="mgMicro"></div>');
+ frame(stakes.hard?"Reroll Rumble":"Minigame","Lightning Round"+(stakes.hard?" · Hard":""),stakes.hard?"3 faster microgames. Win all 3!":"3 microgames, back to back. Win 2 of 3!",'<div class="mg-status" id="mgStatus"></div><div class="mg-timer"><i id="mgBar"></i></div><div class="mg-micro" id="mgMicro"></div>');
  const status=card.querySelector("#mgStatus"),area=card.querySelector("#mgMicro"),bar=card.querySelector("#mgBar");
+ /* Hard mode (Reroll Rumble): win all 3, and every microgame is 20% faster. */
+ const need=stakes.hard?3:2,speed=stakes.hard?.8:1;
  function next(){
-  if(round===3||wins>=2||round-wins>=2){
-   const won=wins>=2;later(()=>finish(won,log.join(" · ")),300);return;}
-  const name=order[round],secs=MICRO_TIME[name];round++;
+  if(round===3||wins>=need||round-wins>3-need){
+   const won=wins>=need;later(()=>finish(won,log.join(" · ")),300);return;}
+  const name=order[round],secs=MICRO_TIME[name]*speed;round++;
   status.textContent="Round "+round+"/3 · "+"✅".repeat(wins)+"❌".repeat(round-1-wins);
   area.innerHTML='<div class="mg-ready">READY?</div>';
   bar.style.transition="none";bar.style.width="100%";
