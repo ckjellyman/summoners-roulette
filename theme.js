@@ -1,0 +1,102 @@
+(function(){
+/* 🌙 / ☀️ / 🤍 Themes (button in the top-right corner, saved on this phone).
+   - Dark: the normal site.
+   - Light: every color in the site's stylesheets is flipped to its light version (same hue, lightness
+     mirrored), so the whole site turns light without touching images, emoji or the wheel's colors.
+   - Super Light (a joke): everything washed out to almost pure white, and the wheel flashbangs you when it lands.
+   The site's CSS lives in many <style> tags (some added later by scripts), so new ones and inline styles
+   on new elements are converted as they appear. Changing the theme reloads the page. */
+const THEMES={dark:"🌙 Dark",light:"☀️ Light",superlight:"🤍 Super Light"};
+let theme="dark";try{const v=localStorage.getItem("srTheme");if(THEMES[v])theme=v;}catch(e){}
+
+/* ---- color math ---- */
+function parse(c){
+ let m=c.match(/^#([0-9a-f]{3,8})$/i);
+ if(m){let h=m[1];if(h.length<5)h=h.split("").map(x=>x+x).join("");
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),h.length===8?parseInt(h.slice(6,8),16)/255:1];}
+ m=c.match(/^rgba?\(([^)]+)\)$/i);
+ if(m){const p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat);return [p[0],p[1],p[2],p.length>3?p[3]:1];}
+ return null;
+}
+function toHsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+ if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s,l];}
+function fromHsl(h,s,l){if(!s)return [l,l,l].map(x=>Math.round(x*255));
+ const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
+ return [f(h+1/3),f(h),f(h-1/3)].map(x=>Math.round(x*255));}
+function flip(c){
+ const v=parse(c);if(!v)return c;
+ let [h,s,l]=toHsl(v[0],v[1],v[2]),a=v[3];
+ if(theme==="light"){if(l<.3)s*=.35;l=1-l;if(l>.5)l=.5+(l-.5)*.92;} // mirror lightness; dark navy backgrounds become soft near-white, not baby blue
+ else{l=1-l*.22;s*=.45;}                                         // super light: everything near white
+ const [r,g,b]=fromHsl(h,s,Math.max(0,Math.min(1,l)));
+ return a<1?"rgba("+r+","+g+","+b+","+Math.round(a*1000)/1000+")":"rgb("+r+","+g+","+b+")";
+}
+const done=new WeakSet();
+const COLOR=/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi;
+const convert=val=>val.replace(COLOR,m=>flip(m));
+const COLOR_PROPS=/color|background|border|shadow|outline|fill|stroke|^--|caret|accent/;
+function fixStyle(style){
+ for(let i=0;i<style.length;i++){const p=style[i];if(!COLOR_PROPS.test(p))continue;
+  const v=style.getPropertyValue(p);if(!v||!COLOR.test(v)){COLOR.lastIndex=0;continue;}COLOR.lastIndex=0;
+  style.setProperty(p,convert(v),style.getPropertyPriority(p));}
+}
+function fixRules(rules){for(const r of rules){if(r.style)fixStyle(r.style);if(r.cssRules)fixRules(r.cssRules);}}
+function fixSheet(el){if(done.has(el)||!el.sheet)return;done.add(el);try{fixRules(el.sheet.cssRules);}catch(e){}}
+function fixTree(n){if(n.nodeType!==1)return;if(n.tagName==="STYLE")fixSheet(n);
+ if(n.hasAttribute&&n.hasAttribute("style"))fixStyle(n.style);n.querySelectorAll&&n.querySelectorAll("[style]").forEach(e=>fixStyle(e.style));}
+
+/* ---- theme button ---- */
+const css=document.createElement("style");css.textContent=`
+.th-pick{position:fixed;top:8px;right:8px;z-index:1000}
+.th-btn{border:1px solid #45566d;background:#0b1421cc;color:#f0e6d2;border-radius:99px;padding:5px 10px;font:700 .8rem system-ui;cursor:pointer}
+.th-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:4px;padding:6px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
+.th-menu button{white-space:nowrap;text-align:left;border:1px solid transparent;background:none;color:#f0e6d2;padding:6px 10px;border-radius:7px;font:700 .85rem system-ui;cursor:pointer}
+.th-menu button.on{border-color:#c8aa6e;background:#152238}
+`;
+document.head.appendChild(css);
+/* Styles that must not be converted (the flash has to stay pure white). */
+const raw=document.createElement("style");raw.textContent=`
+.th-flash{position:fixed;inset:0;z-index:5000;background:#fff;pointer-events:none;opacity:1;transition:opacity 2.6s ease-out .25s}
+.th-flash.go{opacity:0}
+html.th-superlight img,html.th-superlight canvas{filter:brightness(1.35) saturate(.45) contrast(.85)!important}`;
+document.head.appendChild(raw);done.add(raw);
+const box=document.createElement("div");box.className="th-pick";document.body.appendChild(box);
+let open=false;
+function draw(){box.innerHTML='<button class="th-btn" type="button" aria-label="Theme">'+THEMES[theme].split(" ")[0]+'</button>'+
+ (open?'<div class="th-menu">'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+'</div>':'');
+ if(theme!=="dark")fixTree(box);}
+box.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-t]");
+ if(!b){open=!open;draw();return;}
+ if(b.dataset.t===theme){open=false;draw();return;}
+ try{localStorage.setItem("srTheme",b.dataset.t);}catch(x){}location.reload();});
+document.addEventListener("click",e=>{if(open&&!box.contains(e.target)){open=false;draw();}});
+draw();
+
+/* ---- apply ---- */
+if(theme!=="dark"){
+ document.documentElement.classList.add("th-"+theme);
+ const meta=document.querySelector(":root");document.documentElement.style.colorScheme="light";
+ document.querySelectorAll("style").forEach(fixSheet);
+ fixTree(document.body);
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)fixTree(n);}).observe(document.documentElement,{childList:true,subtree:true});
+}
+document.documentElement.classList.remove("th-pre");
+
+/* ---- 🤍 the flashbang ---- */
+if(theme==="superlight"){
+ const canvas=document.getElementById("activeWheelCanvas");
+ function ring(){
+  try{if(localStorage.getItem("srWheelSound")==="off")return;}catch(e){}
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=new A(),t=a.currentTime;
+  const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=4200;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+3);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+3.1);
+ }
+ function flashbang(){
+  const f=document.createElement("div");f.className="th-flash";document.body.appendChild(f);
+  ring();requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add("go")));setTimeout(()=>f.remove(),3200);
+ }
+ if(canvas)canvas.addEventListener("transitionend",e=>{if(e.propertyName==="transform"&&typeof busy!=="undefined"&&busy)flashbang();});
+ window.srFlashbang=flashbang;
+}
+})();

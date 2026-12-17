@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("srTheme");if(t==="light"||t==="superlight")document.documentElement.className+=" th-pre",document.documentElement.style.background="#fff",setTimeout(function(){document.documentElement.classList.remove("th-pre")},4000);}catch(e){}</script>
+<style>html.th-pre body{visibility:hidden}</style>
 <title>Summoner's Roulette — League Challenge Hub</title>
 <style>
 :root{color-scheme:dark;--bg:#090d16;--panel:#111a2a;--panel2:#17243a;--gold:#d8b46a;--gold2:#f1d99a;--muted:#9aabc1;--line:#2c3d55;--blue:#75b9e7}
@@ -411,7 +413,9 @@ const choiceColors={"Adam’s Choice":"#83cfff","Cody’s Choice":"#18783b","Mat
 const WHEEL_MODES={
  chaos:{name:"🌪️ Chaos",w:{fun:1.5,jackpot:0.2,choiceRules:1.4,ownChoice:0.225,choice:0.5,choiceAlt:0.5,low:0.9}},
  balanced:{name:"⚖️ Balanced",w:{fun:1.4,jackpot:0.2,choiceRules:1.3,ownChoice:1.2,choice:0.5,choiceAlt:0.5,low:0.8}},
- picks:{name:"🤝 Picks",w:{fun:5,jackpot:3,choiceRules:6,ownChoice:50,choice:18,choiceAlt:18,low:0}}
+ picks:{name:"🤝 Picks",w:{fun:5,jackpot:3,choiceRules:6,ownChoice:50,choice:18,choiceAlt:18,low:0}},
+ /* Your own weights, set in the picker's Custom editor (saved per player). */
+ custom:{name:"🛠️ Custom",get w(){try{const v=JSON.parse(localStorage.getItem("srWheelCustom:"+currentPlayer)||"null");if(v&&Object.values(v).some(x=>x>0))return Object.assign({},WHEEL_MODES.balanced.w,v);}catch(e){}return Object.assign({},WHEEL_MODES.balanced.w);}}
 };
 function wheelMode(){
  try{const v=localStorage.getItem("srWheelMode:"+currentPlayer);if(WHEEL_MODES[v])return v;}catch(e){}
@@ -857,5 +861,6 @@ document.getElementById("closeSurprise").addEventListener("click",()=>document.g
 <script src="rewards.js"></script>
 <script src="wheel-mode.js"></script>
 <script src="intro.js"></script>
+<script src="theme.js"></script>
 </body>
 </html>
