@@ -99,10 +99,6 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .flow-next{max-width:700px;margin:18px auto 0;text-align:left}
 .role-grid{margin-top:12px}
 .flow-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:15px}
-.legacy-links{margin:18px 0;color:#a09b8c}
-.legacy-links details{border:1px solid #1e4655;background:#071723;padding:12px 15px;border-radius:3px}
-.legacy-links summary{cursor:pointer;color:#c8aa6e;font-weight:700}
-.legacy-links .panel{margin:14px 0}
 @media(max-width:560px){.built-wheel-area{width:min(100%,360px)}.wheel-result{font-size:1.1rem}}
 
  .session-controls{display:flex;flex-direction:column;align-items:center;gap:7px;margin:4px 0 18px}.player-picker{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 5px}.player-picker label{color:#c8aa6e;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8rem}.player-picker select{min-width:180px;padding:10px 14px;background:#0b2638;color:#f0e6d2;border:1px solid #c8aa6e;border-radius:2px;font:inherit;font-weight:700}.player-picker select:focus{outline:2px solid #0ac8b9;outline-offset:2px}.session-status{color:#c8aa6e;font-size:.82rem;font-weight:800;letter-spacing:.04em}.top-session-reset{display:flex;justify-content:flex-end;margin:0 0 7px}.top-session-reset #newSession{opacity:.48;filter:saturate(.55);padding:6px 10px;font-size:.72rem}.main-wheel-heading{display:flex;align-items:center;gap:12px}.main-wheel-heading-copy{min-width:0}.main-wheel-heading #newSession{margin-left:auto;opacity:1;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:0 0 8px rgba(255,255,255,.22);filter:none;padding:6px 10px;font-size:.72rem;flex:0 0 auto}.main-wheel-heading #newSession:hover,.main-wheel-heading #newSession:focus-visible{color:#fff!important;-webkit-text-fill-color:#fff;filter:brightness(1.12)}@media(max-width:560px){.main-wheel-heading #newSession{font-size:.65rem;padding:5px 7px}}
@@ -266,45 +262,6 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
   </div>
 </section>
 
-<section class="legacy-links"><details><summary>Original Picker Wheel links (backup)</summary><section class="panel">
-  <div class="mainrow">
-    <div>
-      <div class="section-head"><span class="num">1</span><div><h2>Start with the Main Wheel</h2><div class="sub">Spin this while you're waiting for the game.</div></div></div>
-      <span class="pill">First spin every game</span>
-    </div>
-    <a class="btn" href="https://pickerwheel.com/?id=Ac7qG" target="_blank" rel="noopener">🎡 Open Main Wheel ↗</a>
-  </div>
-  <div class="notice">After the spin, follow the result. If it sends you to Fun Builds or Low Mastery, choose your assigned role below. Rules and Jackpot are independent of role.</div>
-</section>
-
-<section class="panel">
-  <div class="section-head"><span class="num">2</span><div><h2>Choose Your Role</h2><div class="sub">After champ select, choose the role you were assigned.</div></div></div>
-  <div class="grid" id="roles">
-    <button class="role" data-role="top"><strong>🛡️ Top</strong><span>Top lane wheels</span></button>
-    <button class="role" data-role="jungle"><strong>🌲 Jungle</strong><span>Jungle wheels</span></button>
-    <button class="role" data-role="mid"><strong>✨ Mid</strong><span>Mid lane wheels</span></button>
-    <button class="role" data-role="adc"><strong>🏹 ADC</strong><span>Bot lane wheels</span></button>
-    <button class="role" data-role="support"><strong>💚 Support</strong><span>Support wheels</span></button>
-  </div>
-</section>
-
-<section class="panel hidden" id="roleWheels">
-  <div class="section-head"><span class="num">3</span><div><h2 id="roleTitle">Role Wheels</h2><div class="sub">Open the wheel(s) called for by the Main Wheel result.</div></div></div>
-  <div class="wheelgrid">
-    <article class="wheel"><div class="emoji">⚔️</div><h3>Fun Builds</h3><p>Random fun build for this role.</p><a class="btn small" id="funLink" href="#" target="_blank" rel="noopener">Spin Fun Builds ↗</a></article>
-    <article class="wheel"><div class="emoji">💀</div><h3>Low Mastery Champs</h3><p>Champion roulette for this role.</p><a class="btn small" id="lowLink" href="#" target="_blank" rel="noopener">Spin Low Mastery ↗</a></article>
-  </div>
-  <div class="notice">There are two wheels available for each role. You only need to spin the wheel(s) required by your Main Wheel result.</div>
-</section>
-
-<section class="panel">
-  <div class="section-head"><span class="num">★</span><div><h2>Special Outcomes</h2><div class="sub">These do not depend on your role.</div></div></div>
-  <div class="special">
-    <article class="wheel"><div class="emoji">📜</div><h3>Rules Wheel</h3><p>Spin this if the Main Wheel lands on Rules.</p><a class="btn small secondary" href="https://pickerwheel.com/?id=ZCeT4" target="_blank" rel="noopener">Spin Rules ↗</a></article>
-    <article class="wheel"><div class="emoji">💎</div><h3>Jackpot Wheel</h3><p>Spin this if the Main Wheel lands on Jackpot. Any role can use it; it selects one of the three jackpot champions.</p><a class="btn small secondary" href="https://pickerwheel.com/?id=MxFrN" target="_blank" rel="noopener">Spin Jackpot ↗</a></article>
-  </div>
-</section>
-</details></section>
 <div class="footer">FUCK ADAM x2</div>
 </div>
 <div class="surprise-overlay hidden" id="surprisePopup" role="dialog" aria-modal="true" aria-labelledby="surpriseMessage">
@@ -869,18 +826,6 @@ backButton.addEventListener("click",goMain);
 againButton.addEventListener("click",goMain);
 drawWheel();
 document.getElementById("closeSurprise").addEventListener("click",()=>document.getElementById("surprisePopup").classList.add("hidden"));
-const pickerLinks={
- top:{fun:"https://pickerwheel.com/?id=bN6ci",low:"https://pickerwheel.com/?id=Wti79"},
- jungle:{fun:"https://pickerwheel.com/?id=RVjpg",low:"https://pickerwheel.com/?id=X35Nq"},
- mid:{fun:"https://pickerwheel.com/?id=mDCN9",low:"https://pickerwheel.com/?id=rUfuc"},
- adc:{fun:"https://pickerwheel.com/?id=n5RzF",low:"https://pickerwheel.com/?id=ygeVx"},
- support:{fun:"https://pickerwheel.com/?id=AGsvT",low:"https://pickerwheel.com/?id=qFfCk"}
-};
-document.querySelectorAll("#roles .role").forEach(btn=>btn.addEventListener("click",()=>{
- const links=pickerLinks[btn.dataset.role];
- document.getElementById("funLink").href=links.fun;
- document.getElementById("lowLink").href=links.low;
-}));
 </script>
 <script src="guide-skin.js"></script>
 <script src="wheel-fx.js"></script>
