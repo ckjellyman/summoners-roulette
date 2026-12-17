@@ -19,12 +19,16 @@ let open=false;
 function draw(){
  const m=wheelMode();
  box.innerHTML='<button class="snd-btn" type="button" aria-label="Wheel odds">'+WHEEL_MODES[m].name+'</button>'+
-  (open?'<div class="snd-menu">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'<small>'+(k==="custom"?'Set your own odds':'Your choice '+pct(k)+'%')+'</small></button>').join("")+'</div>':'');
+  (open?'<div class="snd-menu">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'<small>'+(k==="custom"?'Set your own odds':WHEEL_MODES[k].mains?'Spin your top champs':'Your choice '+pct(k)+'%')+'</small></button>').join("")+'</div>':'');
 }
 function redrawWheel(){
  if(currentStage==="main"&&!currentWheelKind&&!busy){currentEntries=normalizeEntries(getMainEntries());drawWheel();}
 }
-function setMode(k){try{localStorage.setItem("srWheelMode:"+currentPlayer,k);}catch(x){}draw();redrawWheel();}
+function setMode(k){
+ try{localStorage.setItem("srWheelMode:"+currentPlayer,k);}catch(x){}draw();
+ /* Switching to or from 🎯 Mains changes what the first step is, so start over at the Main Wheel. */
+ if(!busy&&(currentStage==="main"||(currentStage==="role"&&pendingKind==="top")||(currentWheelKind==="top"&&k!=="mains")))goMain();else redrawWheel();
+}
 
 /* ---- Custom editor ---- */
 function editor(){

@@ -414,6 +414,8 @@ const WHEEL_MODES={
  chaos:{name:"🌪️ Chaos",w:{fun:1.5,jackpot:0.2,choiceRules:1.4,ownChoice:0.225,choice:0.5,choiceAlt:0.5,low:0.9}},
  balanced:{name:"⚖️ Balanced",w:{fun:1.4,jackpot:0.2,choiceRules:1.3,ownChoice:1.2,choice:0.5,choiceAlt:0.5,low:0.8}},
  picks:{name:"🤝 Picks",w:{fun:5,jackpot:3,choiceRules:6,ownChoice:50,choice:18,choiceAlt:18,low:0}},
+ /* No Main Wheel at all: pick your role and spin your own top mastery champions (top-mastery.js). */
+ mains:{name:"🎯 Mains",mains:true,get w(){return WHEEL_MODES.balanced.w;}},
  /* Your own weights, set in the picker's Custom editor (saved per player). */
  custom:{name:"🛠️ Custom",get w(){try{const v=JSON.parse(localStorage.getItem("srWheelCustom:"+currentPlayer)||"null");if(v&&Object.values(v).some(x=>x>0))return Object.assign({},WHEEL_MODES.balanced.w,v);}catch(e){}return Object.assign({},WHEEL_MODES.balanced.w);}}
 };
@@ -805,6 +807,8 @@ function goMain(){
  spinButton.classList.remove("hidden");spinButton.disabled=false;spinButton.textContent="🎡 Spin the Main Wheel";
  resultBox.textContent="Ready when you are.";weightNote.textContent="";
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
+ /* 🎯 Mains players skip the Main Wheel and go straight to picking their role. */
+ if(wheelMode()==="mains"&&window.SR_TOP&&window.SR_TOP[currentPlayer]&&!(window.srGamble&&window.srGamble.lockedFor(currentPlayer))){showRoleChoice("top");backButton.classList.add("hidden");}
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
 document.getElementById("newSession").addEventListener("click",()=>{resetSessions();goMain();resultBox.textContent="New session started · All rerolls and used results reset.";});
