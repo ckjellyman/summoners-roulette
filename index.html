@@ -95,6 +95,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 #spinActiveWheel:disabled{opacity:.65;cursor:wait;transform:none}
 .wheel-result{font:700 1.25rem Georgia,serif;color:#f0e6d2;min-height:1.7em;text-shadow:0 0 14px rgba(10,200,185,.35)}
 .wheel-weight-note{font-size:.75rem;color:#a09b8c;letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
+.wheel-weight-note:empty{display:none}
 .flow-next{max-width:700px;margin:18px auto 0;text-align:left}
 .role-grid{margin-top:12px}
 .flow-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:15px}
@@ -247,7 +248,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
     <button class="btn" id="spinActiveWheel" type="button">🎡 Spin the Main Wheel</button>
     <div class="wheel-result" id="activeWheelResult" aria-live="polite">Ready when you are.</div>
   </div>
-  <div class="wheel-weight-note" id="wheelWeightNote">Weighted outcomes · Original Main Wheel odds preserved.</div>
+  <div class="wheel-weight-note" id="wheelWeightNote"></div>
   <div class="flow-next hidden" id="flowNext">
     <div class="notice" id="flowInstruction"></div>
     <div class="grid role-grid" id="flowRoles">
@@ -601,7 +602,7 @@ function spin(){
    spinButton.classList.add("hidden");
    rerollButton.classList.toggle("hidden",sessions[currentPlayer].rerollsLeft<=0||currentEntries.length===0);
    rerollButton.textContent="↻ Use Reroll ("+sessions[currentPlayer].rerollsLeft+" left)";
-   weightNote.textContent="This result is locked in for this session · Used results are removed from future spins.";
+   weightNote.textContent="";
    refreshSessionStatus();
   }
   handleResult(chosen.label);
@@ -816,8 +817,8 @@ function handleResult(label){
  if(currentStage!=="main")return;
  if(label==="Fun wheel"){showRoleChoice("fun");return;}
  if(label==="The low wheel"){showRoleChoice("low");return;}
- if(label==="Jackpot wheel"){{const jp=jackpots[currentPlayer]||jackpots.adam;setWheel("Jackpot Wheel","A jackpot champion is waiting.",jp,"💎 Spin Jackpot","Weighted odds · "+jp.map(([c,w])=>c+" "+w+"%").join(" · ")+".");}return;}
- if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules",rulesForPlayer().length+" possible rules · Equal odds.");return;}
+ if(label==="Jackpot wheel"){{const jp=jackpots[currentPlayer]||jackpots.adam;setWheel("Jackpot Wheel","A jackpot champion is waiting.",jp,"💎 Spin Jackpot","");}return;}
+ if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","");return;}
  spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
  backButton.classList.remove("hidden");
@@ -828,7 +829,7 @@ function goMain(){
  canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  titleBox.textContent="Main Wheel";subtitleBox.textContent="Spin to decide your challenge for this game.";stepBox.textContent="1";
  spinButton.classList.remove("hidden");spinButton.disabled=false;spinButton.textContent="🎡 Spin the Main Wheel";
- resultBox.textContent="Ready when you are.";weightNote.textContent="Main wheel weights · Fun 1.4 · Jackpot 0.2 · Rules 1.4 · Your choice 0.225 · Friend choice 0.5 · Other friend 0.5 · Low Mastery 0.9.";
+ resultBox.textContent="Ready when you are.";weightNote.textContent="";
  nextBox.classList.add("hidden");backButton.classList.add("hidden");againButton.classList.add("hidden");
 }
 document.getElementById("playerSelect").addEventListener("change",e=>{currentPlayer=e.target.value;goMain();refreshSessionStatus();});
@@ -862,7 +863,7 @@ document.querySelectorAll("#flowRoles .role").forEach(btn=>btn.addEventListener(
  document.querySelectorAll("#flowRoles .role").forEach(b=>b.classList.toggle("active",b===btn));
  const kind=pendingKind,role=selectedRole;
  const entries=kind==="fun"?wheelData.fun[role]:playerLow[currentPlayer][role];
- setWheel(roleNames[role]+" · "+(kind==="fun"?"Fun Builds":"Low Mastery"),"Spin for your "+roleNames[role]+" "+(kind==="fun"?"fun build":"low mastery champion")+".",entries,"🎡 Spin "+(kind==="fun"?"Fun Builds":"Low Mastery"),kind==="low"?"Weighted champion odds · Lower mastery champions have higher weights.":"Fun Builds · Equal odds for every entry.",kind,role);
+ setWheel(roleNames[role]+" · "+(kind==="fun"?"Fun Builds":"Low Mastery"),"Spin for your "+roleNames[role]+" "+(kind==="fun"?"fun build":"low mastery champion")+".",entries,"🎡 Spin "+(kind==="fun"?"Fun Builds":"Low Mastery"),"",kind,role);
 }));
 backButton.addEventListener("click",goMain);
 againButton.addEventListener("click",goMain);

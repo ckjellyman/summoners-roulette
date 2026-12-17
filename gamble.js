@@ -603,7 +603,7 @@ banBtn.onclick=()=>{
  if(window.squadPost)window.squadPost(t.pick+" got banned. Respinning.","🚫 Banned");
  if(t.kind==="jackpot"){
   const jp=(jackpots[me()]||jackpots.adam).filter(([c])=>c!==t.pick);
-  setWheel("Jackpot Wheel","Your jackpot pick got banned. Spin again.",jp,"💎 Spin Jackpot","Weighted odds · "+jp.map(([c,w])=>c+" "+w+"%").join(" · ")+".");
+  setWheel("Jackpot Wheel","Your jackpot pick got banned. Spin again.",jp,"💎 Spin Jackpot","");
  }else{
   goMain();showRoleChoice(t.kind);
   const b=document.querySelector('#flowRoles [data-role="'+t.role+'"]');if(b)b.click();
