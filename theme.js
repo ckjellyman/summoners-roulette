@@ -49,7 +49,9 @@ function fixTree(n){if(n.nodeType!==1)return;if(n.tagName==="STYLE")fixSheet(n);
 const css=document.createElement("style");css.textContent=`
 .th-pick{position:fixed;top:8px;right:8px;z-index:1000}
 .th-btn{border:1px solid #45566d;background:#0b1421cc;color:#f0e6d2;border-radius:99px;padding:5px 10px;font:700 .8rem system-ui;cursor:pointer}
-.th-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:4px;padding:6px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
+.th-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:3px;padding:8px;min-width:170px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
+.th-menu h4{margin:4px 6px 2px;color:#c8aa6e;font:800 .7rem system-ui;letter-spacing:.08em;text-transform:uppercase}
+.th-menu h4+button{margin-top:0}.th-menu hr{border:0;border-top:1px solid #2a3a50;margin:5px 2px;width:auto}
 .th-menu button{white-space:nowrap;text-align:left;border:1px solid transparent;background:none;color:#f0e6d2;padding:6px 10px;border-radius:7px;font:700 .85rem system-ui;cursor:pointer}
 .th-menu button.on{border-color:#c8aa6e;background:#152238}
 `;
@@ -62,14 +64,21 @@ html.th-superlight img,html.th-superlight canvas{filter:brightness(1.35) saturat
 document.head.appendChild(raw);done.add(raw);
 const box=document.createElement("div");box.className="th-pick";document.body.appendChild(box);
 let open=false;
-function draw(){box.innerHTML='<button class="th-btn" type="button" aria-label="Theme">'+THEMES[theme].split(" ")[0]+'</button>'+
- (open?'<div class="th-menu">'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+'</div>':'');
+/* ⚙️ Settings: wheel sound and theme. The odds picker stays on the wheel. */
+function draw(){const snd=window.srSound;
+ box.innerHTML='<button class="th-btn" type="button" aria-label="Settings" aria-expanded="'+open+'">⚙️</button>'+
+ (open?'<div class="th-menu" role="menu">'+
+  (snd?'<h4>🔊 Wheel sound</h4>'+Object.keys(snd.list).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===snd.get()?'on':'')+'">'+snd.list[k]+'</button>').join("")+'<hr>':'')+
+  '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+'</div>':'');
  if(theme!=="dark")fixTree(box);}
-box.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-t]");
- if(!b){open=!open;draw();return;}
+box.addEventListener("click",e=>{e.stopPropagation();
+ const s=e.target.closest("[data-s]");if(s){window.srSound.set(s.dataset.s);draw();return;}
+ const b=e.target.closest("[data-t]");
+ if(!b){if(e.target.closest(".th-btn")){open=!open;draw();}return;}
  if(b.dataset.t===theme){open=false;draw();return;}
  try{localStorage.setItem("srTheme",b.dataset.t);}catch(x){}location.reload();});
 document.addEventListener("click",e=>{if(open&&!box.contains(e.target)){open=false;draw();}});
+document.addEventListener("keydown",e=>{if(open&&e.key==="Escape"){open=false;draw();}});
 draw();
 
 /* ---- apply ---- */

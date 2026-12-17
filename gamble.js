@@ -186,13 +186,40 @@ lockBtn.onclick=()=>{
  if(!pending||busy)return;
  const r=round(),id=me(),lock=pending;
  if(!inRoom()&&!(loc.current[id]&&loc.current[id].steps))loc.current[id]={steps:[]};
+ const snap={text:resultBox.textContent,btns:UNDO_BTNS.map(s=>{const b=$(s);return b?!b.classList.contains("hidden"):false;})};
  U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock});
  clearPending();
- setTokens(tokens()+1);
+ const t0=tokens();setTokens(t0+1);snap.tok=tokens()-t0;
  if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
  if(window.wheelChime)window.wheelChime();
  tick();
+ undoToast(lock,snap);
 };
+/* ↶ Undo a Lock In: a few seconds to take back a misclick, as long as nobody has bet yet. */
+const UNDO_BTNS=["#spinActiveWheel","#useReroll","#backToMain","#spinAgain","#flowNext"];
+let undoing=false,undoEl=null;
+function undoToast(lock,snap){
+ if(undoEl)undoEl.remove();
+ const t=undoEl=document.createElement("div");t.className="sq-toast gb-undo";
+ t.innerHTML='🔒 Locked in: <b>'+esc(lock.pick)+'</b> <button class="btn secondary small" type="button">↶ Undo</button>';
+ document.body.appendChild(t);
+ const kill=setTimeout(()=>{t.remove();if(undoEl===t)undoEl=null;},7000);
+ t.querySelector("button").onclick=()=>{clearTimeout(kill);t.remove();undoEl=null;undoLock(lock,snap);};
+}
+function undoLock(lock,snap){
+ const r=round(),id=me(),c=card(id);
+ if(!c||!c.locked||!c.lock||c.lock.pick!==lock.pick)return;
+ if(!(r.phase==="pick"||(r.phase==="bet"&&!Object.keys(r.bets||{}).length))){API.toast("Too late to undo: bets are already in");return;}
+ const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
+ if(r.phase==="bet"){Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null});delete shownOpen[(API.room()||"")+r.n];}
+ undoing=true;U(u);undoing=false;
+ if(snap.tok)setTokens(tokens()-snap.tok);
+ UNDO_BTNS.forEach((s,i)=>{const b=$(s);if(b)b.classList.toggle("hidden",!snap.btns[i]);});
+ resultBox.textContent=snap.text;
+ pending=lock;lockBtn.classList.remove("hidden");
+ wasLocked=false;redraw();
+ if(window.squadPost)window.squadPost("took back their lock in ("+lock.pick+")","↶ Undo");
+}
 /* While you're locked in the wheel can't be spun or rerolled. When the next game starts
    you're unlocked and sent back to the Main Wheel. */
 let wasLocked=null,wentBack=false;
@@ -206,7 +233,7 @@ function enforceLock(){
   if(!busy&&resultBox.textContent.indexOf("🔒")<0)resultBox.textContent="🔒 Locked in. Good luck this game!";
  }else{
   lockBar.classList.add("hidden");
-  if(wasLocked===true&&!busy){goMain();resultBox.textContent=wentBack?"Back on the Main Wheel. Spin when you're ready.":"New game! Spin your wheel.";}
+  if(wasLocked===true&&!busy&&!undoing){goMain();resultBox.textContent=wentBack?"Back on the Main Wheel. Spin when you're ready.":"New game! Spin your wheel.";}
   wentBack=false;
  }
  wasLocked=L;
@@ -681,7 +708,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
-  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button>'+'</div>';
+  h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button><button class="btn secondary" data-act="recap" type="button">🏆 Recap</button>'+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
  return h;
@@ -731,6 +758,7 @@ panel.addEventListener("click",e=>{
  if(a==="next")nextGame();
  if(a==="feedback"&&window.openRating)window.openRating();
  if(a==="stats")openStats();
+ if(a==="recap")openRecap();
  if(a==="lead")U({leader:me()});
  if(a==="newsession")document.getElementById("newSession").click();
 });
@@ -803,6 +831,57 @@ function openStats(){
 {const st=document.createElement("style");st.textContent=".mg-card.ss-card{width:min(100%,760px)}.gb-scroll{overflow-x:auto}.ss-table td,.ss-table th{white-space:nowrap;padding:4px 6px}.ss-card details{text-align:left;margin-top:8px;color:#c9c2b0}";document.head.appendChild(st);}
 const statsBtn=document.createElement("button");statsBtn.type="button";statsBtn.id="statsOpen";statsBtn.className="btn secondary small";statsBtn.textContent="📊 Session stats";statsBtn.onclick=openStats;
 {const gs=$("#goldStatus");if(gs)gs.insertAdjacentElement("afterend",statsBtn);}
+/* 🎲 Count rerolls used this session (for the recap). */
+{const rb=$("#useReroll");let before=null;
+ if(rb){rb.addEventListener("click",()=>{const x=sessions[me()];before=x?x.rerollsLeft:null;},true);
+  rb.addEventListener("click",()=>{const x=sessions[me()];if(before!=null&&x&&x.rerollsLeft<before){const n=(((S().session||{}).rr||{})[me()])||0;U({["session/rr/"+me()]:n+1});}before=null;});}}
+/* 🏆 Recap: the night's awards so far. Open it any time. */
+const MULTI=["","","Double kill","Triple kill","Quadra kill","Pentakill"];
+function recapHtml(){
+ const games=sessionGames(),ses=S().session||{},rr=ses.rr||{};
+ let h='<div class="mg-kicker">🏆 Recap</div><h2>Tonight so far</h2>';
+ const rows=[];games.forEach(g=>{for(const id in g.squad)rows.push({id,g,p:g.squad[id],pk:(g.picks||{})[id]});});
+ if(!rows.length&&!Object.keys(rr).length)return h+'<p class="mg-sub">Nothing yet. Awards show up after your first game is pulled from Riot at 🏁 Game over.</p><div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
+ const kda=p=>((p.k||0)+(p.a||0))/Math.max(1,p.d||0),f=n=>n>=1000?(n/1000).toFixed(1)+"k":String(Math.round(n));
+ const champ=r=>r.p.champion?' <small>('+esc(r.p.champion)+', game '+r.g.n+')</small>':'';
+ const best=(fn,low)=>{let b=null;rows.forEach(r=>{const v=fn(r);if(v==null||isNaN(v))return;if(!b||(low?v<b.v:v>b.v))b={r,v};});return b;};
+ const tot=fn=>{const t={};rows.forEach(r=>{const v=fn(r);if(v)t[r.id]=(t[r.id]||0)+v;});let b=null;for(const id in t)if(!b||t[id]>b.v)b={id,v:t[id]};return b;};
+ const A=[];
+ const one=(ic,t,b,txt)=>{if(b&&b.v>0)A.push([ic,t,b.r.id,txt(b)+champ(b.r)]);};
+ const sum=(ic,t,b,txt)=>{if(b&&b.v>0)A.push([ic,t,b.id,txt(b)]);};
+ one("🗡️","Most kills in a game",best(r=>r.p.k),b=>b.v+" kills");
+ one("🏅","Best game",best(r=>kda(r.p)),b=>b.r.p.k+"/"+b.r.p.d+"/"+b.r.p.a);
+ one("⚔️","Biggest multikill",best(r=>r.p.multi>=2?r.p.multi:null),b=>MULTI[Math.min(5,b.v)]);
+ one("💥","Most damage in a game",best(r=>r.p.dmg),b=>f(b.v)+" damage");
+ one("❓","Most pings in a game",best(r=>r.p.pings),b=>b.v+" pings");
+ one("🏃","Most \"on my way\" pings",best(r=>r.p.omw),b=>b.v+" in one game");
+ one("💀","Most deaths in a game",best(r=>r.p.d),b=>b.v+" deaths");
+ sum("👁️","Most wards placed",tot(r=>r.p.wards),b=>b.v+" wards");
+ sum("🩸","Most first bloods",tot(r=>r.p.firstBlood?1:0),b=>b.v+" first blood"+(b.v>1?"s":""));
+ sum("😇","Deathless games",tot(r=>r.p.d===0?1:0),b=>b.v+" game"+(b.v>1?"s":"")+" with 0 deaths");
+ /* Builds: only spins with a named build or champ. */
+ const built=r=>r.pk&&["fun","low","top","jackpot"].includes(r.pk.kind);
+ const bw=best(r=>built(r)?kda(r.p):null,true),bb=best(r=>built(r)?kda(r.p):null);
+ if(bw)A.push(["🤡","Worst build",bw.r.id,esc(bw.r.pk.pick)+": "+bw.r.p.k+"/"+bw.r.p.d+"/"+bw.r.p.a+' <small>(game '+bw.r.g.n+')</small>']);
+ if(bb&&(!bw||bb.r!==bw.r))A.push(["🔥","Best build",bb.r.id,esc(bb.r.pk.pick)+": "+bb.r.p.k+"/"+bb.r.p.d+"/"+bb.r.p.a+' <small>(game '+bb.r.g.n+')</small>']);
+ /* Gold in the wallet and rerolls used. */
+ const ids=[...new Set(rows.map(r=>r.id).concat(Object.keys(rr),onlineIds()))].filter(id=>playerNames[id]);
+ let rich=null;ids.forEach(id=>{const v=goldOf(id);if(!rich||v>rich.v)rich={id,v};});
+ if(rich&&ids.length>1)A.push(["💰","Most gold",rich.id,rich.v+" gold"]);
+ let rer=null;for(const id in rr)if(!rer||rr[id]>rer.v)rer={id,v:rr[id]};
+ if(rer&&rer.v>0)A.push(["🎲","Most rerolls used",rer.id,rer.v+" reroll"+(rer.v>1?"s":"")]);
+ if(games.length){const w=games.filter(g=>g.win).length,long=games.reduce((m,g)=>Math.max(m,g.seconds||0),0);
+  h+='<p class="mg-sub">'+games.length+' game'+(games.length>1?'s':'')+' · '+w+'W '+(games.length-w)+'L'+(long?' · longest '+Math.round(long/60)+' min':'')+'</p>';}
+ h+='<div class="rc-grid">'+A.map(([ic,t,id,txt])=>'<div class="rc-tile"><div class="rc-ic">'+ic+'</div><div class="rc-t">'+t+'</div><div class="rc-who">'+esc(nameOf(id))+'</div><div class="rc-v">'+txt+'</div></div>').join("")+'</div>';
+ return h+'<div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
+}
+function openRecap(){
+ const o=document.createElement("div");o.className="mg-overlay";o.innerHTML='<div class="mg-card ss-card">'+recapHtml()+'</div>';
+ document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-sx]"))o.remove();});
+}
+{const st=document.createElement("style");st.textContent=".rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;text-align:center}.rc-tile{background:#0f1c2c;border:1px solid #2f4258;border-radius:10px;padding:10px 8px}.rc-ic{font-size:1.5rem}.rc-t{color:#c8aa6e;font:800 .68rem system-ui;letter-spacing:.06em;text-transform:uppercase;margin:2px 0 4px}.rc-who{font-weight:800;font-size:1.05rem;color:#f0e6d2}.rc-v{color:#c9c2b0;font-size:.82rem}.rc-v small{color:#8f8a7c}.gb-undo{display:flex;align-items:center;gap:10px}.gb-undo .btn{margin:0}.gb-statrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}";document.head.appendChild(st);}
+const recapBtn=document.createElement("button");recapBtn.type="button";recapBtn.id="recapOpen";recapBtn.className="btn secondary small";recapBtn.textContent="🏆 Recap";recapBtn.onclick=openRecap;
+statsBtn.insertAdjacentElement("afterend",recapBtn);
 window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
