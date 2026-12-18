@@ -5,7 +5,7 @@ const KEY="srIntroSeen";
 try{if(localStorage.getItem(KEY))return;}catch(e){return;}
 const STEPS=[
  {sel:".built-wheel-area",k:"Welcome to Summoner's Roulette",h:"🎡 Spin for your challenge",b:"<p>Every game, spin the Main Wheel. It picks your champ, a fun build, or a rule you have to play by.</p>"},
- {sel:".built-wheel-area",k:"Make it yours",h:"🎚 Odds, sound and looks",b:"<ul><li><b>Top-left of the wheel:</b> pick your odds. ⚖️ Balanced is normal, 🌪️ Chaos is mostly Fun and Rules, 🤝 Picks is mostly your own choice, 🎯 Mains spins your own top champs for your lane, 🛠️ Custom lets you set every slice</li><li><b>Top-right:</b> change the wheel sound</li><li><b>Top corner of the page:</b> ☀️ light mode</li></ul>"},
+ {sel:".built-wheel-area",k:"Make it yours",h:"🎚 Odds, sound and looks",b:"<ul><li><b>Top-left of the wheel:</b> pick your odds. ⚖️ Balanced is normal, 🌪️ Chaos is mostly Fun and Rules, 🤝 Picks is mostly your own choice, 🎯 Mains spins your own top champs for your lane, 🛠️ Custom lets you set every slice</li><li><b>⚙️ in the top corner of the page:</b> wheel sound and ☀️ light mode</li></ul>"},
  {sel:".sq-bar",k:"Play together",h:"👥 Join your squad's room",b:"<p>Pick who you are, then tap <b>Join</b> with the 4-letter code a friend sends you. Everyone sees each other's spins.</p>"},
  {sel:"#goldStatus",k:"Gold",h:"💰 Bet, shop, sabotage",b:"<ul><li>Bet gold on how the game goes</li><li>Spend it in the shop to mess with friends</li><li>Play minigames in the hub while you wait</li></ul>"}
 ];

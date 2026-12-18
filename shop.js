@@ -324,7 +324,7 @@ const btn=document.createElement("button");btn.type="button";btn.id="shopOpen";b
 const gs=document.getElementById("goldStatus");
 if(gs){
  const row=document.createElement("div");row.className="sr-tools";gs.insertAdjacentElement("afterend",row);
- [document.getElementById("myBuildOpen"),btn,document.getElementById("liveOpen"),document.getElementById("statsOpen"),document.getElementById("fbOpen")].forEach(x=>{if(x)row.appendChild(x);});
+ [document.getElementById("myBuildOpen"),btn,document.getElementById("liveOpen"),document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen")].forEach(x=>{if(x)row.appendChild(x);});
 }
 
 API.onChange(()=>{landHits();followUp();ownLaneChoice();enforceLane();draw();});

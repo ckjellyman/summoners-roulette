@@ -102,24 +102,13 @@ function fanfare(){
  [[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64]].forEach(([f,d])=>{tone(f,t+d,.35,.09,"square");tone(f/2,t+d,.35,.05)});
 }
 window.wheelClick=click;window.wheelChime=()=>chime();window.wheelFanfare=()=>fanfare();
-/* 🔊 sound picker in the wheel's corner */
-(function(){
- const area=document.querySelector(".built-wheel-area");if(!area)return;
- const st=document.createElement("style");st.textContent=`
-.snd-pick{position:absolute;top:6px;right:6px;z-index:3}
+/* 🔊 wheel sound: picked in the ⚙️ settings menu (theme.js). The odds picker (wheel-mode.js) uses these pill styles. */
+{const st=document.createElement("style");st.textContent=`
 .snd-btn{border:1px solid #45566d;background:#0b1421cc;color:#f0e6d2;border-radius:99px;padding:5px 10px;font:700 .8rem system-ui;cursor:pointer}
 .snd-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:4px;padding:6px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
 .snd-menu button{white-space:nowrap;text-align:left;border:1px solid transparent;background:none;color:#f0e6d2;padding:6px 10px;border-radius:7px;font:700 .85rem system-ui;cursor:pointer}
-.snd-menu button.on{border-color:#c8aa6e;background:#152238}`;
- document.head.appendChild(st);
- const box=document.createElement("div");box.className="snd-pick";area.appendChild(box);
- const draw=open=>{box.innerHTML='<button class="snd-btn" type="button" aria-label="Wheel sound">'+SOUNDS[style]+'</button>'+
-  (open?'<div class="snd-menu">'+Object.keys(SOUNDS).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===style?'on':'')+'">'+SOUNDS[k]+'</button>').join("")+'</div>':'');
-  box.querySelector(".snd-btn").onclick=e=>{e.stopPropagation();draw(!open);};
-  box.querySelectorAll("[data-s]").forEach(b=>b.onclick=e=>{e.stopPropagation();style=b.dataset.s;try{localStorage.setItem("srWheelSound",style);}catch(x){}preview();draw(true);});};
- draw(false);
- document.addEventListener("click",e=>{if(!box.contains(e.target)&&box.querySelector(".snd-menu"))draw(false);});
-})();
+.snd-menu button.on{border-color:#c8aa6e;background:#152238}`;document.head.appendChild(st);}
+window.srSound={list:SOUNDS,get:()=>style,set(k){if(!SOUNDS[k])return;style=k;try{localStorage.setItem("srWheelSound",k);}catch(x){}preview();}};
 const canvas=document.getElementById("activeWheelCanvas");
 function angleNow(){
  const m=getComputedStyle(canvas).transform;
