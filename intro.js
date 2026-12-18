@@ -1,8 +1,8 @@
 (function(){
-/* First-time guide: 5 short cards, shown once per phone/browser, never again after Skip or Let's go.
+/* First-time guide: 5 short cards, shown once per phone/browser (after Skip or Let's go it only comes back from ⚙️ → 📖 Tutorial).
    Each step highlights the part of the page it talks about. */
 const KEY="srIntroSeen";
-try{if(localStorage.getItem(KEY))return;}catch(e){return;}
+let seen=true;try{seen=!!localStorage.getItem(KEY);}catch(e){}
 const STEPS=[
  {sel:".built-wheel-area",k:"Welcome to Summoner's Roulette",h:"🎡 Spin for your challenge",b:"<p>Every game, spin the Main Wheel. It picks your champ, a fun build, or a rule you have to play by.</p>"},
  {sel:".built-wheel-area",k:"Make it yours",h:"🎚 Odds, sound and looks",b:"<ul><li><b>Top-left of the wheel:</b> pick your odds. ⚖️ Balanced is normal, 🌪️ Chaos is mostly Fun and Rules, 🤝 Picks is mostly your own choice, 🎯 Mains spins your own top champs for your lane, 🛠️ Custom lets you set every slice</li><li><b>⚙️ in the top corner of the page:</b> 🏆 achievements, wheel sound and ☀️ light mode</li></ul>"},
@@ -25,7 +25,7 @@ const css=`
 .in-skip{border:none;background:none;color:#a09b8c;font-weight:700;cursor:pointer;padding:6px 0}
 @keyframes fbUp{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translateX(-50%)}}`;
 let i=0,dim,card,hl=null;
-function done(){try{localStorage.setItem(KEY,"1");}catch(e){}if(hl)hl.classList.remove("in-hl");dim.remove();card.remove();}
+function done(){try{localStorage.setItem(KEY,"1");}catch(e){}if(hl)hl.classList.remove("in-hl");hl=null;dim.remove();card.remove();dim=card=null;}
 function show(){
  const s=STEPS[i];if(hl)hl.classList.remove("in-hl");
  hl=document.querySelector(s.sel);
@@ -39,9 +39,12 @@ function show(){
 function start(){
  /* Wait until nothing else is open (e.g. a room's "who are you" prompt or a popup). */
  if(document.querySelector(".mg-overlay")){setTimeout(start,1500);return;}
- const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+ if(dim)return;i=0;
+ if(!document.getElementById("inCss")){const st=document.createElement("style");st.id="inCss";st.textContent=css;document.head.appendChild(st);}
  dim=document.createElement("div");dim.className="in-dim";card=document.createElement("div");card.className="in-card";
  document.body.append(dim,card);show();
 }
-setTimeout(start,1200);
+/* ⚙️ Settings → 📖 Tutorial replays it any time. */
+window.srIntro={start};
+if(!seen)setTimeout(start,1200);
 })();
