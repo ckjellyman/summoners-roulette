@@ -99,9 +99,11 @@ function open(name,l){
 }
 window.openChampHelper=open;
 /* 🧭 Floating button on the right edge: opens the helper over whatever you're doing (the wheel stays as it was). */
-st.textContent+=`.ch-fab{position:fixed;right:10px;bottom:86px;z-index:1040;width:50px;height:50px;border-radius:50%;border:1px solid #c8aa6e;background:#0b1421ee;color:#f0e6d2;font-size:1.45rem;box-shadow:0 6px 18px #000a,0 0 10px #c8aa6e44;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-.ch-fab:hover{filter:brightness(1.15)}.ch-fab span{position:absolute;right:56px;white-space:nowrap;background:#0b1421;border:1px solid #8e7547;border-radius:8px;padding:3px 8px;font:700 .72rem system-ui;opacity:0;pointer-events:none;transition:opacity .2s}
-.ch-fab:hover span{opacity:1}`;
+st.textContent+=`.ch-fab{position:fixed;right:10px;bottom:86px;z-index:1040;display:flex;align-items:center;gap:7px;padding:11px 16px 11px 12px;border-radius:99px;border:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:900 .95rem system-ui;letter-spacing:.02em;box-shadow:0 6px 18px #000b,0 0 14px #c8aa6e88;cursor:pointer;animation:chPulse 1.6s ease-in-out 1.2s 3}
+.ch-fab .ic{font-size:1.35rem;line-height:1}
+.ch-fab:hover,.ch-fab:focus-visible{filter:brightness(1.1);transform:translateY(-1px)}
+@keyframes chPulse{0%,100%{box-shadow:0 6px 18px #000b,0 0 14px #c8aa6e88}50%{box-shadow:0 6px 18px #000b,0 0 0 8px #f1d99a55,0 0 28px #f1d99a}}
+@media(max-width:380px){.ch-fab{font-size:.85rem;padding:9px 13px 9px 10px}}`;
 const fab=document.createElement("button");fab.type="button";fab.className="ch-fab";fab.id="champHelperOpen";fab.setAttribute("aria-label","Champ Helper: counters and duos");
-fab.innerHTML='🧭<span>Counters &amp; duos</span>';fab.onclick=()=>open();document.body.appendChild(fab);
+fab.innerHTML='<span class="ic">🧭</span><span>Counters &amp; Duos</span>';fab.onclick=()=>open();document.body.appendChild(fab);
 })();
