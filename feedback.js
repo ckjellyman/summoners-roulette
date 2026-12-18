@@ -103,13 +103,29 @@ window.openFeedback=function(){
   '<textarea class="fb-text" id="fbText" maxlength="600" placeholder="Ideas, bugs, complaints about Adam…"></textarea>'+
   '<div class="mg-row"><button class="btn" id="fbSend" type="button">Send</button><button class="btn secondary" id="fbX" type="button">Not now</button></div>');
  c.querySelector("#fbX").onclick=close;
- c.querySelector("#fbSend").onclick=()=>{const t=c.querySelector("#fbText").value.trim();if(!t)return;post(null,t);
-  close();API.toast("💌 Thanks! Feedback sent.");};
+ c.querySelector("#fbSend").onclick=()=>{const t=c.querySelector("#fbText").value.trim();if(!t)return;
+  const b=c.querySelector("#fbSend");b.disabled=true;b.textContent="Sending…";
+  post(null,t).then(()=>{close();API.toast("💌 Thanks! Feedback sent.");},
+   err=>{close();API.toast("⚠️ Couldn't send your feedback ("+(err&&err.message||"no connection")+"). It's saved on this phone and will send next time.",7000);});};
 };
+/* Sends one entry. Anything Firebase doesn't accept is kept on this phone and retried later. */
+const QKEY="srFbQueue";
+const queue=()=>{try{return JSON.parse(localStorage.getItem(QKEY)||"[]");}catch(e){return [];}};
+const setQueue=q=>{try{if(q.length)localStorage.setItem(QKEY,JSON.stringify(q.slice(-20)));else localStorage.removeItem(QKEY);}catch(e){}};
+function postEntry(e){
+ return fetch(DB+"/feedback.json",{method:"POST",body:JSON.stringify(Object.assign({},e,{ts:{".sv":"timestamp"}}))})
+  .then(res=>{if(!res.ok)throw new Error("Firebase said "+res.status);return true;});
+}
 function post(rating,text){
  const r=(API.state().round)||{};
- fetch(DB+"/feedback.json",{method:"POST",body:JSON.stringify({by:playerNames[me()]||me(),rating,text:text.slice(0,600),room:API.room()||"solo",game:r.n||0,ts:{".sv":"timestamp"}})}).catch(()=>{});
+ const e={by:playerNames[me()]||me(),rating,text:text.slice(0,600),room:API.room()||"solo",game:r.n||0,at:Date.now()};
+ return postEntry(e).catch(err=>{setQueue(queue().concat([e]));throw err;});
 }
+function retryQueue(){
+ const q=queue();if(!q.length)return;
+ Promise.allSettled(q.map(postEntry)).then(rs=>setQueue(q.filter((e,i)=>rs[i].status!=="fulfilled")));
+}
+setTimeout(retryQueue,5000);
 /* Pop the rating once per game, after your K/D/A is in and nothing else is open. */
 const ratedKey=n=>"srRated:"+(API.room()||"solo")+":"+me()+":"+n;
 function maybeRate(){
@@ -125,7 +141,7 @@ API.onChange(()=>setTimeout(maybeRate,1500));
 setInterval(maybeRate,4000);
 
 function send(rating,text){
- post(rating,text);
+ post(rating,text).catch(()=>{});
  let gold=0;
  if(!paidThisSession()){gold+=REWARD;markPaid();}
  if(rating===10)gold+=TOP_BONUS;
