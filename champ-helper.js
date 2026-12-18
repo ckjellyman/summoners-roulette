@@ -3,7 +3,7 @@
      🛡️ Counter it      the picks that do best against them in that lane
      ✅ Good against     who they beat, so you know what not to pick into
      🤝 Best lane partner (bot and support only, once duo data is in SR_DUO)
-   Your own 🎯 Mains are marked ⭐ so you can see a counter you actually play.
+   Your own 🎯 Mains are marked ⭐ so you can see a counter you actually play (top 8 per lane).
    Data: counters.js (SR_COUNTER) and, when present, duos.js (SR_DUO), lolalytics snapshots. */
 const DATA=window.SR_COUNTER;if(!DATA)return;
 const LANES=[["top","Top"],["jungle","Jungle"],["middle","Mid"],["bottom","Bot"],["support","Support"]];
@@ -68,7 +68,8 @@ function body(){
  h+='<div class="ch-sec"><h4>✅ '+name+' is good against</h4><p class="tip">'+name+'\'s win rate into these. Avoid picking these into '+name+'.</p>'+list(L.strong,mine,wr=>[wr,"for "+cur.name,false])+'</div>';
  const duo=window.SR_DUO&&window.SR_DUO.c[cur.key]&&window.SR_DUO.c[cur.key][lane];
  if(duo&&(lane==="bottom"||lane==="support")){
-  h+='<div class="ch-sec"><h4>🤝 Best '+(lane==="bottom"?"support":"bot laner")+' for '+name+'</h4><p class="tip">Win rate when they\'re on the same team.</p>'+list(duo.best,mine,wr=>[wr,"together",wr>=50])+'</div>';
+  h+='<div class="ch-sec"><h4>🤝 Best '+(lane==="bottom"?"support":"bot laner")+' for '+name+'</h4><p class="tip">Highest win rate when they\'re on the same team.</p>'+list(duo.best,mine,wr=>[wr,"together",wr>=50])+'</div>';
+  if(duo.common)h+='<div class="ch-sec"><h4>👥 Most played with '+name+'</h4><p class="tip">The '+(lane==="bottom"?"supports":"bot laners")+' people pick most with them, for more variety.</p>'+list(duo.common,mine,wr=>[wr,"together",wr>=50])+'</div>';
  }
  return h;
 }

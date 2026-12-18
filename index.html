@@ -569,7 +569,8 @@ function spin(){
   spinButton.disabled=false;busy=false;
   if(currentWheelKind){
    const used=sessions[currentPlayer].used[currentWheelKind]=sessions[currentPlayer].used[currentWheelKind]||[];
-   if(!used.includes(chosen.label))used.push(chosen.label);
+   /* Only Fun builds and Low Mastery use up a result for the session; 🎯 Mains (like Rules) keeps every slice. */
+   if(currentWheelKind==="top")used.length=0;else if(!used.includes(chosen.label))used.push(chosen.label);
    lastRolledLabel=chosen.label;
    currentEntries=normalizeEntries(currentWheelBase.filter(item=>!used.includes(Array.isArray(item)?item[0]:item)));
    currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
@@ -593,7 +594,7 @@ spinCleanup=()=>{clearTimeout(stuckTimer);canvas.removeEventListener("transition
 function setWheel(title,subtitle,entries,buttonText,note,kind=null,role=null){
  cancelSpin();
  currentWheelKind=kind;currentWheelRole=role;currentWheelBase=entries.slice();
- const used=kind?sessions[currentPlayer].used[kind]:[];
+ const used=kind&&kind!=="top"?sessions[currentPlayer].used[kind]||[]:[];
  const available=kind?entries.filter(item=>!used.includes(Array.isArray(item)?item[0]:item)):entries;
  currentEntries=normalizeEntries(available);currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";
  drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
