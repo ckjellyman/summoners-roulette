@@ -78,7 +78,7 @@ document.addEventListener("click",e=>{
  if(window.hubRedraw)window.hubRedraw();
  window.openMinigame(won=>{
   if(G.round().n!==n)return;
-  if(won){U({["round/rumble/"+me()]:{won:true,ts:API.TS}});give(1,["⚡ Reroll Rumble"]);}
+  if(won){U({["round/rumble/"+me()]:{won:true,ts:API.TS}});if(window.srAch)window.srAch.unlock("rumble");give(1,["⚡ Reroll Rumble"]);}
   if(window.hubRedraw)window.hubRedraw();
  },"gauntlet",{win:"Win all 3: +1 reroll",lose:"Lose: try again next game",hard:true});
 });
