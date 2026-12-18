@@ -1,7 +1,8 @@
 (function(){
 /* Feedback: "How did that game feel?" on a 1-10 face scale pops up by itself at the end of each
-   game (once your K/D/A is in). The 💬 Feedback button by your gold is just for written feedback. It's sent to the site owner (feedback/<push> in Firebase, which
-   only the owner can read in the Firebase console) and gives you something back:
+   game (once your K/D/A is in). The 💬 Feedback button by your gold is just for written feedback. Written feedback is sent to the site owner (feedback/<push> in Firebase, which
+   only the owner can read in the Firebase console). Face ratings stay with the session (session/ratings in the room)
+   and show as an average in 📊 Session stats. A rating gives you something back:
      1-2  kittens to cheer you up        3-4  a happy playlist
      5-9  a League compliment            10   bonus gold
      6 or under: sometimes a free solo gamble token
@@ -141,7 +142,8 @@ API.onChange(()=>setTimeout(maybeRate,1500));
 setInterval(maybeRate,4000);
 
 function send(rating,text){
- post(rating,text).catch(()=>{});
+ /* Game ratings stay with the session (📊 Session stats shows the average); only written feedback goes to Firebase. */
+ if(G.saveRating)G.saveRating(rating);
  let gold=0;
  if(!paidThisSession()){gold+=REWARD;markPaid();}
  if(rating===10)gold+=TOP_BONUS;
