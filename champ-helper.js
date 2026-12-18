@@ -3,7 +3,7 @@
      🛡️ Counter it      the picks that do best against them in that lane
      ✅ Good against     who they beat, so you know what not to pick into
      🤝 Best lane partner (bot and support only, once duo data is in SR_DUO)
-   Your own 🎯 Mains are marked ⭐ so you can see a counter you actually play (top 8 per lane, top 6 for bot).
+   Your own 🎯 Mains are marked ⭐ so you can see a counter you actually play (top 8 per lane).
    Data: counters.js (SR_COUNTER) and, when present, duos.js (SR_DUO), lolalytics snapshots. */
 const DATA=window.SR_COUNTER;if(!DATA)return;
 const LANES=[["top","Top"],["jungle","Jungle"],["middle","Mid"],["bottom","Bot"],["support","Support"]];
@@ -43,8 +43,7 @@ document.head.appendChild(st);
 let ov=null,cur=null,lane=null;
 function myMains(){
  const t=window.SR_TOP&&typeof currentPlayer!=="undefined"&&window.SR_TOP[currentPlayer];if(!t)return new Set();
- /* Bot laners have smaller pools, so only their top 6 count there; every other lane uses all 8. */
- return new Set(Object.entries(t).flatMap(([l,xs])=>l==="adc"?xs.slice(0,6):xs).map(x=>norm(x[0])));
+ return new Set(Object.values(t).flat().map(x=>norm(x[0])));
 }
 function find(q){
  const n=norm(q);if(!n)return null;
