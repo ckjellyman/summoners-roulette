@@ -58,8 +58,10 @@ const css=document.createElement("style");css.textContent=`
 document.head.appendChild(css);
 /* Styles that must not be converted (the flash has to stay pure white). */
 const raw=document.createElement("style");raw.textContent=`
-.th-flash{position:fixed;inset:0;z-index:5000;background:#fff;pointer-events:none;opacity:1;transition:opacity 2.6s ease-out .25s}
+.th-flash{position:fixed;inset:0;z-index:5000;background:#fff;pointer-events:none;opacity:1;transition:opacity 3.4s cubic-bezier(.5,0,.8,.4) 1.3s}
 .th-flash.go{opacity:0}
+html.th-blind body{filter:brightness(2.6) contrast(.55) blur(5px)!important;transition:none!important}
+html.th-recover body{transition:filter 3.8s ease-in!important}
 html.th-superlight img,html.th-superlight canvas{filter:brightness(1.35) saturate(.45) contrast(.85)!important}`;
 document.head.appendChild(raw);done.add(raw);
 const box=document.createElement("div");box.className="th-pick";document.body.appendChild(box);
@@ -98,12 +100,19 @@ if(theme==="superlight"){
   try{if(localStorage.getItem("srWheelSound")==="off")return;}catch(e){}
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=new A(),t=a.currentTime;
   const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=4200;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+3);
-  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+3.1);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.04);g.gain.setValueAtTime(.09,t+1.4);g.gain.exponentialRampToValueAtTime(.0001,t+5);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+5.1);
+  /* the bang itself */
+  const n=a.createBufferSource(),buf=a.createBuffer(1,a.sampleRate*.4,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const ng=a.createGain();ng.gain.value=.35;n.buffer=buf;n.connect(ng);ng.connect(a.destination);n.start(t);
  }
  function flashbang(){
-  const f=document.createElement("div");f.className="th-flash";document.body.appendChild(f);
-  ring();requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add("go")));setTimeout(()=>f.remove(),3200);
+  /* CS-style: pure white, hold it, then a blown-out blurry screen that slowly comes back. */
+  const f=document.createElement("div");f.className="th-flash";document.documentElement.appendChild(f);
+  const h=document.documentElement;h.classList.remove("th-recover");h.classList.add("th-blind");
+  ring();requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add("go")));
+  setTimeout(()=>{h.classList.add("th-recover");h.classList.remove("th-blind");},1600);
+  setTimeout(()=>{f.remove();h.classList.remove("th-recover");},5600);
  }
  if(canvas)canvas.addEventListener("transitionend",e=>{if(e.propertyName==="transform"&&typeof busy!=="undefined"&&busy)flashbang();});
  window.srFlashbang=flashbang;

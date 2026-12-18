@@ -448,6 +448,7 @@ function normalizeEntries(items){
  });
 }
 function drawWheel(){
+ document.querySelector(".built-wheel-area").classList.remove("role-wait");
  const c=300,r=282,total=currentEntries.reduce((s,e)=>s+e.weight,0);
  ctx.clearRect(0,0,600,600);
  let angle=-Math.PI/2;
@@ -611,6 +612,8 @@ function showRoleChoice(kind){
  spinButton.classList.add("hidden");nextBox.classList.remove("hidden");instructionBox.textContent="Choose your role to load that lane's "+LW.name+" wheel.";
  document.querySelectorAll("#flowRoles .role").forEach(b=>b.classList.remove("active"));
  backButton.classList.remove("hidden");againButton.classList.add("hidden");
+ /* No wheel to spin while you pick a lane: hide it until the lane's wheel loads. */
+ document.querySelector(".built-wheel-area").classList.add("role-wait");
 }
 function rulesForPlayer(){
  const runeRules=currentPlayer==="adam"||currentPlayer==="lane"?["Matt picks runes","Cody picks runes"]:currentPlayer==="cody"||currentPlayer==="cory"?["Adam picks runes","Matt picks runes"]:["Adam picks runes","Cody picks runes"];

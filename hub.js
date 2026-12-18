@@ -85,7 +85,9 @@ function draw(){
  h+='<div class="hub-body">';
  if(!room){
   h+='<p class="hub-note">Join a room (above) to play chess, checkers, Connect 4, blackjack and poker with your friends.</p>'+
-   '<div class="hub-grid"><div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions.</p><a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a></div></div></div>';
+   '<div class="hub-grid"><div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions.</p><a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a></div>'+
+   '<div class="hub-card"><h3>🧗 Targon Climb</h3><p>A League browser game to play while you wait.</p><a class="btn small" href="https://targonclimb.com/" target="_blank" rel="noopener">Open Targon Climb ↗</a></div>'+
+  '<div class="hub-card"><h3>🟩 LoLdle</h3><p>Guess the daily League champion.</p><a class="btn small" href="https://loldle.net/" target="_blank" rel="noopener">Open LoLdle ↗</a></div>'+'</div></div>';
   if(sec._h!==h){sec._h=h;sec.innerHTML=h;}return;
  }
  /* Who's up for what */
@@ -115,7 +117,9 @@ function draw(){
   board()+(window.srRumbleCard?window.srRumbleCard():'')+
   '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div>'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
-  '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>';
+  '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>'+
+  '<div class="hub-card"><h3>🧗 Targon Climb</h3><p>A League browser game to play while you wait.</p><a class="btn small" href="https://targonclimb.com/" target="_blank" rel="noopener">Open Targon Climb ↗</a></div>'+
+  '<div class="hub-card"><h3>🟩 LoLdle</h3><p>Guess the daily League champion.</p><a class="btn small" href="https://loldle.net/" target="_blank" rel="noopener">Open LoLdle ↗</a></div>';
  h+='</div></div>';
  if(sec._h!==h){sec._h=h;sec.innerHTML=h;}
 }
