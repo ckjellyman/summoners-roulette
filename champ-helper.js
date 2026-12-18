@@ -93,12 +93,14 @@ function open(name,l){
   const ln=e.target.closest("[data-lane]");if(ln&&!ln.disabled){lane=ln.dataset.lane;draw();return;}
   const go=e.target.closest("[data-go]");if(go){const c=find(go.dataset.go);if(c)show(c,lane);ov.querySelector(".mg-card").scrollTop=0;}
  });
- show(name?find(name):null,l);
- if(!name)setTimeout(()=>q.focus(),50);
+ /* Reopening keeps the last champion you looked up. */
+ if(name)show(find(name),l);else{show(cur,lane);if(!cur)setTimeout(()=>q.focus(),50);}
 }
 window.openChampHelper=open;
-/* 🧭 button in the tools row under your gold. */
-const btn=document.createElement("button");btn.type="button";btn.id="champHelperOpen";btn.className="btn secondary small";btn.textContent="🧭 Champ Helper";btn.onclick=()=>open();
-const row=document.querySelector(".sr-tools");
-if(row){const live=document.getElementById("liveOpen");if(live&&live.parentNode===row)live.insertAdjacentElement("afterend",btn);else row.appendChild(btn);}
+/* 🧭 Floating button on the right edge: opens the helper over whatever you're doing (the wheel stays as it was). */
+st.textContent+=`.ch-fab{position:fixed;right:10px;bottom:86px;z-index:1040;width:50px;height:50px;border-radius:50%;border:1px solid #c8aa6e;background:#0b1421ee;color:#f0e6d2;font-size:1.45rem;box-shadow:0 6px 18px #000a,0 0 10px #c8aa6e44;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ch-fab:hover{filter:brightness(1.15)}.ch-fab span{position:absolute;right:56px;white-space:nowrap;background:#0b1421;border:1px solid #8e7547;border-radius:8px;padding:3px 8px;font:700 .72rem system-ui;opacity:0;pointer-events:none;transition:opacity .2s}
+.ch-fab:hover span{opacity:1}`;
+const fab=document.createElement("button");fab.type="button";fab.className="ch-fab";fab.id="champHelperOpen";fab.setAttribute("aria-label","Champ Helper: counters and duos");
+fab.innerHTML='🧭<span>Counters &amp; duos</span>';fab.onclick=()=>open();document.body.appendChild(fab);
 })();
