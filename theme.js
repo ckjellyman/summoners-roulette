@@ -72,9 +72,10 @@ function draw(){const snd=window.srSound;
  (open?'<div class="th-menu" role="menu">'+
   (snd?'<h4>🔊 Wheel sound</h4>'+Object.keys(snd.list).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===snd.get()?'on':'')+'">'+snd.list[k]+'</button>').join("")+'<hr>':'')+
   '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+
-  (window.srAch?'<hr><button type="button" data-ach="1">🏆 Achievements <small style="color:#a09b8c">'+window.srAch.count().join("/")+'</small></button>':'')+'</div>':'');
+  '<hr>'+(window.srIntro?'<button type="button" data-tut="1">📖 Tutorial</button>':'')+(window.srAch?'<button type="button" data-ach="1">🏆 Achievements <small style="color:#a09b8c">'+window.srAch.count().join("/")+'</small></button>':'')+'</div>':'');
  if(theme!=="dark")fixTree(box);}
 box.addEventListener("click",e=>{e.stopPropagation();
+ if(e.target.closest("[data-tut]")){open=false;draw();window.scrollTo({top:0});window.srIntro.start();return;}
  if(e.target.closest("[data-ach]")){open=false;draw();window.srAch.open();return;}
  const s=e.target.closest("[data-s]");if(s){window.srSound.set(s.dataset.s);draw();return;}
  const b=e.target.closest("[data-t]");

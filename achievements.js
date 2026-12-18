@@ -154,9 +154,14 @@ function open(){
   '<p class="mg-sub">'+n+' of '+LIST.length+' unlocked</p><div class="ach-bar"><i style="width:'+Math.round(n/LIST.length*100)+'%"></i></div>'+
   '<div class="ach-groups">'+groups.map(g=>'<h4>'+g+'</h4><div class="ach-grid">'+LIST.filter(a=>a[4]===g).map(a=>{const on=got[a[0]],hide=a[5]&&!on;
    return '<div class="ach '+(on?'on':'off')+'"><div class="i">'+(hide?'❔':a[1])+'</div><b>'+(hide?'Secret':esc(a[2]))+'</b><small>'+(hide?'Keep playing to find out.':esc(a[3]))+'</small>'+(on?'<small class="d">Unlocked '+day(on)+'</small>':a[6]?'<small class="d" style="color:#8f8a7c">'+Math.min(w[a[6][0]]||0,a[6][1])+' / '+a[6][1]+'</small>':'')+'</div>';}).join("")+'</div>').join("")+'</div>'+
-  '<div class="mg-row"><button class="btn" data-x type="button">Close</button></div></div>';
+  '<div class="mg-row"><button class="btn" data-x type="button">Close</button><button class="btn secondary small" data-reset type="button">↺ Reset</button></div></div>';
  document.body.appendChild(o);
- o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]"))o.remove();});
+ o.addEventListener("click",e=>{
+  if(e.target.closest("[data-reset]")){
+   if(!confirm("Reset all of "+(playerNames[me()]||me())+"'s achievements and win counts on this phone? This can't be undone."))return;
+   try{localStorage.removeItem(key(me()));localStorage.removeItem(winKey());}catch(x){}
+   o.remove();open();API.toast("🏆 Achievements reset. Fresh start!");return;}
+  if(e.target===o||e.target.closest("[data-x]"))o.remove();});
 }
 window.srAch={unlock,open,count:()=>{const g=mine();return [LIST.filter(a=>g[a[0]]).length,LIST.length];}};
 })();
