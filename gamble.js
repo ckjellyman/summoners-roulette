@@ -802,16 +802,22 @@ API.onChange(drawBuildBtn);setInterval(drawBuildBtn,5000);$("#playerSelect").add
 /* 📊 Session stats: every game this session that was pulled from Riot, added up per player. */
 const ROLE_N={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};
 function sessionGames(){return Object.values((S().session||{}).games||{}).filter(g=>g&&g.squad).sort((a,b)=>a.n-b.n);}
+/* 😃 Average of the end-of-game face ratings this session. */
+function ratingLine(){
+ const all=[];Object.values((S().session||{}).ratings||{}).forEach(g=>{if(g)Object.values(g).forEach(v=>{if(typeof v==="number")all.push(v);});});
+ if(!all.length)return "";
+ return '<p class="mg-sub">😃 How the games felt: <b>'+(all.reduce((a,b)=>a+b,0)/all.length).toFixed(1)+'/10</b> average ('+all.length+' rating'+(all.length>1?'s':'')+')</p>';
+}
 function statsHtml(){
  const games=sessionGames();
  let h='<div class="mg-kicker">📊 Session stats</div><h2>This session</h2>';
- if(!games.length)return h+'<p class="mg-sub">No games yet. Games show up here once they\'re pulled from Riot at 🏁 Game over.</p><div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
+ if(!games.length)return h+ratingLine()+'<p class="mg-sub">No games yet. Games show up here once they\'re pulled from Riot at 🏁 Game over.</p><div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
  const wins=games.filter(g=>g.win).length,P={};
  games.forEach(g=>{for(const id in g.squad){const p=g.squad[id],x=P[id]=P[id]||{g:0,w:0,k:0,d:0,a:0,cs:0,gold:0,dmg:0,vision:0,wards:0,cw:0,min:0,roles:{},champs:[]};
   x.g++;if(g.win)x.w++;x.k+=p.k||0;x.d+=p.d||0;x.a+=p.a||0;x.cs+=p.cs||0;x.gold+=p.gold||0;x.dmg+=p.dmg||0;x.vision+=p.vision||0;x.wards+=p.wards||0;x.cw+=p.controlWards||0;x.min+=(g.seconds||0)/60;
   const r=ROLE_N[p.role]||p.role;if(r)x.roles[r]=(x.roles[r]||0)+1;if(p.champion)x.champs.push(p.champion);}});
  const team=k=>games.reduce((n,g)=>n+(((g.team||{})[k])||0),0);
- h+='<p class="mg-sub">'+games.length+' game'+(games.length>1?'s':'')+' · '+wins+'W '+(games.length-wins)+'L · 🐉 '+team("dragons")+' dragons · 🟣 '+team("barons")+' barons · 🪲 '+team("grubs")+' grubs</p>';
+ h+=ratingLine();h+='<p class="mg-sub">'+games.length+' game'+(games.length>1?'s':'')+' · '+wins+'W '+(games.length-wins)+'L · 🐉 '+team("dragons")+' dragons · 🟣 '+team("barons")+' barons · 🪲 '+team("grubs")+' grubs</p>';
  const ids=Object.keys(P).sort((a,b)=>(P[b].k+P[b].a)/Math.max(1,P[b].d)-(P[a].k+P[a].a)/Math.max(1,P[a].d));
  const f=n=>n>=1000?(n/1000).toFixed(1)+"k":String(Math.round(n));
  h+='<div class="gb-scroll"><table class="gb-table ss-table"><tr><th>Player</th><th>G</th><th>K/D/A</th><th>KDA</th><th>CS/m</th><th>Gold</th><th>Dmg</th><th>Vision</th><th>Wards</th><th>Roles</th></tr>'+ids.map(id=>{const x=P[id];
@@ -882,7 +888,7 @@ function openRecap(){
 {const st=document.createElement("style");st.textContent=".rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;text-align:center}.rc-tile{background:#0f1c2c;border:1px solid #2f4258;border-radius:10px;padding:10px 8px}.rc-ic{font-size:1.5rem}.rc-t{color:#c8aa6e;font:800 .68rem system-ui;letter-spacing:.06em;text-transform:uppercase;margin:2px 0 4px}.rc-who{font-weight:800;font-size:1.05rem;color:#f0e6d2}.rc-v{color:#c9c2b0;font-size:.82rem}.rc-v small{color:#8f8a7c}.gb-undo{display:flex;align-items:center;gap:10px}.gb-undo .btn{margin:0}.gb-statrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}";document.head.appendChild(st);}
 const recapBtn=document.createElement("button");recapBtn.type="button";recapBtn.id="recapOpen";recapBtn.className="btn secondary small";recapBtn.textContent="🏆 Recap";recapBtn.onclick=openRecap;
 statsBtn.insertAdjacentElement("afterend",recapBtn);
-window.srGamble={lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
+window.srGamble={saveRating:v=>U({["session/ratings/"+round().n+"/"+me()]:v}),lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
