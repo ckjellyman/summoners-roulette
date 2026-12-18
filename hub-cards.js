@@ -327,9 +327,9 @@ const refillBtn=()=>gold()<BB*2?' <button class="btn small" data-refill type="bu
 function cardsHtml(){
  const b=bjSeats(),m=bjMeta(),g=hand(),p=pkSeats();
  return '<div class="hub-card"><h3>🃏 Blackjack</h3><p>Everyone plays their own hand against the dealer. Bets 10–100 coins.</p>'+
-  '<div class="hub-row"><span>'+(b.length?b.map(([id])=>esc(nameOf(id))).join(", "):'Empty table')+'<br><small>'+(m.phase==="play"?'Hand in progress':'Between hands')+'</small></span><button class="btn small" data-cards="bj" type="button">Open table</button></div></div>'+
+  '<div class="hub-row"><span>'+(b.length?b.map(([id])=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id))).join(", "):'Empty table')+'<br><small>'+(m.phase==="play"?'Hand in progress':'Between hands')+'</small></span><button class="btn small" data-cards="bj" type="button">Open table</button></div></div>'+
   '<div class="hub-card"><h3>♠️ Poker</h3><p>Texas Hold\'em with hub coins. Blinds '+SB+'/'+BB+'.</p>'+
-  '<div class="hub-row"><span>'+(p.length?p.map(([id,s])=>esc(nameOf(id))+' ('+s.chips+')').join(", "):'Empty table')+'<br><small>'+(g&&live(g)?'Hand #'+g.n+' in progress':'Between hands')+'</small></span><button class="btn small" data-cards="pk" type="button">Open table</button></div></div>';
+  '<div class="hub-row"><span>'+(p.length?p.map(([id,s])=>(window.hubAwayName?window.hubAwayName(id):esc(nameOf(id)))+' ('+s.chips+')').join(", "):'Empty table')+'<br><small>'+(g&&live(g)?'Hand #'+g.n+' in progress':'Between hands')+'</small></span><button class="btn small" data-cards="pk" type="button">Open table</button></div></div>';
 }
 
 API.onChange(()=>{bjTick();render();pkPing();});

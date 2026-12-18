@@ -64,6 +64,15 @@ const css=`
 .hub-lbtabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.hub-lbtabs .hub-chip{padding:3px 8px;font-size:.78rem}
 .hub-lb b{color:#f1d99a}
 .hub-watch{font:600 .78rem system-ui;color:#a09b8c}
+.hub-roster{display:flex;flex-direction:column;gap:2px}
+.hr-p{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;padding:7px 0;border-top:1px solid #1b2a3d}
+.hr-p:first-of-type{border-top:0}
+.hr-n{font:800 .9rem system-ui;color:#f1d99a;padding-top:5px;overflow-wrap:anywhere}.hr-n small{color:#a09b8c;font-weight:600}
+.hr-a{display:flex;flex-direction:column;gap:4px}
+.hr-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 .86rem system-ui;color:#e9f3ff}
+.hr-row b{color:#f0e6d2}.hr-row small{color:#a09b8c;font-weight:500}
+.hr-row .btn{margin:0;flex:0 0 auto;padding:5px 10px;font-size:.72rem}
+.hr-idle{color:#a09b8c}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -78,6 +87,45 @@ const waitOf=()=>{const w=hub().wait||{},on=online(),out={};for(const id in w)if
 const tables=()=>Object.entries(hub().t||{}).filter(([,t])=>t&&t.g&&BOARDS[t.g]&&API.now()-(t.ts||0)<OLD_MS);
 const stateOf=t=>{try{return JSON.parse(t.s);}catch(e){return BOARDS[t.g].eng.init();}};
 
+/* 👥 Who's doing what: one line per person online, worded the same way for every game,
+   built from what the games actually store (seats, tables, lobbies), so it's never out of date. */
+const nm=id=>'<b>'+esc(nameOf(id))+'</b>';
+const awayName=id=>esc(nameOf(id))+(online().includes(id)?'':' <small>(away)</small>');
+window.hubAwayName=awayName;
+function activities(id){
+ const H=hub(),out=[],on=online();
+ const btn=(attrs,label,sec)=>'<button type="button" class="btn small'+(sec?' secondary':'')+'" '+attrs+'>'+label+'</button>';
+ for(const [k,t] of tables()){
+  const B=BOARDS[t.g],p=t.p||[];if(t.w)continue;
+  if(p.includes(id)){const opp=p.find(x=>x!==id),s=stateOf(t),turn=p[B.colors.indexOf(s.t)];
+   out.push({t:B.icon+' '+B.name+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':turn===id?(id===me()?'your move':'their move'):'',b:p.includes(me())?btn('data-open="'+k+'"','Play'):!p[1]?btn('data-join="'+k+'"','Join'):btn('data-open="'+k+'"','👀 Watch',1)});}
+  else if((t.watch||{})[id])out.push({t:'👀 Watching '+B.name+': '+nm(p[0])+' vs '+(p[1]?nm(p[1]):'—'),b:btn('data-open="'+k+'"','👀 Watch',1)});
+ }
+ for(const [k,g] of Object.entries(H.gw||{})){
+  if(!g||!g.p||g.w||API.now()-(g.ts||0)>OLD_MS||!g.p.includes(id))continue;const opp=g.p.find(x=>x!==id);
+  out.push({t:'🕵️ Guess Who'+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':g.turn===id?(id===me()?'your turn':'their turn'):'',b:g.p.includes(me())?btn('data-party="gwopen" data-k="'+k+'"','Play'):!g.p[1]?btn('data-gwjoin="'+k+'"','Join'):btn('data-party="gwopen" data-k="'+k+'"','👀 Watch',1)});
+ }
+ const im=H.imp||{};if((im.p||{})[id]){const ph=im.phase||"lobby",n=Object.keys(im.p).length;
+  out.push({t:'🎭 Imposter',s:ph==="lobby"?'in the lobby · '+n+'/3+ players':ph==="done"?'game over':'playing',b:btn('data-party="imp"',ph==="lobby"&&!(im.p||{})[me()]?'Join':'Open',ph!=="lobby")});}
+ const tv=H.tv||{};if((tv.p||{})[id]){const live=tv.phase&&tv.phase!=="lobby"&&tv.phase!=="done";
+  out.push({t:'🧠 Trivia',s:live?'question '+(tv.n||0)+' of 10':'in the lobby',b:btn('data-party="tv"',live?'👀 Watch':'Open',live)});}
+ const bjs=((H.bj||{}).seats||{})[id];if(bjs){const play=((H.bj||{}).meta||{}).phase==="play";
+  out.push({t:'🃏 Blackjack',s:play?'hand in progress':'betting',b:btn('data-cards="bj"',(((H.bj||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.bj||{}).seats||{})[me()]))});}
+ const pks=((H.pk||{}).seats||{})[id];if(pks&&pks.chips!=null){out.push({t:'♠️ Poker',s:pks.chips+' chips',b:btn('data-cards="pk"',(((H.pk||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.pk||{}).seats||{})[me()]))});}
+ /* "Looking to play" only shows when they aren't already in that game. */
+ const w=waitOf()[id],IN={sketch:null,poker:'♠️',imp:'🎭',tv:'🧠',bj:'🃏'};
+ if(w&&!out.some(a=>IN[w]&&a.t.startsWith(IN[w])))out.push({t:'🙋 Up for '+WAIT[w],s:'',b:w==="sketch"?'<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open ↗</a>':btn('data-'+(w==="poker"?'cards="pk"':w==="bj"?'cards="bj"':'party="'+w+'"'),'Join')});
+ return out;
+}
+function rosterHtml(){
+ const on=online().slice().sort((a,b)=>a===me()?-1:b===me()?1:nameOf(a).localeCompare(nameOf(b)));if(!on.length)return "";
+ const G=window.srGamble;
+ return '<div class="hub-wait hub-roster"><b>👥 Who\'s doing what</b>'+on.map(id=>{
+  const acts=activities(id);
+  let idle="";if(!acts.length){const l=G&&G.lockedFor&&G.lockedFor(id)?((G.lockOf&&G.lockOf(id))||{}):null;idle=l?'🔒 Locked in'+(l.pick?': '+esc(l.pick):''):'🎡 On the wheel · free to play';}
+  return '<div class="hr-p"><div class="hr-n">'+esc(nameOf(id))+(id===me()?' <small>(you)</small>':'')+'</div><div class="hr-a">'+
+   (acts.length?acts.map(a=>'<div class="hr-row"><span>'+a.t+(a.s?' <small>· '+esc(a.s)+'</small>':'')+'</span>'+(id===me()&&!/Play|Open/.test(a.b)?'':a.b)+'</div>').join(""):'<div class="hr-row hr-idle"><span>'+idle+'</span></div>')+'</div></div>';}).join("")+'</div>';
+}
 function draw(){
  const room=!!API.room(),w=waitOf(),mine=w[me()];
  let h='<div class="hub-head" data-h="toggle"><div><h2>🎮 Pregame Hub</h2><small>Something to play while you wait for the queue</small></div><span class="tog">'+(open?"Hide ▲":"Show ▼")+'</span></div>';
@@ -92,9 +140,10 @@ function draw(){
  }
  /* Who's up for what */
  const groups={};for(const id in w)(groups[w[id]]=groups[w[id]]||[]).push(nameOf(id));
+ h+=rosterHtml();
  h+='<div class="hub-wait"><b>Looking to play</b> <small class="hub-note">Tap one so the room knows. Tap again to stop.</small><div class="hub-chips">'+
   Object.entries(WAIT).map(([k,v])=>'<button type="button" class="hub-chip'+(mine===k?' on':'')+'" data-wait="'+k+'">'+v+(groups[k]?' · '+groups[k].length:'')+'</button>').join("")+'</div>'+
-  '<div class="hub-who">'+(Object.keys(groups).length?Object.entries(groups).map(([k,ns])=>'<span>'+WAIT[k]+': <b>'+ns.map(esc).join(", ")+'</b></span>').join(""):'Nobody is waiting right now.')+'</div></div>';
+  '</div>';
  h+='<div class="hub-grid">';
  const ts=tables();
  for(const g in BOARDS){
@@ -109,7 +158,7 @@ function draw(){
    if(p.includes(me()))btn='<button class="btn small" data-open="'+k+'">Play</button>';
    else if(!p[1])btn='<button class="btn small" data-join="'+k+'">Join</button>';
    else btn='<button class="btn secondary small" data-open="'+k+'">👀 Watch</button>';
-   h+='<div class="hub-row"><span>'+esc(nameOf(p[0]))+' vs '+(p[1]?esc(nameOf(p[1])):'—')+'<br><small>'+status+(watchers?' · 👀 '+watchers:'')+'</small></span>'+btn+'</div>';
+   h+='<div class="hub-row"><span>'+awayName(p[0])+' vs '+(p[1]?awayName(p[1]):'—')+'<br><small>'+status+(watchers?' · 👀 '+watchers:'')+'</small></span>'+btn+'</div>';
   });
   h+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }

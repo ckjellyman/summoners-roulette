@@ -412,18 +412,19 @@ document.addEventListener("keydown",e=>{
 /* ---------- Hub cards ---------- */
 function cardsHtml(){
  const s=imp(),ps=impPlayers(),t=tv(),tps=Object.keys(t.p||{});
- const impStatus=s.phase&&s.phase!=="lobby"?(s.phase==="done"?'Game over':'Game in progress')+' · '+ps.length+' players':ps.length?ps.map(id=>esc(nameOf(id))).join(", ")+' waiting':'Nobody yet';
+ const impStatus=s.phase&&s.phase!=="lobby"?(s.phase==="done"?'Game over':'Game in progress')+' · '+ps.length+' players':ps.length?ps.map(id=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id))).join(", ")+' in the lobby':'Nobody yet';
  let h='<div class="hub-card"><h3>🎭 Imposter</h3><p>Everyone gets a champion, one person gets a different one. Give one-word clues, then vote. 3+ players.</p>'+
   '<div class="hub-row"><span>'+impStatus+'</span><button class="btn small" data-party="imp" type="button">Open</button></div></div>';
  h+='<div class="hub-card"><h3>🕵️ Guess Who</h3><p>24 champions. Ask yes/no questions and cross them out. A wrong guess loses.</p>';
  gws().forEach(([k,g])=>{
   const p=g.p,status=g.w?'🏆 '+esc(nameOf(g.w))+' won':p[1]?esc(nameOf(g.turn))+'\'s turn':'waiting for a player';
   const b=p.includes(me())?'<button class="btn small" data-party="gwopen" data-k="'+k+'" type="button">Play</button>':!p[1]?'<button class="btn small" data-gwjoin="'+k+'" type="button">Join</button>':'<button class="btn secondary small" data-party="gwopen" data-k="'+k+'" type="button">👀 Watch</button>';
-  h+='<div class="hub-row"><span>'+esc(nameOf(p[0]))+' vs '+(p[1]?esc(nameOf(p[1])):'—')+'<br><small>'+status+'</small></span>'+b+'</div>';
+  const an=id=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id));
+  h+='<div class="hub-row"><span>'+an(p[0])+' vs '+(p[1]?an(p[1]):'—')+'<br><small>'+status+'</small></span>'+b+'</div>';
  });
  h+='<button class="btn secondary small" data-party="gwnew" type="button">+ New table</button></div>';
  h+='<div class="hub-card"><h3>🧠 Champion Trivia</h3><p>More skins? Faster? Whose ability is this? Answers come from Riot\'s data and a lolalytics snapshot.</p>'+
-  '<div class="hub-row"><span>'+(t.phase&&t.phase!=="lobby"&&t.phase!=="done"?'Question '+(t.n||0)+'/'+TOTAL:tps.length?tps.map(id=>esc(nameOf(id))).join(", "):'Nobody yet')+'</span><button class="btn small" data-party="tv" type="button">Open</button></div></div>';
+  '<div class="hub-row"><span>'+(t.phase&&t.phase!=="lobby"&&t.phase!=="done"?'Question '+(t.n||0)+'/'+TOTAL:tps.length?tps.map(id=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id))).join(", "):'Nobody yet')+'</span><button class="btn small" data-party="tv" type="button">Open</button></div></div>';
  return h;
 }
 
