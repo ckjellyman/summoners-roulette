@@ -3,8 +3,12 @@
    Each player picks their own; it's saved on their phone and only changes their own wheel.
    Custom opens an editor where you set every slice's weight yourself (0 removes the slice). */
 const area=document.querySelector(".built-wheel-area");if(!area||typeof WHEEL_MODES==="undefined")return;
-const st=document.createElement("style");st.textContent=`.mode-pick{position:absolute;top:6px;left:6px;z-index:3}.mode-pick .snd-menu{left:0;right:auto}
-.mode-pick small{display:block;font-weight:600;color:#a09b8c;font-size:.7rem}
+const st=document.createElement("style");st.textContent=`.mode-pick{position:absolute;top:4px;left:4px;z-index:3}.mode-pick .snd-menu{left:0;right:auto;gap:5px;padding:8px}
+.mode-pick .snd-btn{font-size:1rem;padding:8px 14px;border-color:#8e7547}
+.mode-pick .snd-menu button{font-size:1.02rem;padding:9px 12px}
+.mode-pick small{display:block;font-weight:600;color:#a09b8c;font-size:.8rem;margin-top:1px}
+.built-wheel-area.role-wait{aspect-ratio:auto;height:52px;margin-bottom:0}
+.built-wheel-area.role-wait #activeWheelCanvas,.built-wheel-area.role-wait .built-wheel-pointer{display:none}
 .wm-rows{display:grid;gap:8px;margin:6px 0 12px;text-align:left}
 .wm-row{display:grid;grid-template-columns:1fr 64px 46px;gap:8px;align-items:center}
 .wm-row label{font-weight:700;font-size:.9rem}
