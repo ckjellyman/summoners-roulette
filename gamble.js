@@ -219,6 +219,7 @@ function undoLock(lock,snap){
  pending=lock;lockBtn.classList.remove("hidden");
  wasLocked=false;redraw();
  if(window.squadPost)window.squadPost("took back their lock in ("+lock.pick+")","↶ Undo");
+ if(window.srAch)window.srAch.unlock("undo");
 }
 /* While you're locked in the wheel can't be spun or rerolled. When the next game starts
    you're unlocked and sent back to the Main Wheel. */
@@ -888,7 +889,7 @@ function openRecap(){
 {const st=document.createElement("style");st.textContent=".rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;text-align:center}.rc-tile{background:#0f1c2c;border:1px solid #2f4258;border-radius:10px;padding:10px 8px}.rc-ic{font-size:1.5rem}.rc-t{color:#c8aa6e;font:800 .68rem system-ui;letter-spacing:.06em;text-transform:uppercase;margin:2px 0 4px}.rc-who{font-weight:800;font-size:1.05rem;color:#f0e6d2}.rc-v{color:#c9c2b0;font-size:.82rem}.rc-v small{color:#8f8a7c}.gb-undo{display:flex;align-items:center;gap:10px}.gb-undo .btn{margin:0}.gb-statrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}";document.head.appendChild(st);}
 const recapBtn=document.createElement("button");recapBtn.type="button";recapBtn.id="recapOpen";recapBtn.className="btn secondary small";recapBtn.textContent="🏆 Recap";recapBtn.onclick=openRecap;
 statsBtn.insertAdjacentElement("afterend",recapBtn);
-window.srGamble={saveRating:v=>U({["session/ratings/"+round().n+"/"+me()]:v}),lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
+window.srGamble={myLock:()=>(card(me())||{}).lock||null,session:()=>S().session||{},saveRating:v=>U({["session/ratings/"+round().n+"/"+me()]:v}),lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];

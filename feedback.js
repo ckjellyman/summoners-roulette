@@ -106,7 +106,7 @@ window.openFeedback=function(){
  c.querySelector("#fbX").onclick=close;
  c.querySelector("#fbSend").onclick=()=>{const t=c.querySelector("#fbText").value.trim();if(!t)return;
   const b=c.querySelector("#fbSend");b.disabled=true;b.textContent="Sending…";
-  post(null,t).then(()=>{close();API.toast("💌 Thanks! Feedback sent.");},
+  post(null,t).then(()=>{close();API.toast("💌 Thanks! Feedback sent.");if(window.srAch)window.srAch.unlock("feedback");},
    err=>{close();API.toast("⚠️ Couldn't send your feedback ("+(err&&err.message||"no connection")+"). It's saved on this phone and will send next time.",7000);});};
 };
 /* Sends one entry. Anything Firebase doesn't accept is kept on this phone and retried later. */
@@ -144,6 +144,7 @@ setInterval(maybeRate,4000);
 function send(rating,text){
  /* Game ratings stay with the session (📊 Session stats shows the average); only written feedback goes to Firebase. */
  if(G.saveRating)G.saveRating(rating);
+ if(window.srAch)window.srAch.unlock("rate");
  let gold=0;
  if(!paidThisSession()){gold+=REWARD;markPaid();}
  if(rating===10)gold+=TOP_BONUS;

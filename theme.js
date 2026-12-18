@@ -71,9 +71,11 @@ function draw(){const snd=window.srSound;
  box.innerHTML='<button class="th-btn" type="button" aria-label="Settings" aria-expanded="'+open+'">⚙️</button>'+
  (open?'<div class="th-menu" role="menu">'+
   (snd?'<h4>🔊 Wheel sound</h4>'+Object.keys(snd.list).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===snd.get()?'on':'')+'">'+snd.list[k]+'</button>').join("")+'<hr>':'')+
-  '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+'</div>':'');
+  '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+
+  (window.srAch?'<hr><button type="button" data-ach="1">🏆 Achievements <small style="color:#a09b8c">'+window.srAch.count().join("/")+'</small></button>':'')+'</div>':'');
  if(theme!=="dark")fixTree(box);}
 box.addEventListener("click",e=>{e.stopPropagation();
+ if(e.target.closest("[data-ach]")){open=false;draw();window.srAch.open();return;}
  const s=e.target.closest("[data-s]");if(s){window.srSound.set(s.dataset.s);draw();return;}
  const b=e.target.closest("[data-t]");
  if(!b){if(e.target.closest(".th-btn")){open=!open;draw();}return;}
@@ -110,6 +112,7 @@ if(theme==="superlight"){
   /* CS-style: pure white, hold it, then a blown-out blurry screen that slowly comes back. */
   const f=document.createElement("div");f.className="th-flash";document.documentElement.appendChild(f);
   const h=document.documentElement;h.classList.remove("th-recover");h.classList.add("th-blind");
+  if(window.srAch)setTimeout(()=>window.srAch.unlock("flash"),5000);
   ring();requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add("go")));
   setTimeout(()=>{h.classList.add("th-recover");h.classList.remove("th-blind");},1600);
   setTimeout(()=>{f.remove();h.classList.remove("th-recover");},5600);
