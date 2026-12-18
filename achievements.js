@@ -18,11 +18,22 @@ const LIST=[
  ["mains","🎯","Comfort Pick","Lock in a champ from 🎯 Mains.","Wheel"],
 
  ["win","🏆","First Win","Win a game played through the site.","Games"],
+ ["win5","🥉","Regular","Win 5 games.","Games",false,["all",5]],
+ ["win10","🥈","Veteran","Win 10 games.","Games",false,["all",10]],
+ ["win25","🥇","Legend of the Rift","Win 25 games.","Games",false,["all",25]],
  ["streak3","🔥","Heating Up","Win 3 games in a row in one session.","Games"],
  ["funwin","🎉","Proof of Concept","Win a game on a Fun build.","Games"],
+ ["funwin5","🧪","It Actually Works","Win 5 games on Fun builds.","Games",false,["fun",5]],
+ ["funwin10","🧙","Off-Meta Master","Win 10 games on Fun builds.","Games",false,["fun",10]],
  ["funloss","🤡","It Was Never Going to Work","Lose on a Fun build with a KDA under 1.","Games"],
  ["rulewin","📜","Rules Lawyer","Win a game while following a Rules wheel rule.","Games"],
+ ["rulewin5","⚖️","Rules Expert","Win 5 games on Rules wheel rules.","Games",false,["rule",5]],
+ ["rulewin10","👨‍⚖️","Supreme Court","Win 10 games on Rules wheel rules.","Games",false,["rule",10]],
  ["lowwin","🐣","Low Mastery Legend","Win on a Low Mastery pick.","Games"],
+ ["lowwin5","🐥","Fast Learner","Win 5 games on Low Mastery picks.","Games",false,["low",5]],
+ ["lowwin10","🦅","Main Material","Win 10 games on Low Mastery picks.","Games",false,["low",10]],
+ ["mainswin5","🛋️","Comfort Zone","Win 5 games on 🎯 Mains picks.","Games",false,["top",5]],
+ ["mainswin10","🎯","One-Trick Energy","Win 10 games on 🎯 Mains picks.","Games",false,["top",10]],
  ["speed","⚡","Speedrun","Win in under 20 minutes.","Games"],
  ["long","🐢","The Long Game","Play a game that goes 40+ minutes.","Games"],
 
@@ -36,8 +47,8 @@ const LIST=[
  ["deaths12","💀","Gray Screen Enjoyer","Die 12+ times in one game.","Plays"],
  ["cs9","🌾","Farmer","Hit 9+ CS per minute.","Plays"],
  ["wards30","👁️","Ward Warden","Place 30+ wards in one game.","Plays"],
- ["pings100","❓","Ping Lord","Ping 100+ times in one game.","Plays"],
- ["omw20","🏃","On My Way","Ping \"on my way\" 20+ times in one game.","Plays"],
+ ["pings25","❓","Ping Lord","Ping 25+ times in one game.","Plays"],
+ ["omw10","🏃","On My Way","Ping \"on my way\" 10+ times in one game.","Plays"],
 
  ["rich","💰","High Roller","Have 1,000 gold at once.","Gold"],
  ["broke","🪙","Broke","Hit 0 gold.","Gold"],
@@ -49,6 +60,10 @@ const LIST=[
  ["flash","🤍","Flashbanged","Get flashbanged in Super Light mode.","Other",true],
  ["all","🌟","Completionist","Unlock every other achievement.","Other",true]
 ];
+ /* Win counts for the tiered achievements: srAchWins:<player> {all, fun, rule, low, top}. Counted from now on. */
+const winKey=()=>"srAchWins:"+me();
+function wins(){try{return JSON.parse(localStorage.getItem(winKey())||"{}");}catch(e){return {};}}
+function setWins(w){try{localStorage.setItem(winKey(),JSON.stringify(w));}catch(e){}}
 const BY=Object.fromEntries(LIST.map(a=>[a[0],a]));
 const key=id=>"srAch:"+id;
 function mine(id){try{return JSON.parse(localStorage.getItem(key(id||me()))||"{}");}catch(e){return {};}}
@@ -72,6 +87,8 @@ function checkMatch(){
  const tag=String(m.matchId||r.n),s=seen();if(s.includes(tag))return;
  try{localStorage.setItem(seenKey(),JSON.stringify(s.concat([tag]).slice(-50)));}catch(e){}
  const lock=(G.myLock&&G.myLock())||{},win=!!m.win,min=(m.seconds||0)/60,kda=((p.k||0)+(p.a||0))/Math.max(1,p.d||0);
+ if(win){const w=wins();w.all=(w.all||0)+1;if(["fun","rule","low","top"].includes(lock.kind))w[lock.kind]=(w[lock.kind]||0)+1;setWins(w);
+  LIST.forEach(a=>{if(a[6]&&(w[a[6][0]]||0)>=a[6][1])unlock(a[0]);});}
  if(win)unlock("win");
  if(win&&lock.kind==="fun")unlock("funwin");
  if(!win&&lock.kind==="fun"&&kda<1)unlock("funloss");
@@ -89,8 +106,8 @@ function checkMatch(){
  if(p.d>=12)unlock("deaths12");
  if(min&&p.cs!=null&&p.cs/min>=9)unlock("cs9");
  if(p.wards>=30)unlock("wards30");
- if(p.pings>=100)unlock("pings100");
- if(p.omw>=20)unlock("omw20");
+ if(p.pings>=25)unlock("pings25");
+ if(p.omw>=10)unlock("omw10");
  /* 3 wins in a row: this game plus the session's earlier games */
  if(win){const games=(G.session&&G.session().games)||{};let n=0;
   for(let k=r.n;k>0;k--){const g=k===r.n?{win}:games[k];if(!g||!g.win)break;n++;}
@@ -129,14 +146,14 @@ const st=document.createElement("style");st.textContent=`
 .ach-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8aa6e,#f1d99a)}`;
 document.head.appendChild(st);
 function open(){
- const got=mine(),n=LIST.filter(a=>got[a[0]]).length;
+ const got=mine(),w=wins(),n=LIST.filter(a=>got[a[0]]).length;
  const groups=[...new Set(LIST.map(a=>a[4]))];
  const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
  const o=document.createElement("div");o.className="mg-overlay";
  o.innerHTML='<div class="mg-card ach-card"><div class="mg-kicker">🏆 Achievements</div><h2>'+esc(playerNames[me()]||me())+'</h2>'+
   '<p class="mg-sub">'+n+' of '+LIST.length+' unlocked</p><div class="ach-bar"><i style="width:'+Math.round(n/LIST.length*100)+'%"></i></div>'+
   '<div class="ach-groups">'+groups.map(g=>'<h4>'+g+'</h4><div class="ach-grid">'+LIST.filter(a=>a[4]===g).map(a=>{const on=got[a[0]],hide=a[5]&&!on;
-   return '<div class="ach '+(on?'on':'off')+'"><div class="i">'+(hide?'❔':a[1])+'</div><b>'+(hide?'Secret':esc(a[2]))+'</b><small>'+(hide?'Keep playing to find out.':esc(a[3]))+'</small>'+(on?'<small class="d">Unlocked '+day(on)+'</small>':'')+'</div>';}).join("")+'</div>').join("")+'</div>'+
+   return '<div class="ach '+(on?'on':'off')+'"><div class="i">'+(hide?'❔':a[1])+'</div><b>'+(hide?'Secret':esc(a[2]))+'</b><small>'+(hide?'Keep playing to find out.':esc(a[3]))+'</small>'+(on?'<small class="d">Unlocked '+day(on)+'</small>':a[6]?'<small class="d" style="color:#8f8a7c">'+Math.min(w[a[6][0]]||0,a[6][1])+' / '+a[6][1]+'</small>':'')+'</div>';}).join("")+'</div>').join("")+'</div>'+
   '<div class="mg-row"><button class="btn" data-x type="button">Close</button></div></div>';
  document.body.appendChild(o);
  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]"))o.remove();});
