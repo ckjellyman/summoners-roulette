@@ -1,16 +1,19 @@
 (function(){
-/* First-time guide: 3 short cards, shown once per phone/browser, never again after Skip or Let's go.
+/* First-time guide: 5 short cards, shown once per phone/browser, never again after Skip or Let's go.
    Each step highlights the part of the page it talks about. */
 const KEY="srIntroSeen";
 try{if(localStorage.getItem(KEY))return;}catch(e){return;}
 const STEPS=[
  {sel:".built-wheel-area",k:"Welcome to Summoner's Roulette",h:"🎡 Spin for your challenge",b:"<p>Every game, spin the Main Wheel. It picks your champ, a fun build, or a rule you have to play by.</p>"},
- {sel:".built-wheel-area",k:"Make it yours",h:"🎚 Odds, sound and looks",b:"<ul><li><b>Top-left of the wheel:</b> pick your odds. ⚖️ Balanced is normal, 🌪️ Chaos is mostly Fun and Rules, 🤝 Picks is mostly your own choice, 🎯 Mains spins your own top champs for your lane, 🛠️ Custom lets you set every slice</li><li><b>⚙️ in the top corner of the page:</b> wheel sound and ☀️ light mode</li></ul>"},
+ {sel:".built-wheel-area",k:"Make it yours",h:"🎚 Odds, sound and looks",b:"<ul><li><b>Top-left of the wheel:</b> pick your odds. ⚖️ Balanced is normal, 🌪️ Chaos is mostly Fun and Rules, 🤝 Picks is mostly your own choice, 🎯 Mains spins your own top champs for your lane, 🛠️ Custom lets you set every slice</li><li><b>⚙️ in the top corner of the page:</b> 🏆 achievements, wheel sound and ☀️ light mode</li></ul>"},
+ {sel:".ch-fab",top:true,k:"Champ select",h:"🧭 Counters &amp; duos",b:"<p>The 🧭 button on the right is always there, even mid-spin. Type a champ to see:</p><ul><li>🛡️ the best picks against them</li><li>🤝 the best bot/support partner</li><li>⭐ which of those are your own mains</li></ul><p>Close it and you're right back where you were.</p>"},
  {sel:".sq-bar",k:"Play together",h:"👥 Join your squad's room",b:"<p>Pick who you are, then tap <b>Join</b> with the 4-letter code a friend sends you. Everyone sees each other's spins.</p>"},
  {sel:"#goldStatus",k:"Gold",h:"💰 Bet, shop, sabotage",b:"<ul><li>Bet gold on how the game goes</li><li>Spend it in the shop to mess with friends</li><li>Play minigames in the hub while you wait</li></ul>"}
 ];
 const css=`
 .in-dim{position:fixed;inset:0;z-index:1150;background:rgba(3,6,12,.72)}
+.ch-fab.in-hl{position:fixed!important}
+.in-card.top{top:16px;bottom:auto}
 .in-hl{position:relative;z-index:1151!important;border-radius:14px;box-shadow:0 0 0 4px #ffe08a,0 0 30px #ffd25a}
 .in-card{position:fixed;left:50%;bottom:16px;z-index:1152;width:min(92vw,420px);transform:translateX(-50%);padding:18px 18px 14px;border:2px solid #c8aa6e;border-radius:16px;background:linear-gradient(155deg,#17243a,#09111e);box-shadow:0 0 35px rgba(10,200,185,.3),0 20px 60px #000b;color:#f0e6d2;animation:fbUp .3s ease-out}
 .in-card .k{color:#0ac8b9;text-transform:uppercase;letter-spacing:.16em;font-size:.7rem;font-weight:900}
@@ -27,6 +30,7 @@ function show(){
  const s=STEPS[i];if(hl)hl.classList.remove("in-hl");
  hl=document.querySelector(s.sel);
  if(hl){hl.classList.add("in-hl");hl.scrollIntoView({behavior:"smooth",block:"center"});}
+ card.classList.toggle("top",!!s.top);
  card.innerHTML='<div class="k">'+s.k+'</div><h2>'+s.h+'</h2>'+s.b+'<div class="in-dots">'+STEPS.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join("")+'</div>'+
   '<div class="in-row">'+(i<STEPS.length-1?'<button class="in-skip" type="button">Skip</button>':'<span></span>')+'<button class="btn" type="button" id="inNext">'+(i<STEPS.length-1?'Next':"Let's go")+'</button></div>';
  const sk=card.querySelector(".in-skip");if(sk)sk.onclick=done;
