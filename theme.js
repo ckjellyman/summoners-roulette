@@ -100,11 +100,11 @@ if(theme==="superlight"){
   try{if(localStorage.getItem("srWheelSound")==="off")return;}catch(e){}
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=new A(),t=a.currentTime;
   const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=4200;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+.04);g.gain.setValueAtTime(.09,t+1.4);g.gain.exponentialRampToValueAtTime(.0001,t+5);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.05);g.gain.setValueAtTime(.06,t+1.4);g.gain.exponentialRampToValueAtTime(.0001,t+5);
   o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+5.1);
   /* the bang itself */
   const n=a.createBufferSource(),buf=a.createBuffer(1,a.sampleRate*.4,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
-  const ng=a.createGain();ng.gain.value=.35;n.buffer=buf;n.connect(ng);ng.connect(a.destination);n.start(t);
+  const ng=a.createGain();ng.gain.value=.2;n.buffer=buf;n.connect(ng);ng.connect(a.destination);n.start(t);
  }
  function flashbang(){
   /* CS-style: pure white, hold it, then a blown-out blurry screen that slowly comes back. */
