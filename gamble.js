@@ -46,6 +46,15 @@ const css=`
 .gb-table td,.gb-table th{padding:4px 6px;border-bottom:1px solid #1b2a3d;text-align:left}
 .gb-table th{color:#a09b8c;font-weight:700}
 .gb-lockbar{margin:10px auto 0;max-width:620px;padding:10px 14px;border-radius:12px;border:1px solid #c8aa6e;background:#2a2212;color:#f1d99a;font-weight:800;text-align:center}
+/* Wheel buttons in the same places every time: Lock In big on top, then back / reroll / spin again,
+   then the small extras (skip, banned, solo gamble) on their own line. */
+.flow-actions::after{content:"";flex-basis:100%;height:0;order:5}
+.flow-actions #lockIn{order:-2;width:340px;max-width:100%;margin:0 max(0px,calc((100% - 340px)/2));font-size:1.1rem;padding:14px 18px}
+.flow-actions #backToMain,.flow-actions #unskipWheel{order:1}.flow-actions #useReroll{order:2}.flow-actions #spinAgain{order:3}
+.flow-actions #skipWheel,.flow-actions #champBanned,.flow-actions #soloGamble{order:9;font-size:.72rem;padding:6px 10px;opacity:.85}
+.gb-betbanner{position:fixed;top:0;left:0;right:0;z-index:1045;padding:12px 16px;border:0;border-bottom:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:800 1rem system-ui;cursor:pointer;box-shadow:0 6px 18px #000a;animation:chPulse 1.6s ease-in-out 3}
+.gb-betbanner small{font-weight:700;opacity:.8}
+.gb-lockbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}.gb-lockbtns .btn{margin:0}
 .gb-gold{color:#ffd56a;font-weight:800}
 .gb-coin{font-size:4rem;display:inline-block;margin:6px 0}
 .gb-coin.flip{animation:gbFlip 1.2s ease-out}
@@ -193,8 +202,10 @@ lockBtn.onclick=()=>{
  if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
  if(window.wheelChime)window.wheelChime();
  tick();
+ lastSnap={pick:lock.pick,snap};
  undoToast(lock,snap);
 };
+let lastSnap=null;
 /* ↶ Undo a Lock In: a few seconds to take back a misclick, as long as nobody has bet yet. */
 const UNDO_BTNS=["#spinActiveWheel","#useReroll","#backToMain","#spinAgain","#flowNext"];
 let undoing=false,undoEl=null;
@@ -202,7 +213,7 @@ function undoToast(lock,snap){
  if(undoEl)undoEl.remove();
  const t=undoEl=document.createElement("div");t.className="sq-toast gb-undo";
  t.innerHTML='🔒 Locked in: <b>'+esc(lock.pick)+'</b> <button class="btn secondary small" type="button">↶ Undo</button>';
- document.body.appendChild(t);
+ (window.srToastHost?window.srToastHost():document.body).appendChild(t);
  const kill=setTimeout(()=>{t.remove();if(undoEl===t)undoEl=null;},7000);
  t.querySelector("button").onclick=()=>{clearTimeout(kill);t.remove();undoEl=null;undoLock(lock,snap);};
 }
@@ -221,6 +232,34 @@ function undoLock(lock,snap){
  if(window.squadPost)window.squadPost("took back their lock in ("+lock.pick+")","↶ Undo");
  if(window.srAch)window.srAch.unlock("undo");
 }
+/* 🔓 Change my pick: unlock and go back to the wheel with the same pick still up, so you can
+   Lock In again, reroll, or go back. If bets were already open they're refunded and reopen later. */
+lockBar.addEventListener("click",e=>{
+ const b=e.target.closest("[data-lk]");if(!b)return;
+ if(b.dataset.lk==="guide"){buildBtn.click();return;}
+ changePick();
+});
+function changePick(){
+ const r=round(),id=me(),c=card(id);if(!c||!c.lock||!["pick","bet"].includes(r.phase))return;
+ const lock=c.lock,bets=r.bets||{},hasBets=Object.keys(bets).length>0;
+ if(r.phase==="bet"&&!confirm(hasBets?"Change your pick? Bets are already open: everyone's bets get refunded and betting reopens once you lock in again.":"Change your pick? Bets close until you lock in again."))return;
+ const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
+ if(r.phase==="bet"){
+  const refunds={};for(const k in bets){const amt=escrow(bets[k]||{});if(amt)refunds[k]=amt;}
+  Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/bets":null,"round/objections":null});
+  if(Object.keys(refunds).length)u["round/dodge"]={ts:TS,refunds};
+  delete shownOpen[(API.room()||"")+r.n];
+ }
+ undoing=true;U(u);undoing=false;
+ const sn=lastSnap&&lastSnap.pick===lock.pick?lastSnap.snap:null;
+ if(sn&&currentStage==="wheel"){
+  UNDO_BTNS.forEach((s,i)=>{const b=$(s);if(b)b.classList.toggle("hidden",!sn.btns[i]);});
+  resultBox.textContent="🔓 Unlocked. "+lock.pick+" is still up: Lock In again, reroll, or go back.";
+  pending=lock;lockBtn.classList.remove("hidden");
+ }else{goMain();resultBox.textContent="🔓 Unlocked. Spin again when you're ready.";}
+ wasLocked=false;redraw();
+ if(window.squadPost)window.squadPost("unlocked to change their pick ("+lock.pick+")"+(r.phase==="bet"?". Bets refunded":""),"🔓 Change pick");
+}
 /* While you're locked in the wheel can't be spun or rerolled. When the next game starts
    you're unlocked and sent back to the Main Wheel. */
 let wasLocked=null,wentBack=false;
@@ -228,8 +267,14 @@ function enforceLock(){
  const L=lockedFor(me());
  if(L){
   ["#spinActiveWheel","#useReroll","#backToMain","#spinAgain","#flowNext"].forEach(s=>{const b=$(s);if(b)b.classList.add("hidden");});
-  const l=card(me()).lock||{};
-  lockBar.innerHTML="🔒 Locked in"+(l.pick?": "+esc(l.pick)+' <small style="color:#a09b8c">('+esc(KIND_LABEL[l.kind]||"")+")</small>":"")+(inRoom()?"":"");
+  const l=card(me()).lock||{},ph=round().phase;
+  /* 🔓 Change my pick works any time before the game starts (bets get refunded); 📖 opens a Fun build's guide. */
+  const canChange=["pick","bet"].includes(ph)&&!BACK_KINDS.includes(l.kind);
+  const lh='<div class="gb-lockline">🔒 Locked in'+(l.pick?': '+esc(l.pick)+' <small style="color:#a09b8c">('+esc(KIND_LABEL[l.kind]||"")+")</small>":"")+'</div>'+
+   ((l.kind==="fun"||canChange)?'<div class="gb-lockbtns">'+(l.kind==="fun"?'<button class="btn small" data-lk="guide" type="button">📖 Open my build guide</button>':'')+
+   (canChange?'<button class="btn secondary small" data-lk="change" type="button">🔓 Change my pick</button>':'')+'</div>':'')+
+   (ph==="play"?'<div class="gb-tally">Game in progress. Picks are final until the game is over.</div>':'');
+  if(lockBar._h!==lh){lockBar._h=lh;lockBar.innerHTML=lh;}
   lockBar.classList.remove("hidden");
   if(!busy&&resultBox.textContent.indexOf("🔒")<0)resultBox.textContent="🔒 Locked in. Good luck this game!";
  }else{
@@ -348,12 +393,26 @@ function tick(){
   shownOpen[(API.room()||"")+r.n]=true;
   if(inRoom()&&(!r.opened||now()-r.opened<120000))everyoneLocked();
  }
- if(r.phase==="done"){payout();autoKda();}
+ if(r.phase==="done"){payout();autoKda();autoCollect();}
+ if(r.phase==="play"||r.phase==="bet")autoPoll();
+ if(r.phase==="settle")autoSettle();
+ drawBetBanner();
  dodgeTick();
  potTick();
 }
+/* 🎲 Bets-open banner: pinned to the top of the screen until you've saved a bet (or the game starts),
+   so nobody forgets to bet. Tapping it jumps to the bets. */
+const betBanner=document.createElement("button");betBanner.type="button";betBanner.className="gb-betbanner hidden";
+document.body.appendChild(betBanner);
+betBanner.onclick=()=>{panel.scrollIntoView({behavior:"smooth",block:"start"});};
+function drawBetBanner(){
+ const r=round(),show=r.phase==="bet"&&!Object.keys(myBets()).length;
+ betBanner.classList.toggle("hidden",!show);
+ if(show){const t='🎲 <b>Bets are open!</b> Tap to place yours'+(r.opened?' <small>· free “do we win” bet pays '+FREE_BET+'</small>':'');if(betBanner._h!==t){betBanner._h=t;betBanner.innerHTML=t;}}
+}
 function everyoneLocked(){
  API.toast("🔒 <b>Everyone's locked in!</b> Bets are open below the wheel.",5000);if(window.wheelChime)window.wheelChime();
+ setTimeout(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}),600);
 }
 const myBets=()=>((round().bets||{})[me()])||{};
 function escrow(b){return ["p0","p1"].reduce((s,k)=>s+((b[k]&&b[k].amt)||0),0);}
@@ -530,9 +589,42 @@ async function fetchResults(){
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
  redraw(false);
 }
+/* 🤖 Hands-free cash-out. During the game the host checks Riot every 90 seconds (from 12 minutes in).
+   As soon as the game shows up it moves to settling, and if Riot answered every bet it settles itself. */
+let pollAt=0,polling=false;
+async function autoPoll(){
+ const r=round();if(!["bet","play"].includes(r.phase)||!isHost()||polling||!window.srResults)return;
+ const started=r.closed||r.opened||0;if(!started||now()-started<12*60000||Date.now()-pollAt<90000)return;
+ pollAt=Date.now();polling=true;
+ try{
+  const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
+  await window.srResults.fetchMatch(ids,r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  if(["bet","play"].includes(round().phase)){U({"round/phase":"settle"});if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
+ }catch(e){}
+ polling=false;
+}
+let autoSettled={};
+function autoSettle(){
+ const r=round(),a=r.auto;if(r.phase!=="settle"||!isHost()||!a||!r.match)return;
+ const key=(API.room()||"solo")+":"+r.n;if(autoSettled[key])return;
+ if([a.win,a.p0,a.p1].some(v=>v==null))return;
+ autoSettled[key]=true;
+ /* A short pause so the Riot result is saved before the settle lands. */
+ setTimeout(()=>{if(round().phase!=="settle"||round().outcome)return;
+ U({"round/outcome":{win:!!a.win,p0:!!a.p0,p1:!!a.p1,ts:TS,auto:true},"round/phase":"done"});
+ if(window.squadPost)window.squadPost((a.win?"🏆 We won!":"💀 We lost.")+" Bets settled from Riot. 60 seconds to object.","🤖 Auto");},1500);
+}
+/* Challenges pay themselves once Riot has checked them all, or once you've answered the rest. */
+function autoCollect(){
+ const r=round();if(r.phase!=="done"||windowOpen())return;
+ const mine=(r.chal||{})[me()]||{};if(mine.paid!=null)return;
+ const list=myChallenges();if(!list.length)return;
+ const ans=mine.ans||{};
+ if(list.every(c=>c.status!=="ask"||ans[c.key]!=null))collectChallenges();
+}
 function riotLine(r){
  const st=riotState.key===(API.room()||"solo")+":"+r.n?riotState:{};
- if(r.match)return '<p class="gb-tally">📡 Filled in from Riot ('+Math.round((r.match.seconds||0)/60)+' min game). Check it, then tap Settle. Anything Riot couldn\'t tell is left for you.</p>';
+ if(r.match)return '<p class="gb-tally">📡 Filled in from Riot ('+Math.round((r.match.seconds||0)/60)+' min game). Riot couldn\'t tell everything: tap the missing ones, then Settle.</p>';
  if(st.status==="loading")return '<p class="gb-tally">📡 Getting the game from Riot…</p>';
  if(st.status==="err")return '<p class="gb-tally">📡 '+esc(st.msg)+'. <button class="btn secondary small" data-act="riot" type="button">↻ Try again</button></p>';
  return '<p class="gb-tally"><button class="btn secondary small" data-act="riot" type="button">📡 Get results from Riot</button></p>';
@@ -563,7 +655,7 @@ function chalBlock(r){
   h+='</div>';
  });
  const ready=list.every(c=>c.status!=="ask"||ans[c.key]!=null);
- h+='<div class="gb-actions"><button class="btn small" data-act="chal" type="button" '+(ready?'':'disabled')+'>💰 Collect</button>'+(r.match?'':'<span class="gb-tally">Waiting on Riot? You can still answer yourself.</span>')+'</div></div>';
+ h+='<p class="gb-tally">'+(ready?'💰 Paying out…':'Gold pays out by itself once every challenge is answered.'+(r.match?'':' Riot fills in what it can after the game.'))+'</p></div>';
  return h;
 }
 function collectChallenges(){
@@ -744,12 +836,12 @@ panel.addEventListener("click",e=>{
  if(t.dataset.side){const k=t.dataset.side.split(":")[0];panel.querySelectorAll('[data-side^="'+k+':"]').forEach(x=>x.classList.toggle("on",x===t));
   const amt=panel.querySelector("#amt_"+k);if(amt&&!Number(amt.value))amt.value=Math.min(50,goldOf(me()));}
  if(t.dataset.out){const k=t.dataset.out.split(":")[0];panel.querySelectorAll('[data-out^="'+k+':"]').forEach(x=>x.classList.toggle("on",x===t));}
- if(t.dataset.chal){const [k,v]=t.dataset.chal.split(":");U({["round/chal/"+me()+"/ans/"+k]:v==="yes"});}
+ if(t.dataset.chal){const [k,v]=t.dataset.chal.split(":");U({["round/chal/"+me()+"/ans/"+k]:v==="yes"});autoCollect();}
  if(t.dataset.obj){U({["round/objections/"+me()+"/"+t.dataset.obj]:true});if(window.squadPost)window.squadPost("objected to a bet result","✋ Objection");}
  const a=t.dataset.act;
  if(a==="place")placeBets();
  if(a==="open")openBets();
- if(a==="close"){U({"round/phase":"play"});if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
+ if(a==="close"){U({"round/phase":"play","round/closed":TS});if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
  if(a==="over"){U({"round/phase":"settle"});fetchResults();}
  if(a==="riot")fetchResults();
  if(a==="chal")collectChallenges();

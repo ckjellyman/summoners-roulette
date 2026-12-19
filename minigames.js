@@ -7,7 +7,9 @@ const css=`
 .mg-overlay{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:16px;background:rgba(3,6,12,.9)}
 .mg-card>*{animation:mgFade .2s ease-out}
 @keyframes mgFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.mg-card{width:min(100%,460px);max-height:94vh;overflow:auto;padding:22px 20px;text-align:center;background:linear-gradient(155deg,#17243a,#09111e);border:2px solid #c8aa6e;border-radius:14px;box-shadow:0 0 35px rgba(10,200,185,.3),0 20px 60px #000b;color:#f0e6d2;animation:surprisePop .25s cubic-bezier(.2,.9,.3,1.25);will-change:transform}
+.mg-overlay:has(> .hp-mod),.mg-overlay:has(> .hc-mod),.mg-overlay:has(> .hub-mod){align-items:start}
+.hp-mod,.hc-mod,.hub-mod{margin-top:3vh;animation:none!important}
+.mg-card{width:min(100%,460px);max-height:94vh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:22px 20px;text-align:center;background:linear-gradient(155deg,#17243a,#09111e);border:2px solid #c8aa6e;border-radius:14px;box-shadow:0 0 35px rgba(10,200,185,.3),0 20px 60px #000b;color:#f0e6d2;animation:surprisePop .25s cubic-bezier(.2,.9,.3,1.25);will-change:transform}
 .mg-kicker{color:#0ac8b9;text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:900}
 .mg-card h2{font:700 1.7rem Georgia,serif;margin:4px 0 6px;color:#f0e6d2}
 .mg-sub{color:#a09b8c;font-size:.9rem;margin:0 0 14px}

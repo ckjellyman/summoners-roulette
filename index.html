@@ -799,7 +799,8 @@ function handleResult(label){
  if(label==="The low wheel"){showRoleChoice("low");return;}
  if(label==="Jackpot wheel"){{const jp=jackpots[currentPlayer]||jackpots.adam;setWheel("Jackpot Wheel","A jackpot champion is waiting.",jp,"💎 Spin Jackpot","");}return;}
  if(label==="Rules Wheel"){setWheel("Rules Wheel","Spin for the special rule.",rulesForPlayer(),"📜 Spin Rules","");return;}
- spinButton.classList.add("hidden");againButton.classList.remove("hidden");resultBox.textContent="Result: "+label;
+ /* One way back (↶ Back to Main Wheel), not two buttons that do the same thing. */
+ spinButton.classList.add("hidden");resultBox.textContent="Result: "+label;
  subtitleBox.textContent=label+" gets to choose this game.";
  backButton.classList.remove("hidden");
 }
