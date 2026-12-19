@@ -44,7 +44,17 @@ const css=`
 .sq-feed div:last-child{border:0}
 .sq-feed b{color:#0ac8b9}
 .sq-feed small{color:#6f7d8f;margin-left:6px}
-.sq-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1200;padding:10px 16px;border-radius:10px;background:#17243a;border:1px solid #c8aa6e;color:#f0e6d2;font-weight:700;box-shadow:0 10px 30px #000a;animation:surprisePop .3s ease-out;max-width:92vw}
+.sq-toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1200;display:flex;flex-direction:column;gap:6px;align-items:center;width:max-content;max-width:92vw;pointer-events:none}
+.sq-toast{position:relative;padding:10px 16px;border-radius:10px;background:#17243a;border:1px solid #c8aa6e;color:#f0e6d2;font-weight:700;box-shadow:0 10px 30px #000a;animation:surprisePop .3s ease-out;max-width:92vw;pointer-events:auto}
+.sq-join{max-width:520px;width:100%;margin:12px auto 0;padding:12px 14px;border:1px solid #45566d;border-radius:14px;background:#0b1421cc;display:flex;flex-direction:column;gap:10px;text-align:left}
+.sq-join h4{margin:0;font:800 .95rem system-ui;color:#f1d99a}
+.sq-step{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sq-step .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#c8aa6e;color:#0b1421;font:900 .8rem system-ui;flex:0 0 auto}
+.sq-step .t{font-weight:700;color:#d9d2c0;min-width:120px}
+.sq-step.dim{opacity:.5}
+.sq-or{font-size:.8rem;color:#8f8a7c}
+.sq-solo{font-size:.8rem;color:#8f8a7c;margin:0}
+.sq-away{grid-column:1/-1;font-size:.8rem;color:#6f7d8f;text-align:left;padding:0 4px}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -65,7 +75,11 @@ const histBtn=document.createElement("button");histBtn.type="button";histBtn.cla
 const feed=document.createElement("div");feed.className="sq-feed hidden";let showHist=false;
 histBtn.onclick=()=>{showHist=!showHist;histBtn.textContent=showHist?"Hide room history":"Show room history";drawFeed();};
 host.insertAdjacentElement("afterend",bar);bar.insertAdjacentElement("afterend",board);board.insertAdjacentElement("afterend",histBtn);histBtn.insertAdjacentElement("afterend",feed);
-function toast(msg,ms=3500){const t=document.createElement("div");t.className="sq-toast";t.innerHTML=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),ms);}
+/* Toasts stack at the bottom instead of piling on top of each other; at most 3 show at once. */
+function toastHost(){let h=document.querySelector(".sq-toasts");if(!h){h=document.createElement("div");h.className="sq-toasts";h.setAttribute("aria-live","polite");document.body.appendChild(h);}return h;}
+function toast(msg,ms=3500){const h=toastHost(),t=document.createElement("div");t.className="sq-toast";t.innerHTML=msg;h.appendChild(t);
+ while(h.children.length>3)h.firstChild.remove();setTimeout(()=>t.remove(),ms);return t;}
+window.srToastHost=toastHost;
 
 function online(){
  const now=Date.now()+skew,ps=(state.players)||{};
@@ -81,24 +95,29 @@ function becomeWho(id){
 }
 let pendingCode="";
 function drawBar(){
- pickerBox.classList.toggle("hidden",!!room);
+ /* One name picker: the join panel's. The old "Who is playing?" box stays hidden. */
+ pickerBox.classList.add("hidden");
  if(!room){
-  const who=savedWho();
-  bar.innerHTML='<span>👥 Play together'+(pendingCode?' · <b>pick who you are to join room '+pendingCode+'</b>':'')+':</span>'+
-   '<select id="sqWho" aria-label="Who are you?"><option value="">Who are you?</option>'+Object.keys(playerNames).map(id=>'<option value="'+id+'"'+(id===who?' selected':'')+'>'+nameOf(id)+'</option>').join("")+'</select>'+
-   '<button class="btn secondary" id="sqCreate" type="button">Create room</button>'+
-   '<input id="sqCode" maxlength="4" placeholder="CODE" aria-label="Room code" value="'+pendingCode+'"><button class="btn'+(pendingCode?'':' secondary')+'" id="sqJoin" type="button">Join</button>';
+  bar._h="";const who=savedWho();
+  bar.innerHTML='<div class="sq-join"><h4>👥 Playing with friends?'+(pendingCode?' Join room '+pendingCode:'')+'</h4>'+
+   '<div class="sq-step"><span class="n">1</span><span class="t">Who are you?</span><select id="sqWho" aria-label="Who are you?"><option value="">Pick your name</option>'+Object.keys(playerNames).map(id=>'<option value="'+id+'"'+(id===who?' selected':'')+'>'+nameOf(id)+'</option>').join("")+'</select></div>'+
+   '<div class="sq-step" id="sqStep2"><span class="n">2</span><span class="t">Got a code from a friend?</span><input id="sqCode" maxlength="4" placeholder="CODE" aria-label="Room code" value="'+pendingCode+'"><button class="btn" id="sqJoin" type="button">Join room</button></div>'+
+   '<div class="sq-step" id="sqStep3"><span class="n">3</span><span class="t">No code? First one here?</span><button class="btn secondary" id="sqCreate" type="button">Create a room</button><span class="sq-or">then send the code to the group</span></div>'+
+   '<p class="sq-solo">Playing alone? Just pick your name and spin the wheel below.</p></div>';
   const whoSel=bar.querySelector("#sqWho"),btns=[bar.querySelector("#sqCreate"),bar.querySelector("#sqJoin")];
-  const sync=()=>{btns.forEach(b=>b.disabled=!whoSel.value);whoSel.classList.toggle("need",!whoSel.value);};sync();whoSel.onchange=sync;
-  const enter=code=>{if(!whoSel.value){toast("Pick who you are first");whoSel.focus();return;}becomeWho(whoSel.value);pendingCode="";join(code);};
+  const sync=()=>{btns.forEach(b=>b.disabled=!whoSel.value);whoSel.classList.toggle("need",!whoSel.value);["#sqStep2","#sqStep3"].forEach(s=>bar.querySelector(s).classList.toggle("dim",!whoSel.value));};sync();
+  /* Picking your name here also sets who's playing for solo spins (one name picker, not two). */
+  whoSel.onchange=()=>{sync();if(whoSel.value)becomeWho(whoSel.value);};
+  const enter=code=>{if(!whoSel.value){toast("Pick your name first");whoSel.focus();return;}becomeWho(whoSel.value);pendingCode="";join(code);};
   btns[0].onclick=()=>enter(newCode());
-  const go=()=>{const c=bar.querySelector("#sqCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))enter(c);else toast("Room codes are 4 letters");};
+  const go=()=>{const c=bar.querySelector("#sqCode").value.trim().toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))enter(c);else{toast("Type the 4-letter room code your friend sent");bar.querySelector("#sqCode").focus();}};
   btns[1].onclick=go;bar.querySelector("#sqCode").onkeydown=e=>{if(e.key==="Enter")go();};
   feed.classList.add("hidden");return;
  }
  const on=new Set(online());
- bar.innerHTML='<span class="sq-room">👥 Room '+room+'</span><span class="sq-me">You: <b>'+esc(nameOf(me()))+'</b></span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+(state.leader===id?' lead':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
+ const hb='<span class="sq-room">👥 Room '+room+'</span><span class="sq-me">You: <b>'+esc(nameOf(me()))+'</b></span><span class="sq-who">'+Object.keys(playerNames).map(id=>'<span class="'+(on.has(id)?'on':'')+(state.leader===id?' lead':'')+'">'+nameOf(id)+'</span>').join("")+'</span>'+
   '<button class="btn secondary" id="sqInvite" type="button">Copy invite link</button><button class="btn secondary" id="sqLeave" type="button">Leave</button>';
+ if(bar._h===hb)return;bar._h=hb;bar.innerHTML=hb;
  bar.querySelector("#sqLeave").onclick=leave;
  bar.querySelector("#sqInvite").onclick=()=>{
   const u=location.origin+location.pathname+"?room="+room;
@@ -111,12 +130,16 @@ function drawBoard(){
  board.classList.toggle("hidden",!room);histBtn.classList.toggle("hidden",!room);
  if(!room)return;
  const on=new Set(online()),cur=state.current||{};
- board.innerHTML=Object.keys(playerNames).map(id=>{
+ /* Only people who are here get a card (you always do); the rest are one line, so the wheel isn't buried. */
+ const ids=Object.keys(playerNames),shown=ids.filter(id=>on.has(id)||id===me()),away=ids.filter(id=>!shown.includes(id));
+ const h=shown.map(id=>{
   const c=cur[id],steps=(c&&c.steps)||[],lk=isLocked(c);
   return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+(lk?' locked':'')+'"><h4>'+(on.has(id)?'🟢 ':'⚪ ')+esc(nameOf(id))+(id===me()?' (you)':'')+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+
    (steps.length?'<ol>'+steps.map(x=>'<li>'+(x.wheel?'<b>'+esc(x.wheel)+':</b> ':'')+esc(x.result)+'</li>').join("")+'</ol>':'<div class="none">No spins yet</div>')+(lk?'<span class="sq-lock">🔒 Locked in</span>':'')+
    (window.squadCardExtra?'<div class="sq-extra">'+window.squadCardExtra(id)+'</div>':'')+'</div>';
- }).join("");
+ }).join("")+(away.length?'<div class="sq-away">⚪ Not here: '+away.map(id=>esc(nameOf(id))).join(", ")+'</div>':'');
+ /* Only touch the page when something changed (less flicker). */
+ if(board._h!==h){board._h=h;board.innerHTML=h;}
 }
 /* A card counts as locked in only for the room's current game (round). */
 function roundN(){return (state.round&&state.round.n)||1;}

@@ -103,7 +103,11 @@ st.textContent+=`.ch-fab{position:fixed;right:10px;bottom:86px;z-index:1040;disp
 .ch-fab .ic{font-size:1.35rem;line-height:1}
 .ch-fab:hover,.ch-fab:focus-visible{filter:brightness(1.1);transform:translateY(-1px)}
 @keyframes chPulse{0%,100%{box-shadow:0 6px 18px #000b,0 0 14px #c8aa6e88}50%{box-shadow:0 6px 18px #000b,0 0 0 8px #f1d99a55,0 0 28px #f1d99a}}
-@media(max-width:380px){.ch-fab{font-size:.85rem;padding:9px 13px 9px 10px}}`;
+@media(max-width:380px){.ch-fab{font-size:.85rem;padding:9px 13px 9px 10px}}
+.ch-fab.mini{padding:11px}.ch-fab.mini .lb{display:none}`;
 const fab=document.createElement("button");fab.type="button";fab.className="ch-fab";fab.id="champHelperOpen";fab.setAttribute("aria-label","Champ Helper: counters and duos");
-fab.innerHTML='<span class="ic">🧭</span><span>Counters &amp; Duos</span>';fab.onclick=()=>open();document.body.appendChild(fab);
+fab.innerHTML='<span class="ic">🧭</span><span class="lb">Counters &amp; Duos</span>';fab.onclick=()=>open();document.body.appendChild(fab);
+/* Full label near the top of the page; just the 🧭 once you scroll down, so it doesn't cover Lock In or the bets. */
+const fabSize=()=>fab.classList.toggle("mini",scrollY>450&&!fab.classList.contains("in-hl"));
+addEventListener("scroll",fabSize,{passive:true});fabSize();
 })();

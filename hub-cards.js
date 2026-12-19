@@ -67,7 +67,7 @@ function render(){
  if(h===lastH)return;
  /* keep typed amounts */
  const keep={};box.querySelectorAll("input").forEach(i=>{if(i.id)keep[i.id]=i.value;});
- lastH=h;box.innerHTML=h;
+ const y=box.scrollTop;lastH=h;box.innerHTML=h;box.scrollTop=y;
  box.querySelectorAll("input").forEach(i=>{if(i.id&&keep[i.id]!=null)i.value=keep[i.id];});
 }
 

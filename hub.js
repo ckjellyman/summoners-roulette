@@ -270,7 +270,7 @@ function drawTable(){
  if(myIdx>=0&&t.w)h+='<button class="btn small" data-rematch type="button">↻ Rematch</button>';
  if(myIdx>=0&&(t.w||!p[1]))h+='<button class="btn secondary small" data-close type="button">Close table</button>';
  h+='<button class="btn secondary small" data-x type="button">'+(myIdx>=0?'Back':'Stop watching')+'</button></div>';
- box.innerHTML=h;
+ {const y=box.scrollTop;box.innerHTML=h;box.scrollTop=y;}
  box.querySelector("[data-x]").onclick=close;
  const q=s2=>box.querySelector(s2);
  if(q("[data-resign]"))q("[data-resign]").onclick=()=>{if(confirm("Resign this game?"))finish(t,p[1-myIdx],"resigned");};

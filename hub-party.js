@@ -32,6 +32,23 @@ const css=`
 .hp-secret img{width:64px;height:64px;border-radius:10px}
 .hp-secret b{font:800 1.1rem Georgia,serif;color:#f1d99a}
 .hp-imp{border-color:#e84057;background:#2a0d14}
+.hp-role{margin:10px 0;padding:14px;border-radius:14px;text-align:center;border:3px solid}
+.hp-role .big{font:900 1.45rem system-ui;letter-spacing:.03em;margin-bottom:8px}
+.hp-role .who{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left}
+.hp-role img{width:72px;height:72px;border-radius:12px;flex:0 0 auto}
+.hp-role .tip{font-size:.88rem;color:#e9e3d3;margin-top:8px}
+.hp-role.bad{border-color:#e84057;background:linear-gradient(160deg,#4a0f1c,#1a0810)}.hp-role.bad .big{color:#ff6b81}
+.hp-role.good{border-color:#4fd18b;background:linear-gradient(160deg,#103a26,#08180f)}.hp-role.good .big{color:#6dffaf}
+.hp-role .cn{font:800 1.2rem Georgia,serif;color:#f1d99a}
+.hp-role.hid{border-color:#45566d;background:#0b1421}.hp-role.hid .big,.hp-role.hid .who,.hp-role.hid .tip{display:none}
+.hp-role .hidmsg{font:800 1.05rem system-ui;color:#c9c2b0}
+.hp-steps{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px}
+.hp-steps span{padding:4px 9px;border-radius:99px;border:1px solid #45566d;color:#6f7d8f;font:800 .72rem system-ui}
+.hp-steps span.now{border-color:#f1d99a;color:#1a1206;background:#e7c77d}
+.hp-steps span.done{color:#a09b8c;border-color:#2f4258}
+.hp-how{margin:8px 0;padding:10px 12px 10px 28px;border-radius:12px;background:#0b1421;text-align:left;color:#d9d2c0;font-size:.9rem}
+.hp-how li{margin:3px 0}
+.hp-turn{padding:10px;border-radius:12px;background:#12324a;border:2px solid #0ac8b9;font:800 1.05rem system-ui;color:#e9f3ff;margin:8px 0}
 .hp-clues{max-height:220px;overflow:auto;text-align:left;margin:8px 0;padding:8px;border-radius:10px;background:#0b1421}
 .hp-clue{padding:3px 0;color:#e9f3ff;font-size:.92rem}.hp-clue small{color:#a09b8c}
 .hp-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
@@ -57,7 +74,7 @@ const css=`
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
 /* ---------- Modal ---------- */
-let ov=null,box=null,view=null,lastH="";
+let ov=null,box=null,view=null,lastH="",hideRole=false;
 function close(){if(ov){ov.remove();ov=null;}view=null;lastH="";}
 function open(v){
  if(!ov){ov=document.createElement("div");ov.className="mg-overlay";box=document.createElement("div");box.className="mg-card hp-mod";ov.appendChild(box);document.body.appendChild(ov);
@@ -70,9 +87,12 @@ function render(){
  if(h===lastH){tick();return;}
  const keep={};let focus=null;
  box.querySelectorAll("input").forEach(i=>{if(i.id){keep[i.id]=i.value;if(document.activeElement===i)focus=i.id;}});
+ /* Keep the scroll position and don't let focus() jump the page (less jumping around). */
+ const y=box.scrollTop;
  lastH=h;box.innerHTML=h;
  box.querySelectorAll("input").forEach(i=>{if(i.id&&keep[i.id]!=null)i.value=keep[i.id];});
- if(focus&&box.querySelector("#"+focus))box.querySelector("#"+focus).focus();
+ if(focus&&box.querySelector("#"+focus))box.querySelector("#"+focus).focus({preventScroll:true});
+ box.scrollTop=y;
  tick();
 }
 /* Countdowns update on their own so typing isn't interrupted. */
@@ -90,7 +110,11 @@ function impHtml(){
  const s=imp(),ps=impPlayers(),joined=ps.includes(me()),phase=s.phase||"lobby";
  let h='<div class="mg-kicker">🎭 Imposter · 3+ players</div><h2>Imposter</h2>';
  if(phase==="lobby"){
-  h+='<p class="mg-sub">Everyone gets the same champion except one imposter, who gets a different one from the same class. Take turns typing one word about your champion, then vote out the imposter. The imposter knows they\'re the imposter, so they have to blend in.</p>'+
+  h+='<ol class="hp-how"><li><b>Everyone gets a champion.</b> All of you get the <b>same</b> one, except one secret <b>imposter</b> who gets a different one.</li>'+
+   '<li>Your screen tells you in big letters: <b style="color:#ff6b81">🎭 YOU ARE THE IMPOSTER</b> or <b style="color:#6dffaf">✅ YOU ARE CREW</b>.</li>'+
+   '<li><b>Clues:</b> take turns typing <b>one word</b> about your champion. Not too obvious, or the imposter learns it!</li>'+
+   '<li><b>Vote:</b> everyone votes who the imposter is. Most votes is out.</li>'+
+   '<li>Caught imposters get <b>one last guess</b> at the crew\'s champion. Right guess = imposter still wins.</li></ol>'+'<div class="hp-row"><a class="btn secondary small" href="imposter-how-to.mp4" target="_blank" rel="noopener">▶ Watch how to play (2 min video)</a></div>'+
    playersHtml(ps,id=>online().includes(id)?'':' out')+
    '<div class="hp-row"><label style="color:#c9c2b0">Rounds of clues <select id="impRounds">'+[1,2,3].map(n=>'<option'+((s.rounds||2)===n?' selected':'')+'>'+n+'</option>').join("")+'</select></label></div>'+
    '<div class="hp-row">'+(joined?'<button class="btn secondary small" data-imp="leave" type="button">Leave</button>':'<button class="btn small" data-imp="join" type="button">✋ Join</button>')+
@@ -99,13 +123,19 @@ function impHtml(){
   return h;
  }
  const order=s.order||[],n=order.length||1,cur=order[(s.turn||0)%n];
- const mineC=joined?champ(s.imp===me()?s.impChamp:s.champ):null;
- if(joined&&mineC)h+='<div class="hp-secret'+(s.imp===me()?' hp-imp':'')+'"><img src="'+champImg(mineC)+'" alt=""><div>'+(s.imp===me()?'<b>🎭 You\'re the IMPOSTER</b><br>Your champion is <b>'+esc(mineC.name)+'</b>. Everyone else has a different one. Blend in!':'Your champion is <b>'+esc(mineC.name)+'</b><br><small>One person has a different champion.</small>')+'</div></div>';
- else h+='<p class="mg-sub">👀 You\'re watching this game.</p>';
+ const mineC=joined?champ(s.imp===me()?s.impChamp:s.champ):null,isImp=s.imp===me();
+ const STEPS=[["clue","1 · Clues"],["vote","2 · Vote"],["guess","3 · Last guess"],["done","Result"]],si=STEPS.findIndex(x=>x[0]===phase);
+ h+='<div class="hp-steps">'+STEPS.map((x,i)=>'<span class="'+(i===si?'now':i<si?'done':'')+'">'+x[1]+'</span>').join("")+'</div>';
+ if(joined&&mineC&&phase!=="done"){
+  h+='<div class="hp-role '+(isImp?'bad':'good')+(hideRole?' hid':'')+'" data-imp="peek"><div class="big">'+(isImp?'🎭 YOU ARE THE IMPOSTER':'✅ YOU ARE CREW')+'</div>'+
+   '<div class="who"><img src="'+champImg(mineC)+'" alt=""><div>'+(isImp?'Your fake champion: <span class="cn">'+esc(mineC.name)+'</span><br><small>Everyone else has a <b>different</b> champion from the same class. Give vague clues, blend in, and work out what theirs is.</small>':
+   'Your champion: <span class="cn">'+esc(mineC.name)+'</span><br><small>Everyone has this one except the imposter. Prove you know it without giving it away.</small>')+'</div></div>'+
+   '<div class="tip">Tap this box to hide it from nosy neighbours.</div>'+(hideRole?'<div class="hidmsg">🙈 Role hidden · tap to show</div>':'')+'</div>';
+ }else if(!joined)h+='<p class="mg-sub">👀 You\'re watching this game.</p>';
  const clues=Object.values(s.clues||{}).sort((a,b)=>(a.ts||0)-(b.ts||0));
- h+='<div class="hp-clues">'+(clues.length?clues.map(c=>'<div class="hp-clue"><small>R'+c.r+'</small> <b>'+esc(nameOf(c.id))+':</b> '+esc(c.t)+'</div>').join(""):'<small style="color:#a09b8c">No clues yet.</small>')+'</div>';
+ const cluesH='<div class="hp-clues">'+(clues.length?clues.map(c=>'<div class="hp-clue"><small>R'+c.r+'</small> <b>'+esc(nameOf(c.id))+':</b> '+esc(c.t)+'</div>').join(""):'<small style="color:#a09b8c">No clues yet.</small>')+'</div>';
  if(phase==="clue"){
-  h+='<div class="hub-status hp-q">Round '+s.round+' of '+s.rounds+' · '+(cur===me()?'Your turn!':esc(nameOf(cur))+'\'s turn')+'</div>';
+  h+='<div class="hp-turn">'+(cur===me()?'✍️ Your turn! Type one word about your champion.':'⏳ '+esc(nameOf(cur))+' is thinking of a clue…')+'<br><small style="font-weight:600;color:#a9c4d6">Round '+s.round+' of '+s.rounds+'</small></div>';
   h+=playersHtml(order,id=>id===cur?' on':'');
   if(cur===me())h+='<div class="hp-row"><input id="impClue" maxlength="30" placeholder="One word about your champion" autocomplete="off"><button class="btn small" data-imp="clue" type="button">Send</button></div>';
   h+='<div class="hp-row">';
@@ -130,6 +160,8 @@ function impHtml(){
    '<p class="mg-sub">The champion was <b>'+esc(a&&a.name)+'</b>. '+esc(nameOf(s.imp))+' (the imposter) had <b>'+esc(b&&b.name)+'</b>.</p>'+
    '<div class="hp-row">'+(joined?'<button class="btn small" data-imp="again" type="button">↻ Play again</button>':'')+'<button class="btn secondary small" data-x type="button">Close</button></div>';
  }
+ /* The thing to do right now sits above the clue history, so it's never scrolled out of sight. */
+ if(phase!=="lobby")h+='<div class="mg-kicker" style="margin-top:10px">Clues so far</div>'+cluesH;
  return h;
 }
 function impStart(){
@@ -379,9 +411,10 @@ document.addEventListener("click",e=>{
  if(!box||!box.contains(t))return;
  if(t.hasAttribute("data-x")){close();return;}
  const a=t.dataset.imp;
+ if(a==="peek"){hideRole=!hideRole;render();return;}
  if(a==="join")API.write("hub/imp/p/"+me(),API.TS);
  if(a==="leave")API.remove("hub/imp/p/"+me());
- if(a==="start")impStart();
+ if(a==="start"){hideRole=false;impStart();}
  if(a==="clue"){const v=String((box.querySelector("#impClue")||{}).value||"").trim();if(v)impAdvance(v);}
  if(a==="skip")impAdvance("(skipped)");
  if(a==="callvote")API.update({"hub/imp/phase":"vote","hub/imp/ts":API.TS});
