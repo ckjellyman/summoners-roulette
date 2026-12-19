@@ -196,7 +196,7 @@ lockBtn.onclick=()=>{
  const r=round(),id=me(),lock=pending;
  if(!inRoom()&&!(loc.current[id]&&loc.current[id].steps))loc.current[id]={steps:[]};
  const snap={text:resultBox.textContent,btns:UNDO_BTNS.map(s=>{const b=$(s);return b?!b.classList.contains("hidden"):false;})};
- U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock});
+ U(Object.assign({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock},r.firstLock?{}:{"round/firstLock":TS}));
  clearPending();
  const t0=tokens();setTokens(t0+1);snap.tok=tokens()-t0;
  if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
@@ -222,7 +222,7 @@ function undoLock(lock,snap){
  if(!c||!c.locked||!c.lock||c.lock.pick!==lock.pick)return;
  if(!(r.phase==="pick"||(r.phase==="bet"&&!Object.keys(r.bets||{}).length))){API.toast("Too late to undo: bets are already in");return;}
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
- if(r.phase==="bet"){Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null});delete shownOpen[(API.room()||"")+r.n];}
+ if(r.phase==="bet"){Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/firstLock":TS});delete shownOpen[(API.room()||"")+r.n];}
  undoing=true;U(u);undoing=false;
  if(snap.tok)setTokens(tokens()-snap.tok);
  UNDO_BTNS.forEach((s,i)=>{const b=$(s);if(b)b.classList.toggle("hidden",!snap.btns[i]);});
@@ -246,7 +246,7 @@ function changePick(){
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
  if(r.phase==="bet"){
   const refunds={};for(const k in bets){const amt=escrow(bets[k]||{});if(amt)refunds[k]=amt;}
-  Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/bets":null,"round/objections":null});
+  Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/bets":null,"round/objections":null,"round/firstLock":TS});
   if(Object.keys(refunds).length)u["round/dodge"]={ts:TS,refunds};
   delete shownOpen[(API.room()||"")+r.n];
  }
@@ -376,6 +376,9 @@ function makePreds(n){
 
 /* ---------- The round ---------- */
 let shownOpen={};
+/* When the first person locks in this game, the clock starts (stored on the round so every phone agrees). */
+const AUTO_OPEN_MS=120000;
+const autoOpenAt=()=>{const f=round().firstLock;return f?f+AUTO_OPEN_MS:0;};
 function openBets(){
  const r=round();
  /* Only these fields, so chips already in the lobby pot stay. */
@@ -388,6 +391,8 @@ function tick(){
  if(r.phase==="pick"&&isHost()){
   const on=onlineIds();
   if(on.length&&on.every(id=>lockedFor(id)))openBets();
+  /* Don't wait forever on the slowest spinner: bets open 2 minutes after the first lock-in. */
+  else if(inRoom()&&lockedIds().length&&autoOpenAt()&&now()>=autoOpenAt())openBets();
  }
  if(r.phase==="bet"&&!shownOpen[(API.room()||"")+r.n]){
   shownOpen[(API.room()||"")+r.n]=true;
@@ -675,7 +680,7 @@ const LANE_KINDS=["fun","low","top"];
 function dodge(){
  const r=round(),bets=r.bets||{},refunds={};
  for(const id in bets){const amt=escrow(bets[id]||{});if(amt)refunds[id]=amt;}
- const u={"round/phase":"pick","round/bets":null,"round/preds":null,"round/specs":null,"round/opened":null,"round/objections":null,"round/dodge":{ts:TS,refunds}};
+ const u={"round/phase":"pick","round/bets":null,"round/preds":null,"round/specs":null,"round/opened":null,"round/objections":null,"round/firstLock":null,"round/dodge":{ts:TS,refunds}};
  Object.keys(playerNames).forEach(id=>{const c=card(id);if(lockedFor(id)&&c.lock&&LANE_KINDS.includes(c.lock.kind)){u["current/"+id+"/locked"]=false;u["current/"+id+"/prevLock"]=c.lock;}});
  U(u);
  if(window.squadPost)window.squadPost("🚪 Lobby dodged! Bets refunded. If your lane changed, respin it.","👑 Leader");
@@ -772,7 +777,7 @@ function panelHtml(){
   if(!L&&!lockedIds().length&&!inRoom())return "";
   const waiting=on.filter(id=>!lockedFor(id));
   h+='<p>'+(L?'🔒 You\'re locked in. ':'Spin and reroll, then hit <b>🔒 Lock In</b>. ')+(waiting.length?'Waiting for: <b>'+waiting.map(nameOf).map(esc).join(", ")+'</b>':'')+'</p>'+
-   '<p class="gb-tally">Bets open when everyone online is locked in.</p>';
+   '<p class="gb-tally">Bets open when everyone online is locked in'+(inRoom()&&autoOpenAt()?', or in <b class="gb-count" data-until="'+autoOpenAt()+'"></b> at the latest':'')+'.</p>';
  }else if(r.phase==="bet"||r.phase==="play"){
   h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);

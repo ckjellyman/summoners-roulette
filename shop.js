@@ -15,13 +15,13 @@ const API=window.squadAPI,G=window.srGamble;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ITEMS={
- reroll:{icon:"🎟",name:"Extra reroll",price:150,self:true,desc:"+1 reroll for this session."},
- shield:{icon:"🛡️",name:"Shield",price:200,self:true,room:true,desc:"Blocks the next sabotage aimed at you. You can hold one at a time."},
- rule:{icon:"📜",name:"Forced rule",price:300,desc:"Spins their Rules Wheel. The rule lands on their card."},
- lane:{icon:"🧭",name:"Pick their lane",price:250,desc:"They have to play the lane you choose. Only before they spin, so they can change their queue."},
- ownlane:{icon:"🎯",name:"No autofill",price:200,desc:"They have to pick a lane right now and queue for it. Only before they spin."},
- forcereroll:{icon:"🔁",name:"Forced reroll",price:350,desc:"Throws out their result. They spin the Main Wheel again."},
- rig:{icon:"🎰",name:"Rigged wheel",price:300,desc:"Their next Main Wheel spin lands where you choose. They only find out after it lands. Only before they spin."}
+ reroll:{icon:"🎟",name:"Extra reroll",price:200,self:true,desc:"+1 reroll for this session."},
+ shield:{icon:"🛡️",name:"Shield",price:250,self:true,room:true,desc:"Blocks the next sabotage aimed at you. You can hold one at a time."},
+ rule:{icon:"📜",name:"Forced rule",price:350,desc:"Spins their Rules Wheel. The rule lands on their card."},
+ lane:{icon:"🧭",name:"Pick their lane",price:300,desc:"They have to play the lane you choose. Only before they spin, so they can change their queue."},
+ ownlane:{icon:"🎯",name:"No autofill",price:250,desc:"They have to pick a lane right now and queue for it. Only before they spin."},
+ forcereroll:{icon:"🔁",name:"Forced reroll",price:400,desc:"Throws out their result. They spin the Main Wheel again."},
+ rig:{icon:"🎰",name:"Rigged wheel",price:375,desc:"Their next Main Wheel spin lands where you choose. They only find out after it lands. Only before they spin."}
 };
 /* Main Wheel slices the Rigged wheel can force, by their label on the wheel. */
 const RIG={fun:["🎨 Fun","Fun wheel"],low:["🥴 Low Mastery","The low wheel"],rules:["📜 Rules","Rules Wheel"]};
@@ -304,8 +304,10 @@ function draw(){
    h+='<p class="sh-note">Lane sabotages only work before the target spins, so they have time to change their queue. Everything only works on players who haven\'t locked in. If they lock in before it lands, you get your gold back. A Shield blocks it, and the gold is gone.</p>';
   }
  }
+ if(window.srCos)h+=window.srCos.shopHtml();
  h+='<div class="mg-row" style="justify-content:center;margin-top:10px"><button class="btn secondary" type="button" id="shX">Close</button></div>';
- box.innerHTML=h;
+ const y=box.scrollTop;box.innerHTML=h;box.scrollTop=y;
+ box.querySelectorAll("[data-cos]").forEach(b=>b.onclick=()=>{window.srCos.act(b.dataset.cos);draw();});
  box.querySelector("#shX").onclick=close;
  box.querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>{sel.target=b.dataset.target;draw();});
  box.querySelectorAll("[data-lane]").forEach(b=>b.onclick=()=>{sel.lane=b.dataset.lane;draw();});

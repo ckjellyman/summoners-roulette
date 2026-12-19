@@ -123,7 +123,7 @@ function rosterHtml(){
  return '<div class="hub-wait hub-roster"><b>👥 Who\'s doing what</b>'+on.map(id=>{
   const acts=activities(id);
   let idle="";if(!acts.length){const l=G&&G.lockedFor&&G.lockedFor(id)?((G.lockOf&&G.lockOf(id))||{}):null;idle=l?'🔒 Locked in'+(l.pick?': '+esc(l.pick):''):'🎡 On the wheel · free to play';}
-  return '<div class="hr-p"><div class="hr-n">'+esc(nameOf(id))+(id===me()?' <small>(you)</small>':'')+'</div><div class="hr-a">'+
+  return '<div class="hr-p"><div class="hr-n">'+(window.srCosName?window.srCosName(id,esc(nameOf(id))):esc(nameOf(id)))+(id===me()?' <small>(you)</small>':'')+'</div><div class="hr-a">'+
    (acts.length?acts.map(a=>'<div class="hr-row"><span>'+a.t+(a.s?' <small>· '+esc(a.s)+'</small>':'')+'</span>'+(id===me()&&!/Play|Open/.test(a.b)?'':a.b)+'</div>').join(""):'<div class="hr-row hr-idle"><span>'+idle+'</span></div>')+'</div></div>';}).join("")+'</div>';
 }
 function draw(){

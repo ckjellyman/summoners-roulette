@@ -134,7 +134,7 @@ function drawBoard(){
  const ids=Object.keys(playerNames),shown=ids.filter(id=>on.has(id)||id===me()),away=ids.filter(id=>!shown.includes(id));
  const h=shown.map(id=>{
   const c=cur[id],steps=(c&&c.steps)||[],lk=isLocked(c);
-  return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+(lk?' locked':'')+'"><h4>'+(on.has(id)?'🟢 ':'⚪ ')+esc(nameOf(id))+(id===me()?' (you)':'')+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+
+  return '<div class="sq-card'+(on.has(id)?' on':'')+(id===me()?' me':'')+(lk?' locked':'')+(window.srCosFrame?window.srCosFrame(id):'')+'"><h4><span>'+(on.has(id)?'🟢 ':'⚪ ')+(window.srCosName?window.srCosName(id,esc(nameOf(id))):esc(nameOf(id)))+(id===me()?' (you)':'')+'</span>'+(c&&c.ts?'<small>'+ago(c.ts)+'</small>':'')+'</h4>'+(window.srCosTitle?window.srCosTitle(id):'')+
    (steps.length?'<ol>'+steps.map(x=>'<li>'+(x.wheel?'<b>'+esc(x.wheel)+':</b> ':'')+esc(x.result)+'</li>').join("")+'</ol>':'<div class="none">No spins yet</div>')+(lk?'<span class="sq-lock">🔒 Locked in</span>':'')+
    (window.squadCardExtra?'<div class="sq-extra">'+window.squadCardExtra(id)+'</div>':'')+'</div>';
  }).join("")+(away.length?'<div class="sq-away">⚪ Not here: '+away.map(id=>esc(nameOf(id))).join(", ")+'</div>':'');
@@ -199,7 +199,7 @@ function listen(){
 }
 const listeners=[];
 function notify(){listeners.forEach(f=>{try{f();}catch(e){console.error(e);}});}
-function heartbeat(){if(!room)return;try{localStorage.setItem("srRoomAt",Date.now());}catch(e){}remember(room);put("at",TS);put("players/"+me(),{name:nameOf(me()),seen:TS});}
+function heartbeat(){if(!room)return;try{localStorage.setItem("srRoomAt",Date.now());}catch(e){}remember(room);put("at",TS);put("players/"+me(),{name:nameOf(me()),seen:TS,cos:window.srCosEq?window.srCosEq():null});}
 /* Room cleanup. Firebase won't list every room, so each phone remembers the rooms it has been in
    and deletes any of them nobody has touched for STALE_MS (a day). Rooms only live a day anyway. */
 function remembered(){try{return JSON.parse(localStorage.getItem("srRooms")||"{}")||{};}catch(e){return {};}}
