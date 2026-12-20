@@ -4,6 +4,8 @@
    rooms/<CODE>/h2h/<key> {from,to,stat,amt,round,status:"offer"|"on"|"declined"|"cancelled",res,paid/<id>,ts}
    Gold is held when you commit: the challenger pays when sending (refunded if it isn't accepted),
    the friend pays when accepting. The winner gets both stakes; a tie, or a game Riot can't match, refunds.
+   Or stake a rule (amt 0, stake:"rule"): no gold moves, and the loser's page puts a random rule
+   from their Rules Wheel on their card next game (carried through their Main Wheel spin).
    Each player only touches their own gold. Also draws the hub's ⚔️ Duels & bets card. */
 const API=window.squadAPI,G=window.srGamble;if(!API||!G)return;
 const me=()=>currentPlayer;
@@ -41,7 +43,9 @@ let ov=null;
 function modal(html){if(ov)ov.remove();ov=document.createElement("div");ov.className="mg-overlay";ov.innerHTML='<div class="mg-card">'+html+'</div>';document.body.appendChild(ov);
  ov.addEventListener("click",e=>{if(e.target===ov||e.target.closest("[data-x]"))close();});return ov;}
 function close(){if(ov){ov.remove();ov=null;}}
-const line=h=>STATS[h.stat].icon+' '+esc(nameOf(h.from))+' vs '+esc(nameOf(h.to))+': '+STATS[h.stat].label+' · '+h.amt+' 💰';
+const isRule=h=>h.stake==="rule";
+const stakeTxt=h=>isRule(h)?'📜 loser takes a rule':h.amt+' 💰';
+const line=h=>STATS[h.stat].icon+' '+esc(nameOf(h.from))+' vs '+esc(nameOf(h.to))+': '+STATS[h.stat].label+' · '+stakeTxt(h);
 
 /* ---------- Sending ---------- */
 function mine(id){return Object.values(all()).some(h=>h&&h.round===roundN()&&["offer","on"].includes(h.status)&&((h.from===me()&&h.to===id)||(h.from===id&&h.to===me())));}
@@ -54,27 +58,28 @@ function why(id){
 function offer(to){
  const r=why(to);if(r){API.toast(r);return;}
  const cap=Math.min(G.goldOf(me()),G.goldOf(to));
- let stat="k",amt=0;
+ let stat="k",amt=0,rule=false;
  const o=modal('<div class="mg-kicker">Head-to-head bet</div><h2>💰 Bet '+esc(nameOf(to))+'</h2><p class="mg-sub">Pick what you\'ll beat them at this game. Riot settles it after the game.</p>'+
   '<div class="h2h-opts">'+Object.entries(STATS).map(([k,s])=>'<button type="button" data-st="'+k+'" class="'+(k===stat?'on':'')+'">'+s.icon+' I get '+s.label+'</button>').join("")+'</div>'+
-  '<p class="mg-sub">Stake (each of you puts this in, winner takes both)</p><div class="h2h-amts">'+AMTS.map(a=>'<button type="button" data-am="'+a+'"'+(a>cap?' disabled':'')+'>'+a+' 💰</button>').join("")+'</div>'+
+  '<p class="mg-sub">Stake: gold (each of you puts it in, winner takes both) or a rule (loser gets one next game)</p><div class="h2h-amts">'+AMTS.map(a=>'<button type="button" data-am="'+a+'"'+(a>cap?' disabled':'')+'>'+a+' 💰</button>').join("")+'<button type="button" data-am="rule">📜 Rule</button></div>'+
   '<div class="mg-row"><button class="btn" type="button" id="h2hSend">Send bet</button><button class="btn secondary" type="button" data-x>Cancel</button></div>');
  o.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{stat=b.dataset.st;o.querySelectorAll("[data-st]").forEach(x=>x.classList.toggle("on",x===b));});
- o.querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{amt=+b.dataset.am;o.querySelectorAll("[data-am]").forEach(x=>x.classList.toggle("on",x===b));});
+ o.querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{rule=b.dataset.am==="rule";amt=rule?0:+b.dataset.am;o.querySelectorAll("[data-am]").forEach(x=>x.classList.toggle("on",x===b));});
  o.querySelector("#h2hSend").onclick=()=>{
-  if(!amt){API.toast("Pick a stake");return;}
+  if(!amt&&!rule){API.toast("Pick a stake");return;}
   const r2=why(to);if(r2){API.toast(r2);close();return;}
   if(G.goldOf(me())<amt){API.toast("Not enough gold");return;}
   const k=API.key();
-  API.write("h2h/"+k,{from:me(),to,stat,amt,round:roundN(),status:"offer",ts:API.TS,["paid"]:{[me()]:"held"}});
-  G.addGold(-amt,"Bet vs "+nameOf(to)+" (held)");
-  if(window.squadPost)window.squadPost("bet "+nameOf(to)+" "+amt+" gold: "+STATS[stat].label+" this game","💰 Head-to-head");
+  if(rule)API.write("h2h/"+k,{from:me(),to,stat,amt:0,stake:"rule",round:roundN(),status:"offer",ts:API.TS});
+  else{API.write("h2h/"+k,{from:me(),to,stat,amt,round:roundN(),status:"offer",ts:API.TS,paid:{[me()]:"held"}});
+   G.addGold(-amt,"Bet vs "+nameOf(to)+" (held)");}
+  if(window.squadPost)window.squadPost("bet "+nameOf(to)+(rule?" (loser takes a rule)":" "+amt+" gold")+": "+STATS[stat].label+" this game","💰 Head-to-head");
   close();API.toast("💰 Sent. Waiting for "+esc(nameOf(to))+" to accept.");
  };
 }
 
 /* ---------- Receiving, expiring, settling (each page handles its own side) ---------- */
-const asked=new Set();
+const asked=new Set(),ruling=new Set(),toldWin=new Set();
 function tick(){
  if(!API.room())return;
  const now=API.now(),games=(API.state().session||{}).games||{};
@@ -96,6 +101,19 @@ function tick(){
    else API.toast("💸 "+esc(nameOf(other))+" won your bet ("+STATS[h.stat].label+")",5000);
    if(res===me()&&window.squadPost)window.squadPost("won a "+h.amt+" gold bet vs "+nameOf(other)+" ("+STATS[h.stat].label+") 💰","💰 Head-to-head");
   }
+  /* Rule stake: the loser takes a rule once the next game starts. */
+  if(isRule(h)&&h.status==="on"&&h.res&&h.res!=="tie"&&h.res!=="void"&&!h.ruled&&(h.from===me()||h.to===me())&&h.res!==me()&&roundN()>h.round&&!ruling.has(k)){
+   ruling.add(k);const other=h.res;
+   const have=(((API.state().current||{})[me()]||{}).steps||[]).map(x=>x.result);
+   const pool=typeof rulesForPlayer==="function"?rulesForPlayer():[],fresh=pool.filter(r=>!have.includes(r)),rs=fresh.length?fresh:pool;
+   const rule=rs[Math.floor(Math.random()*rs.length)]||"Play it straight (the rule wheel was empty)";
+   API.update({["h2h/"+k+"/ruled"]:rule});
+   if(window.squadStep)window.squadStep("💰 Lost a bet to "+nameOf(other),rule,true);
+   if(window.squadPost)window.squadPost("lost a bet to "+nameOf(other)+" and has to: "+rule,"💰 Head-to-head");
+   modal('<div class="mg-kicker">Head-to-head bet</div><h2>📜 You lost the bet</h2><p class="mg-sub">'+esc(nameOf(other))+' beat you at '+STATS[h.stat].label+'. Your rule this game:</p><p style="font:700 1.15rem Georgia,serif;color:#f1d99a">'+esc(rule)+'</p><p class="mg-sub">It\'s on your card now.</p><div class="mg-row"><button class="btn" type="button" data-x>Ugh. Fine.</button></div>');
+  }
+  if(isRule(h)&&h.status==="on"&&h.res===me()&&!h.ruled&&!toldWin.has(k)&&(h.from===me()||h.to===me())){toldWin.add(k);
+   if(now-(h.ts||0)<6*3600000)API.toast("🏆 You won the bet vs "+esc(nameOf(h.from===me()?h.to:h.from))+". They take a rule next game.",5000);}
   /* Tidy up old ones. */
   if(h.from===me()&&now-(h.ts||0)>6*3600000)API.remove("h2h/"+k);
  }
@@ -111,14 +129,15 @@ function ask(k,h){
  if(window.wheelChime)window.wheelChime();
  const o=modal('<div class="mg-kicker">Head-to-head bet</div><h2>💰 '+esc(nameOf(h.from))+' bets you!</h2>'+
   '<p style="font:700 1.1rem Georgia,serif;color:#f1d99a">'+esc(nameOf(h.from))+' says they\'ll get '+STATS[h.stat].icon+' <b>'+STATS[h.stat].label+'</b> than you this game.</p>'+
-  '<p class="mg-sub">Stake: <b>'+h.amt+' gold</b> each. Winner takes both, Riot settles it after the game.</p>'+
+  '<p class="mg-sub">'+(isRule(h)?'Stake: <b>📜 loser takes a rule</b> next game. Riot settles it after the game.':'Stake: <b>'+h.amt+' gold</b> each. Winner takes both, Riot settles it after the game.')+'</p>'+
   '<div class="mg-row"><button class="btn" type="button" id="h2hYes">Accept</button><button class="btn secondary" type="button" id="h2hNo">Decline</button></div>');
  o.querySelector("#h2hYes").onclick=()=>{
   const cur=all()[k];if(!cur||cur.status!=="offer"||!open()){API.toast("That bet expired");close();return;}
-  if(G.goldOf(me())<h.amt){API.toast("Not enough gold");return;}
-  API.update({["h2h/"+k+"/status"]:"on",["h2h/"+k+"/paid/"+me()]:"held"});
-  G.addGold(-h.amt,"Bet vs "+nameOf(h.from)+" (held)");
-  if(window.squadPost)window.squadPost("took "+nameOf(h.from)+"'s bet ("+STATS[h.stat].label+", "+h.amt+" gold) 🔥","💰 Head-to-head");
+  if(isRule(cur)){API.write("h2h/"+k+"/status","on");}
+  else{if(G.goldOf(me())<h.amt){API.toast("Not enough gold");return;}
+   API.update({["h2h/"+k+"/status"]:"on",["h2h/"+k+"/paid/"+me()]:"held"});
+   G.addGold(-h.amt,"Bet vs "+nameOf(h.from)+" (held)");}
+  if(window.squadPost)window.squadPost("took "+nameOf(h.from)+"'s bet ("+STATS[h.stat].label+", "+(isRule(h)?"loser takes a rule":h.amt+" gold")+") 🔥","💰 Head-to-head");
   close();
  };
  o.querySelector("#h2hNo").onclick=()=>{API.write("h2h/"+k+"/status","declined");close();};
@@ -136,7 +155,7 @@ function cardHtml(){
    '<button type="button" class="h2h-bet" data-h2h="'+id+'"'+(r?' disabled title="'+esc(r)+'"':'')+'>💰 Bet</button></div>';
  });
  const list=Object.values(all()).filter(x=>x&&x.round>=roundN()-1&&(x.status==="on"||x.status==="offer")).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,5);
- if(list.length)h+='<div class="h2h-list">'+list.map(x=>'<div>'+line(x)+' · <small>'+(x.status==="offer"?'waiting':x.res?(x.res==="tie"?'tie':x.res==="void"?'refunded':'🏆 '+esc(nameOf(x.res))):'on')+'</small></div>').join("")+'</div>';
+ if(list.length)h+='<div class="h2h-list">'+list.map(x=>'<div>'+line(x)+' · <small>'+(x.ruled?'📜 '+esc(nameOf(x.res===x.from?x.to:x.from))+': '+esc(x.ruled)+' · ':'')+(x.status==="offer"?'waiting':x.res?(x.res==="tie"?'tie':x.res==="void"?(isRule(x)?'no contest':'refunded'):'🏆 '+esc(nameOf(x.res))):'on')+'</small></div>').join("")+'</div>';
  return h+'</div>';
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-h2h]");if(b&&!b.disabled)offer(b.dataset.h2h);});

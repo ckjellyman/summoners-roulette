@@ -145,13 +145,15 @@ function drawBoard(){
 /* A card counts as locked in only for the room's current game (round). */
 function roundN(){return (state.round&&state.round.n)||1;}
 function isLocked(c){return !!(c&&c.locked&&c.lockedRound===roundN());}
-function addStep(id,wheel,result,fresh){
+function addStep(id,wheel,result,fresh,carry){
  if(!room)return;
  const old=(state.current||{})[id]||{};
- let prev=fresh?[]:(old.steps||[]);
+ /* Forced rules and lost-bet rules (carry) stay on the card through a fresh Main Wheel spin this game. */
+ const stale=old.round&&old.round!==roundN();
+ let prev=stale?[]:fresh?(old.steps||[]).filter(x=>x.carry):(old.steps||[]);
  /* A reroll replaces that wheel's old result (and anything rolled after it) instead of adding a line. */
  const again=prev.findIndex(x=>x.wheel===wheel);if(again>=0)prev=prev.slice(0,again);
- const steps=prev.concat([{wheel,result}]).slice(-8);
+ const steps=prev.concat([carry?{wheel,result,carry:true}:{wheel,result}]).slice(-8);
  /* Rules passed to you after you lock in still land on your card, and keep it locked. */
  const keep=!fresh&&old.locked?{locked:old.locked,lockedRound:old.lockedRound,lock:old.lock||null}:{};
  /* round: which game these spins belong to, so the shop can tell who has spun this game. */
@@ -259,7 +261,7 @@ window.squadAPI={
 };
 /* Public hooks for the wheel and minigames. */
 window.squadInRoom=()=>!!room;
-window.squadStep=(wheel,result)=>addStep(me(),wheel,result,false);
+window.squadStep=(wheel,result,carry)=>addStep(me(),wheel,result,false,!!carry);
 window.squadPost=(text,wheel)=>{
  if(!room)return;
  post("feed",{by:me(),name:nameOf(me()),wheel:wheel||"",text:String(text),ts:TS});

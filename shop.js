@@ -133,7 +133,7 @@ function apply(h){
   const all=typeof rulesForPlayer==="function"?rulesForPlayer():[];
   const fresh=all.filter(r=>!have.includes(r)),pool=fresh.length?fresh:all;
   const rule=pool[Math.floor(Math.random()*pool.length)]||"Play it straight (the rule wheel was empty)";
-  if(window.squadStep)window.squadStep("😈 Forced rule",rule);
+  if(window.squadStep)window.squadStep("😈 Forced rule",rule,true);
   if(window.squadPost)window.squadPost("got hit with a forced rule: "+rule,"😈 Sabotage");
   showHit("📜 Someone forced a rule on you","<b>"+esc(rule)+"</b>","It's on your card now.");
   return rule;
