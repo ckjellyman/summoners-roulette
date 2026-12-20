@@ -76,6 +76,7 @@ const st=document.createElement("style");st.textContent=css;document.head.append
 /* ---------- Modal ---------- */
 let ov=null,box=null,view=null,lastH="",hideRole=false;
 function close(){if(ov){ov.remove();ov=null;}view=null;lastH="";}
+window.hubPartyView=()=>ov&&view?(view.g==="gw"?"gw:"+view.k:view.g):null;
 function open(v){
  if(!ov){ov=document.createElement("div");ov.className="mg-overlay";box=document.createElement("div");box.className="mg-card hp-mod";ov.appendChild(box);document.body.appendChild(ov);
   ov.addEventListener("click",e=>{if(e.target===ov)close();});}
@@ -445,7 +446,7 @@ document.addEventListener("keydown",e=>{
 /* ---------- Hub cards ---------- */
 function cardsHtml(){
  const s=imp(),ps=impPlayers(),t=tv(),tps=Object.keys(t.p||{});
- const impStatus=s.phase&&s.phase!=="lobby"?(s.phase==="done"?'Game over':'Game in progress')+' · '+ps.length+' players':ps.length?ps.map(id=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id))).join(", ")+' in the lobby':'Nobody yet';
+ const impStatus=s.phase&&s.phase!=="lobby"?(s.phase==="done"?'Game over':'Game in progress')+' · '+ps.length+' player'+(ps.length===1?'':'s'):ps.length?ps.map(id=>window.hubAwayName?window.hubAwayName(id):esc(nameOf(id))).join(", ")+' in the lobby':'Nobody yet';
  let h='<div class="hub-card"><h3>🎭 Imposter</h3><p>Everyone gets a champion, one person gets a different one. Give one-word clues, then vote. 3+ players.</p>'+
   '<div class="hub-row"><span>'+impStatus+'</span><button class="btn small" data-party="imp" type="button">Open</button></div></div>';
  h+='<div class="hub-card"><h3>🕵️ Guess Who</h3><p>24 champions. Ask yes/no questions and cross them out. A wrong guess loses.</p>';

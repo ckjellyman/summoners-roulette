@@ -61,6 +61,7 @@ function openModal(w){
  which=w;lastH="";render();
 }
 function close(){if(ov){ov.remove();ov=null;}which=null;lastH="";}
+window.hubCardsView=()=>ov&&which?which:null;
 function render(){
  if(!which||!box)return;
  const h=which==="bj"?bjHtml():pkHtml();
