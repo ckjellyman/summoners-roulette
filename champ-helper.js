@@ -51,6 +51,10 @@ function find(q){
  return all.find(c=>norm(c.name)===n)||all.find(c=>norm(c.id)===n)||all.find(c=>norm(c.name).startsWith(n))||all.find(c=>norm(c.name).includes(n))||null;
 }
 function bestLane(c){const d=DATA.c[c.key]||{};return Object.keys(d).sort((a,b)=>(d[b].share||0)-(d[a].share||0))[0]||null;}
+/* Bot lists only show real ADCs (Marksmen, plus Nilah and Yasuo). Bot-lane mages like Swain, Veigar and Ziggs
+   top every list on win rate, so they're left out (also filtered when counters.js/duos.js were built). */
+const botMage=c=>!((c.tags||[]).includes("Marksman")||c.name==="Nilah"||c.name==="Yasuo");
+function noBotMages(rows){return (rows||[]).filter(([k])=>{const c=byKey(k);return c&&!botMage(c);});}
 /* label(wr) -> [shown %, text, good?] */
 function list(rows,mine,label){
  if(!rows||!rows.length)return '<div class="ch-empty">Not enough games to say.</div>';
@@ -63,13 +67,14 @@ function body(){
  const d=DATA.c[cur.key]||{},L=d[lane],mine=myMains(),name=esc(cur.name),laneName=(LANES.find(x=>x[0]===lane)||[,""])[1];
  let h='<div class="ch-lanes">'+LANES.map(([k,t])=>'<button type="button" data-lane="'+k+'" class="'+(k===lane?'on':'')+'"'+(d[k]?'':' disabled')+'>'+t+'</button>').join("")+'</div>';
  if(!L)return h+'<div class="ch-empty">No data for '+name+' in that lane.</div>';
+ const bot=lane==="bottom",B=rows=>bot?noBotMages(rows):rows;
  h+='<div class="ch-head"><img alt="" src="'+img(cur)+'"><div><b>'+name+' · '+laneName+'</b><small>'+L.wr.toFixed(1)+'% win rate · '+(L.share||0).toFixed(0)+'% of their games are '+laneName+'</small></div></div>';
- h+='<div class="ch-sec"><h4>🛡️ Counter '+name+'</h4><p class="tip">Best picks into '+name+' '+laneName+'. ⭐ = one of your mains. Tap a champ to look them up.</p>'+list(L.weak,mine,wr=>[100-wr,"win vs "+cur.name,100-wr>=50])+'</div>';
- h+='<div class="ch-sec"><h4>✅ '+name+' is good against</h4><p class="tip">'+name+'\'s win rate into these. Avoid picking these into '+name+'.</p>'+list(L.strong,mine,wr=>[wr,"for "+cur.name,false])+'</div>';
+ h+='<div class="ch-sec"><h4>🛡️ Counter '+name+'</h4><p class="tip">Best picks into '+name+' '+laneName+'. ⭐ = one of your mains. Tap a champ to look them up.</p>'+list(B(L.weak),mine,wr=>[100-wr,"win vs "+cur.name,100-wr>=50])+'</div>';
+ h+='<div class="ch-sec"><h4>✅ '+name+' is good against</h4><p class="tip">'+name+'\'s win rate into these. Avoid picking these into '+name+'.</p>'+list(B(L.strong),mine,wr=>[wr,"for "+cur.name,false])+'</div>';
  const duo=window.SR_DUO&&window.SR_DUO.c[cur.key]&&window.SR_DUO.c[cur.key][lane];
  if(duo&&(lane==="bottom"||lane==="support")){
-  h+='<div class="ch-sec"><h4>🤝 Best '+(lane==="bottom"?"support":"bot laner")+' for '+name+'</h4><p class="tip">Highest win rate when they\'re on the same team.</p>'+list(duo.best,mine,wr=>[wr,"together",wr>=50])+'</div>';
-  if(duo.common)h+='<div class="ch-sec"><h4>👥 Most played with '+name+'</h4><p class="tip">The '+(lane==="bottom"?"supports":"bot laners")+' people pick most with them, for more variety.</p>'+list(duo.common,mine,wr=>[wr,"together",wr>=50])+'</div>';
+  h+='<div class="ch-sec"><h4>🤝 Best '+(lane==="bottom"?"support":"bot laner")+' for '+name+'</h4><p class="tip">Highest win rate when they\'re on the same team.</p>'+list(lane==="support"?noBotMages(duo.best):duo.best,mine,wr=>[wr,"together",wr>=50])+'</div>';
+  if(duo.common)h+='<div class="ch-sec"><h4>👥 Most played with '+name+'</h4><p class="tip">The '+(lane==="bottom"?"supports":"bot laners")+' people pick most with them, for more variety.</p>'+list(lane==="support"?noBotMages(duo.common):duo.common,mine,wr=>[wr,"together",wr>=50])+'</div>';
  }
  return h;
 }

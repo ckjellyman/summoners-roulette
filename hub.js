@@ -177,7 +177,7 @@ function draw(){
   bh+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
  h+='<div class="hub-sec">🎉 Party games</div><div class="hub-grid">'+(window.hubParty?window.hubParty.cardsHtml():'')+(window.srRumbleCard?window.srRumbleCard():'')+
-  '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div></div>';
+  (window.srH2H?window.srH2H.cardHtml():'')+'</div>';
  h+='<div class="hub-sec">🃏 Card tables</div><div class="hub-grid">'+(window.hubCards?window.hubCards.cardsHtml():'')+'</div>';
  h+='<div class="hub-sec">♟️ Board games</div><div class="hub-grid">'+bh+'</div>';
  h+='<div class="hub-sec">🔗 Other sites</div><div class="hub-grid">'+
