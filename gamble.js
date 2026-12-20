@@ -196,7 +196,7 @@ lockBtn.onclick=()=>{
  const r=round(),id=me(),lock=pending;
  if(!inRoom()&&!(loc.current[id]&&loc.current[id].steps))loc.current[id]={steps:[]};
  const snap={text:resultBox.textContent,btns:UNDO_BTNS.map(s=>{const b=$(s);return b?!b.classList.contains("hidden"):false;})};
- U(Object.assign({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock},r.firstLock?{}:{"round/firstLock":TS}));
+ U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock});
  clearPending();
  const t0=tokens();setTokens(t0+1);snap.tok=tokens()-t0;
  if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
@@ -212,7 +212,7 @@ let undoing=false,undoEl=null;
 function undoToast(lock,snap){
  if(undoEl)undoEl.remove();
  const t=undoEl=document.createElement("div");t.className="sq-toast gb-undo";
- t.innerHTML='🔒 Locked in: <b>'+esc(lock.pick)+'</b> <button class="btn secondary small" type="button">↶ Undo</button>';
+ t.innerHTML='<span style="flex:1">🔒 Locked in: <b>'+esc(lock.pick)+'</b></span> <button class="btn secondary small" type="button">↶ Undo</button>';
  (window.srToastHost?window.srToastHost():document.body).appendChild(t);
  const kill=setTimeout(()=>{t.remove();if(undoEl===t)undoEl=null;},7000);
  t.querySelector("button").onclick=()=>{clearTimeout(kill);t.remove();undoEl=null;undoLock(lock,snap);};
@@ -220,9 +220,9 @@ function undoToast(lock,snap){
 function undoLock(lock,snap){
  const r=round(),id=me(),c=card(id);
  if(!c||!c.locked||!c.lock||c.lock.pick!==lock.pick)return;
- if(!(r.phase==="pick"||(r.phase==="bet"&&!Object.keys(r.bets||{}).length))){API.toast("Too late to undo: bets are already in");return;}
+ if(!["pick","bet"].includes(r.phase)){API.toast("Too late to undo: the game has started");return;}
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
- if(r.phase==="bet"){Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/firstLock":TS});delete shownOpen[(API.room()||"")+r.n];}
+ voidMyProps(u);
  undoing=true;U(u);undoing=false;
  if(snap.tok)setTokens(tokens()-snap.tok);
  UNDO_BTNS.forEach((s,i)=>{const b=$(s);if(b)b.classList.toggle("hidden",!snap.btns[i]);});
@@ -233,23 +233,22 @@ function undoLock(lock,snap){
  if(window.srAch)window.srAch.unlock("undo");
 }
 /* 🔓 Change my pick: unlock and go back to the wheel with the same pick still up, so you can
-   Lock In again, reroll, or go back. If bets were already open they're refunded and reopen later. */
+   Lock In again, reroll, or go back. Bets stay open; a bet about your old pick gets refunded. */
 lockBar.addEventListener("click",e=>{
  const b=e.target.closest("[data-lk]");if(!b)return;
  if(b.dataset.lk==="guide"){buildBtn.click();return;}
  changePick();
 });
+/* A prediction about a player who unlocks no longer fits, so it's called off and its wagers refunded. */
+function voidMyProps(u){
+ const r=round();if(r.phase!=="bet")return;
+ (r.specs||[]).forEach((sp,i)=>{if(sp&&sp.id===me())u["round/voidp/p"+i]=true;});
+}
 function changePick(){
  const r=round(),id=me(),c=card(id);if(!c||!c.lock||!["pick","bet"].includes(r.phase))return;
  const lock=c.lock,bets=r.bets||{},hasBets=Object.keys(bets).length>0;
- if(r.phase==="bet"&&!confirm(hasBets?"Change your pick? Bets are already open: everyone's bets get refunded and betting reopens once you lock in again.":"Change your pick? Bets close until you lock in again."))return;
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
- if(r.phase==="bet"){
-  const refunds={};for(const k in bets){const amt=escrow(bets[k]||{});if(amt)refunds[k]=amt;}
-  Object.assign(u,{"round/phase":"pick","round/preds":null,"round/specs":null,"round/opened":null,"round/bets":null,"round/objections":null,"round/firstLock":TS});
-  if(Object.keys(refunds).length)u["round/dodge"]={ts:TS,refunds};
-  delete shownOpen[(API.room()||"")+r.n];
- }
+ voidMyProps(u);
  undoing=true;U(u);undoing=false;
  const sn=lastSnap&&lastSnap.pick===lock.pick?lastSnap.snap:null;
  if(sn&&currentStage==="wheel"){
@@ -258,7 +257,7 @@ function changePick(){
   pending=lock;lockBtn.classList.remove("hidden");
  }else{goMain();resultBox.textContent="🔓 Unlocked. Spin again when you're ready.";}
  wasLocked=false;redraw();
- if(window.squadPost)window.squadPost("unlocked to change their pick ("+lock.pick+")"+(r.phase==="bet"?". Bets refunded":""),"🔓 Change pick");
+ if(window.squadPost)window.squadPost("unlocked to change their pick ("+lock.pick+")","🔓 Change pick");
 }
 /* While you're locked in the wheel can't be spun or rerolled. When the next game starts
    you're unlocked and sent back to the Main Wheel. */
@@ -376,31 +375,33 @@ function makePreds(n){
 
 /* ---------- The round ---------- */
 let shownOpen={};
-/* When the first person locks in this game, the clock starts (stored on the round so every phone agrees). */
-const AUTO_OPEN_MS=120000;
-const autoOpenAt=()=>{const f=round().firstLock;return f?f+AUTO_OPEN_MS:0;};
+/* 📺 live.js spots the game on Riot's spectator API and saves rooms/<CODE>/live for this game. */
+const liveNow=()=>{const l=inRoom()?S().live:null;return l&&l.round===round().n?l:null;};
 function openBets(){
  const r=round();
  /* Only these fields, so chips already in the lobby pot stay. */
  const p=makePreds(r.n);
  U({"round/n":r.n,"round/phase":"bet","round/preds":p.preds,"round/specs":p.specs,"round/opened":TS});
- if(window.squadPost)window.squadPost("everyone's locked in. Bets are open!","🎲 Bets");
+ if(window.squadPost)window.squadPost("Bets are open until the game goes live!","🎲 Bets");
 }
 function tick(){
  const r=round();
  if(r.phase==="pick"&&isHost()){
-  const on=onlineIds();
-  if(on.length&&on.every(id=>lockedFor(id)))openBets();
-  /* Don't wait forever on the slowest spinner: bets open 2 minutes after the first lock-in. */
-  else if(inRoom()&&lockedIds().length&&autoOpenAt()&&now()>=autoOpenAt())openBets();
+  /* Bets open as soon as anyone locks in, and stay open until the game goes live. */
+  if(lockedIds().length)openBets();
+ }
+ if(r.phase==="bet"&&isHost()&&liveNow()){
+  U({"round/phase":"play","round/closed":TS});
+  if(window.squadPost)window.squadPost("📺 The game is live! Bets are locked in. GLHF!","🤖 Auto");
  }
  if(r.phase==="bet"&&!shownOpen[(API.room()||"")+r.n]){
   shownOpen[(API.room()||"")+r.n]=true;
-  if(inRoom()&&(!r.opened||now()-r.opened<120000))everyoneLocked();
+  if(inRoom()&&(!r.opened||now()-r.opened<120000))betsOpened();
  }
  if(r.phase==="done"){payout();autoKda();autoCollect();}
  if(r.phase==="play"||r.phase==="bet")autoPoll();
  if(r.phase==="settle")autoSettle();
+ if(r.phase==="done")sweepAndNext();
  drawBetBanner();
  dodgeTick();
  potTick();
@@ -411,13 +412,12 @@ const betBanner=document.createElement("button");betBanner.type="button";betBann
 document.body.appendChild(betBanner);
 betBanner.onclick=()=>{panel.scrollIntoView({behavior:"smooth",block:"start"});};
 function drawBetBanner(){
- const r=round(),show=r.phase==="bet"&&!Object.keys(myBets()).length;
+ const r=round(),show=r.phase==="bet"&&lockedFor(me())&&!Object.keys(myBets()).length;
  betBanner.classList.toggle("hidden",!show);
- if(show){const t='🎲 <b>Bets are open!</b> Tap to place yours'+(r.opened?' <small>· free “do we win” bet pays '+FREE_BET+'</small>':'');if(betBanner._h!==t){betBanner._h=t;betBanner.innerHTML=t;}}
+ if(show){const t='🎲 <b>Bets are open!</b> Tap to place yours <small>· they lock when the game goes live</small>';if(betBanner._h!==t){betBanner._h=t;betBanner.innerHTML=t;}}
 }
-function everyoneLocked(){
- API.toast("🔒 <b>Everyone's locked in!</b> Bets are open below the wheel.",5000);if(window.wheelChime)window.wheelChime();
- setTimeout(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}),600);
+function betsOpened(){
+ API.toast("🎲 <b>Bets are open!</b> Bet any time until the game goes live.",5000);if(window.wheelChime)window.wheelChime();
 }
 const myBets=()=>((round().bets||{})[me()])||{};
 function escrow(b){return ["p0","p1"].reduce((s,k)=>s+((b[k]&&b[k].amt)||0),0);}
@@ -445,6 +445,9 @@ function settle(){
 const lockedCount=()=>Math.max(1,lockedIds().length,Object.keys(round().bets||{}).length);
 /* 2 objections void a bet (1 if only two of you are playing). */
 function voided(k){
+ const r=round();
+ if((r.voidp||{})[k])return true;
+ if(r.outcome&&r.outcome[k]==="void")return true;
  if(!inRoom())return false;
  const n=Object.values(round().objections||{}).filter(o=>o&&o[k]).length;
  return n>=Math.max(1,Math.min(2,lockedCount()-1));
@@ -584,7 +587,7 @@ async function fetchResults(){
  riotState={key,status:"loading"};redraw(false);
  const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
  try{
-  const m=await R.fetchMatch(ids,r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  const lv=liveNow(),m=await R.fetchMatch(ids,lv?lv.ts:r.opened?r.opened-5*60000:Date.now()-3*3600000);
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
@@ -599,11 +602,13 @@ async function fetchResults(){
 let pollAt=0,polling=false;
 async function autoPoll(){
  const r=round();if(!["bet","play"].includes(r.phase)||!isHost()||polling||!window.srResults)return;
- const started=r.closed||r.opened||0;if(!started||now()-started<12*60000||Date.now()-pollAt<90000)return;
+ /* Seen live: start checking 3 minutes in (remakes). Otherwise wait 12 minutes after bets opened. */
+ const lv=liveNow(),started=lv?lv.ts:(r.closed||r.opened||0);
+ if(!started||now()-started<(lv?3:12)*60000||Date.now()-pollAt<90000)return;
  pollAt=Date.now();polling=true;
  try{
   const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
-  await window.srResults.fetchMatch(ids,r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  await window.srResults.fetchMatch(ids,lv?lv.ts:r.opened?r.opened-5*60000:Date.now()-3*3600000);
   if(["bet","play"].includes(round().phase)){U({"round/phase":"settle"});if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
  }catch(e){}
  polling=false;
@@ -612,11 +617,13 @@ let autoSettled={};
 function autoSettle(){
  const r=round(),a=r.auto;if(r.phase!=="settle"||!isHost()||!a||!r.match)return;
  const key=(API.room()||"solo")+":"+r.n;if(autoSettled[key])return;
- if([a.win,a.p0,a.p1].some(v=>v==null))return;
+ if(a.win==null)return;
  autoSettled[key]=true;
  /* A short pause so the Riot result is saved before the settle lands. */
  setTimeout(()=>{if(round().phase!=="settle"||round().outcome)return;
- U({"round/outcome":{win:!!a.win,p0:!!a.p0,p1:!!a.p1,ts:TS,auto:true},"round/phase":"done"});
+ /* A bet Riot can't answer is called off and refunded ("void"), so nobody has to tap anything. */
+ const v=x=>x==null?"void":!!x;
+ U({"round/outcome":{win:!!a.win,p0:v(a.p0),p1:v(a.p1),ts:TS,auto:true},"round/phase":"done"});
  if(window.squadPost)window.squadPost((a.win?"🏆 We won!":"💀 We lost.")+" Bets settled from Riot. 60 seconds to object.","🤖 Auto");},1500);
 }
 /* Challenges pay themselves once Riot has checked them all, or once you've answered the rest. */
@@ -626,6 +633,33 @@ function autoCollect(){
  const list=myChallenges();if(!list.length)return;
  const ans=mine.ans||{};
  if(list.every(c=>c.status!=="ask"||ans[c.key]!=null))collectChallenges();
+}
+/* 👑 The host's page pays anyone whose phone was asleep (bets, K/D/A, Riot-checked challenges),
+   then starts the next game 90 seconds after the objection window closes. */
+let swept={};
+function sweepAndNext(){
+ const r=round();if(r.phase!=="done"||!isHost()||!inRoom()||windowOpen()||!r.outcome)return;
+ const key=API.room()+":"+r.n;
+ if(!swept[key]&&now()>(r.outcome.ts||0)+OBJECT_MS+20000){
+  swept[key]=true;
+  const ids=new Set(lockedIds().concat(Object.keys(r.bets||{})));
+  ids.forEach(id=>{
+   if(id===me())return;
+   if(!(r.paid||{})[id]&&(r.bets||{})[id]){const {total,lines}=payoutFor(id);U({["round/paid/"+id]:{total,ts:TS,by:me()}});if(total)addGold(total,null,id);}
+   const p=r.match&&(r.match.squad||{})[id];
+   if(p&&!(r.kda||{})[id]){const g=kdaGold(p.k,p.d,p.a,!!r.outcome.win,(card(id)||{}).lock);U({["round/kda/"+id]:{k:p.k,d:p.d,a:p.a,gold:g.total,riot:true}});addGold(g.total,null,id);}
+   const c=(r.chal||{})[id]||{};
+   if(c.paid==null&&window.srResults){
+    const list=window.srResults.challenges(id,card(id),r.n,r.match),ans=c.ans||{};
+    if(list.length){const ok=list.filter(x=>x.status==="pass"||(x.status==="ask"&&ans[x.key])),gold=ok.reduce((n,x)=>n+(x.gold||CHAL_GOLD),0);
+     U({["round/chal/"+id+"/paid"]:gold});if(gold)addGold(gold,null,id);}
+   }
+  });
+ }
+ if(now()>(r.outcome.ts||0)+OBJECT_MS+90000){
+  const nk="next:"+key;if(swept[nk])return;swept[nk]=true;
+  nextGame();
+ }
 }
 function riotLine(r){
  const st=riotState.key===(API.room()||"solo")+":"+r.n?riotState:{};
@@ -680,7 +714,7 @@ const LANE_KINDS=["fun","low","top"];
 function dodge(){
  const r=round(),bets=r.bets||{},refunds={};
  for(const id in bets){const amt=escrow(bets[id]||{});if(amt)refunds[id]=amt;}
- const u={"round/phase":"pick","round/bets":null,"round/preds":null,"round/specs":null,"round/opened":null,"round/objections":null,"round/firstLock":null,"round/dodge":{ts:TS,refunds}};
+ const u={"round/phase":"pick","round/bets":null,"round/preds":null,"round/specs":null,"round/opened":null,"round/objections":null,"round/voidp":null,"round/closed":null,live:null,"round/dodge":{ts:TS,refunds}};
  Object.keys(playerNames).forEach(id=>{const c=card(id);if(lockedFor(id)&&c.lock&&LANE_KINDS.includes(c.lock.kind)){u["current/"+id+"/locked"]=false;u["current/"+id+"/prevLock"]=c.lock;}});
  U(u);
  if(window.squadPost)window.squadPost("🚪 Lobby dodged! Bets refunded. If your lane changed, respin it.","👑 Leader");
@@ -760,9 +794,9 @@ function leadBar(r,host,on){
  if(!host)return "";
  const b=[],wait=on.filter(id=>!lockedFor(id));
  if(r.phase==="pick"&&lockedIds().length&&inRoom()&&wait.length)b.push('<button class="btn small" data-act="open" type="button">🎲 Open bets now</button>');
- if(r.phase==="bet")b.push('<button class="btn small" data-act="close" type="button">▶ Close bets · game starting</button>');
- if(r.phase==="play")b.push('<button class="btn small" data-act="over" type="button">🏁 Game over</button>');
- if(r.phase==="done")b.push('<button class="btn small" data-act="next" type="button">▶ Next game</button>');
+ if(r.phase==="bet")b.push('<button class="btn secondary small" data-act="close" type="button">▶ Lock bets now</button>');
+ if(r.phase==="play")b.push('<button class="btn secondary small" data-act="over" type="button">🏁 Game over (if Riot is slow)</button>');
+ if(r.phase==="done")b.push('<button class="btn small" data-act="next" type="button">▶ Next game now</button>');
  if(["pick","bet","play"].includes(r.phase)&&(lockedIds().length||r.phase!=="pick"))b.push('<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button>');
  b.push('<button class="btn secondary small" data-act="newsession" type="button">↻ New Session</button>');
  const others=inRoom()?on.filter(id=>id!==me()):[];
@@ -777,12 +811,12 @@ function panelHtml(){
   if(!L&&!lockedIds().length&&!inRoom())return "";
   const waiting=on.filter(id=>!lockedFor(id));
   h+='<p>'+(L?'🔒 You\'re locked in. ':'Spin and reroll, then hit <b>🔒 Lock In</b>. ')+(waiting.length?'Waiting for: <b>'+waiting.map(nameOf).map(esc).join(", ")+'</b>':'')+'</p>'+
-   '<p class="gb-tally">Bets open when everyone online is locked in'+(inRoom()&&autoOpenAt()?', or in <b class="gb-count" data-until="'+autoOpenAt()+'"></b> at the latest':'')+'.</p>';
+   '<p class="gb-tally">Bets open as soon as someone locks in, and lock by themselves when Riot sees the game start.</p>';
  }else if(r.phase==="bet"||r.phase==="play"){
-  h+='<p>'+(r.phase==="bet"?'Bets are open. Max '+BET_CAP+' gold per prediction. You bet against the house: a right call doubles your wager.':'🎮 Game in progress. Bets are closed. GLHF!')+'</p>';
+  h+='<p>'+(r.phase==="bet"?'🎲 Bets are open until the game goes live. Max '+BET_CAP+' gold per prediction; a right call doubles your wager.':'📺 Game in progress. Bets are locked. Riot settles them automatically after the game. GLHF!')+'</p>';
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   if(r.phase==="bet")h+='<div class="gb-actions"><button class="btn" data-act="place" type="button">💰 Save my bets</button></div>';
-  if(!host)h+='<p class="gb-tally">'+esc(nameOf(leader()))+' closes bets and settles them after the game.</p>';
+  h+='<p class="gb-tally">🤖 Everything is automatic: bets lock when Riot sees the game start, and pay out when it ends.</p>';
  }else if(r.phase==="settle"){
   h+=host?'<p>How did it go? Tap the result of each bet.</p>'+riotLine(r)+outcomeBlock(r):'<p>⏳ Waiting for <b>'+esc(nameOf(leader()))+'</b> to settle the bets…</p>';
  }else if(r.phase==="done"){
@@ -806,6 +840,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
+  if(inRoom()&&r.outcome)h+='<p class="gb-tally">⏭ Next game starts by itself in <b class="gb-count" data-until="'+((r.outcome.ts||0)+OBJECT_MS+90000)+'"></b>.</p>';
   h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button><button class="btn secondary" data-act="recap" type="button">🏆 Recap</button>'+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
