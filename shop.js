@@ -321,12 +321,23 @@ function draw(){
 }
 function openShop(){modal("",true);draw();}
 
-const btn=document.createElement("button");btn.type="button";btn.id="shopOpen";btn.className="btn secondary small";btn.textContent="🛒 Shop";btn.onclick=openShop;
+/* 🛒 Shop lives in the bottom-left corner (Counters & Duos is bottom-right), with your gold on it.
+   Like that button, it shrinks to just the icon once you scroll down. */
+const btn=document.createElement("button");btn.type="button";btn.id="shopOpen";btn.className="ch-fab sh-fab";btn.setAttribute("aria-label","Shop");btn.onclick=openShop;
+document.body.appendChild(btn);
+{const s2=document.createElement("style");s2.textContent=".ch-fab.sh-fab{right:auto;left:10px}.sh-fab .lb small{font-weight:800;opacity:.75;margin-left:4px}";document.head.appendChild(s2);}
+let fabH="";
+function drawFab(){
+ const h='<span class="ic">🛒</span><span class="lb">Shop<small>💰 '+G.goldOf(me())+'</small></span>';
+ if(h!==fabH){fabH=h;btn.innerHTML=h;}
+ btn.classList.toggle("mini",scrollY>450);
+}
+addEventListener("scroll",drawFab,{passive:true});setInterval(drawFab,1500);drawFab();
 /* Shop, Feedback and Live game sit together on one row under your gold. */
 const gs=document.getElementById("goldStatus");
 if(gs){
  const row=document.createElement("div");row.className="sr-tools";gs.insertAdjacentElement("afterend",row);
- [document.getElementById("myBuildOpen"),btn,document.getElementById("liveOpen"),document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen")].forEach(x=>{if(x)row.appendChild(x);});
+ [document.getElementById("myBuildOpen"),document.getElementById("liveOpen"),document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen")].forEach(x=>{if(x)row.appendChild(x);});
 }
 
 API.onChange(()=>{landHits();followUp();ownLaneChoice();enforceLane();draw();});

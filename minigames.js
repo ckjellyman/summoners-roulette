@@ -123,6 +123,16 @@ const css=`
 .mg-result .win{color:#4fd18b}.mg-result .lose{color:#ff7a7a}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+/* Popups close when you tap the dark backdrop. A drag that starts inside the popup (highlighting text in a
+   box) and ends on the backdrop also counts as a "click" on the backdrop, which closed the popup by mistake.
+   Only let a backdrop click through when the press started on the backdrop too. Covers every popup. */
+{let downOn=null;
+ document.addEventListener("pointerdown",e=>{downOn=e.target;},true);
+ document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t&&t.classList&&(t.classList.contains("mg-overlay")||t.classList.contains("guide-overlay"))&&downOn&&downOn!==t){e.stopImmediatePropagation();e.preventDefault();}
+  downOn=null;
+ },true);}
 
 let overlay,card,doneCb,timers=[],stakes={win:"",lose:""},currentGame=null;
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}

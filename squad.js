@@ -93,6 +93,7 @@ function becomeWho(id){
  try{localStorage.setItem("srMe",id);}catch(e){}
  const sel=document.getElementById("playerSelect");if(sel.value!==id){sel.value=id;sel.dispatchEvent(new Event("change"));}
 }
+window.srBecomeWho=id=>{becomeWho(id);drawBar();};
 let pendingCode="";
 function drawBar(){
  /* One name picker: the join panel's. The old "Who is playing?" box stays hidden. */
@@ -305,4 +306,15 @@ if(/^[A-Z0-9]{4}$/.test(startRoom)){
  if(w){becomeWho(w);join(startRoom);}else{pendingCode=startRoom;drawBar();setTimeout(()=>{const s=bar.querySelector("#sqWho");if(s)s.focus();},300);}
 }else drawBar();
 setTimeout(sweepRooms,4000);
+
+/* 👋 First visit on this phone: ask who you are, so nobody plays as Adam by accident
+   (his rerolls, gold and achievements). Asked once; a ?player= link counts as an answer. */
+if(!savedWho()){
+ const o=document.createElement("div");o.className="mg-overlay sq-first";o.style.zIndex="1300";
+ o.innerHTML='<div class="mg-card"><div class="mg-kicker">Summoner\'s Roulette</div><h2>👋 Who are you?</h2><p class="mg-sub">So your rerolls, gold and achievements are yours. You only pick this once on this phone.</p>'+
+  '<div class="sq-firstgrid">'+Object.keys(playerNames).map(id=>'<button class="btn" type="button" data-me="'+id+'">'+esc(nameOf(id))+'</button>').join("")+'</div></div>';
+ const st2=document.createElement("style");st2.textContent=".sq-firstgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.sq-firstgrid .btn{margin:0;padding:14px;font-size:1rem}";document.head.appendChild(st2);
+ o.addEventListener("click",e=>{const b=e.target.closest("[data-me]");if(!b)return;becomeWho(b.dataset.me);o.remove();drawBar();toast("👋 Hi "+esc(nameOf(b.dataset.me))+"! Change it any time from the ⚙️ menu.");});
+ document.body.appendChild(o);
+}
 })();

@@ -73,6 +73,12 @@ const css=`
 .hr-row b{color:#f0e6d2}.hr-row small{color:#a09b8c;font-weight:500}
 .hr-row .btn{margin:0;flex:0 0 auto;padding:5px 10px;font-size:.72rem}
 .hr-idle{color:#a09b8c}
+.hr-here{border-left:3px solid #4fd18b;padding:3px 6px;background:#173a2855;border-radius:6px}
+.hr-dot{font-style:normal;color:#4fd18b;font-weight:800;font-size:.75rem;letter-spacing:.02em}
+.hub-sec{margin:16px 2px 8px;font:800 .75rem system-ui;letter-spacing:.08em;text-transform:uppercase;color:#0ac8b9}
+.hub-lb{margin-bottom:4px}
+.hub-lb .hub-lbrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:16px}
+.hub-lb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 
@@ -93,25 +99,31 @@ const nm=id=>'<b>'+esc(nameOf(id))+'</b>';
 const awayName=id=>esc(nameOf(id))+(online().includes(id)?'':' <small>(away)</small>');
 window.hubAwayName=awayName;
 function activities(id){
- const H=hub(),out=[],on=online();
+ const H=hub(),out=[],on=online(),here=((H.here||{})[id]||{}).g||"",at=g=>here===g;
  const btn=(attrs,label,sec)=>'<button type="button" class="btn small'+(sec?' secondary':'')+'" '+attrs+'>'+label+'</button>';
  for(const [k,t] of tables()){
   const B=BOARDS[t.g],p=t.p||[];if(t.w)continue;
   if(p.includes(id)){const opp=p.find(x=>x!==id),s=stateOf(t),turn=p[B.colors.indexOf(s.t)];
-   out.push({t:B.icon+' '+B.name+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':turn===id?(id===me()?'your move':'their move'):'',b:p.includes(me())?btn('data-open="'+k+'"','Play'):!p[1]?btn('data-join="'+k+'"','Join'):btn('data-open="'+k+'"','👀 Watch',1)});}
-  else if((t.watch||{})[id])out.push({t:'👀 Watching '+B.name+': '+nm(p[0])+' vs '+(p[1]?nm(p[1]):'—'),b:btn('data-open="'+k+'"','👀 Watch',1)});
+ out.push({here:at("t:"+k),t:B.icon+' '+B.name+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':turn===id?(id===me()?'your move':'their move'):'',b:p.includes(me())?btn('data-open="'+k+'"','Play'):!p[1]?btn('data-join="'+k+'"','Join'):btn('data-open="'+k+'"','👀 Watch',1)});}
+  else if((t.watch||{})[id]&&at("t:"+k))out.push({here:true,t:'👀 Watching '+B.name+': '+nm(p[0])+' vs '+(p[1]?nm(p[1]):'—'),b:btn('data-open="'+k+'"','👀 Watch',1)});
  }
  for(const [k,g] of Object.entries(H.gw||{})){
   if(!g||!g.p||g.w||API.now()-(g.ts||0)>OLD_MS||!g.p.includes(id))continue;const opp=g.p.find(x=>x!==id);
-  out.push({t:'🕵️ Guess Who'+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':g.turn===id?(id===me()?'your turn':'their turn'):'',b:g.p.includes(me())?btn('data-party="gwopen" data-k="'+k+'"','Play'):!g.p[1]?btn('data-gwjoin="'+k+'"','Join'):btn('data-party="gwopen" data-k="'+k+'"','👀 Watch',1)});
+  out.push({here:at("gw:"+k),t:'🕵️ Guess Who'+(opp?' vs '+nm(opp):''),s:!opp?'waiting for an opponent':g.turn===id?(id===me()?'your turn':'their turn'):'',b:g.p.includes(me())?btn('data-party="gwopen" data-k="'+k+'"','Play'):!g.p[1]?btn('data-gwjoin="'+k+'"','Join'):btn('data-party="gwopen" data-k="'+k+'"','👀 Watch',1)});
  }
- const im=H.imp||{};if((im.p||{})[id]){const ph=im.phase||"lobby",n=Object.keys(im.p).length;
-  out.push({t:'🎭 Imposter',s:ph==="lobby"?'in the lobby · '+n+'/3+ players':ph==="done"?'game over':'playing',b:btn('data-party="imp"',ph==="lobby"&&!(im.p||{})[me()]?'Join':'Open',ph!=="lobby")});}
- const tv=H.tv||{};if((tv.p||{})[id]){const live=tv.phase&&tv.phase!=="lobby"&&tv.phase!=="done";
-  out.push({t:'🧠 Trivia',s:live?'question '+(tv.n||0)+' of 10':'in the lobby',b:btn('data-party="tv"',live?'👀 Watch':'Open',live)});}
- const bjs=((H.bj||{}).seats||{})[id];if(bjs){const play=((H.bj||{}).meta||{}).phase==="play";
-  out.push({t:'🃏 Blackjack',s:play?'hand in progress':'betting',b:btn('data-cards="bj"',(((H.bj||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.bj||{}).seats||{})[me()]))});}
- const pks=((H.pk||{}).seats||{})[id];if(pks&&pks.chips!=null){out.push({t:'♠️ Poker',s:pks.chips+' chips',b:btn('data-cards="pk"',(((H.pk||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.pk||{}).seats||{})[me()]))});}
+ const im=H.imp||{};if((im.p||{})[id]&&(at("imp")||(im.phase&&im.phase!=="lobby"&&im.phase!=="done"))){const ph=im.phase||"lobby",n=Object.keys(im.p).length;
+  out.push({here:at("imp"),t:'🎭 Imposter',s:ph==="lobby"?'in the lobby · '+n+'/3+ players':ph==="done"?'game over':'playing',b:btn('data-party="imp"',ph==="lobby"&&!(im.p||{})[me()]?'Join':'Open',ph!=="lobby")});}
+ const tv=H.tv||{},tvLive=tv.phase&&tv.phase!=="lobby"&&tv.phase!=="done";if((tv.p||{})[id]&&(at("tv")||tvLive)){const live=tvLive;
+  out.push({here:at("tv"),t:'🧠 Trivia',s:live?'question '+(tv.n||0)+' of 10':'in the lobby',b:btn('data-party="tv"',live?'👀 Watch':'Open',live)});}
+ const bjs=((H.bj||{}).seats||{})[id];if(bjs&&at("bj")){const play=((H.bj||{}).meta||{}).phase==="play";
+  out.push({here:true,t:'🃏 Blackjack',s:play?'hand in progress':'betting',b:btn('data-cards="bj"',(((H.bj||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.bj||{}).seats||{})[me()]))});}
+ const pks=((H.pk||{}).seats||{})[id];if(pks&&pks.chips!=null&&at("pk")){out.push({here:true,t:'♠️ Poker',s:pks.chips+' chips',b:btn('data-cards="pk"',(((H.pk||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.pk||{}).seats||{})[me()]))});}
+ /* Has a game window open but isn't in that game (looking at the lobby, watching): still say where they are. */
+ if(here&&!out.some(x=>x.here)){
+  const tk=here.startsWith("t:")?(H.t||{})[here.slice(2)]:null;
+  const L={imp:'🎭 Imposter',tv:'🧠 Trivia',bj:'🃏 Blackjack',pk:'♠️ Poker'}[here]||(here.startsWith("gw:")?'🕵️ Guess Who':tk&&BOARDS[tk.g]?BOARDS[tk.g].icon+' '+BOARDS[tk.g].name:'');
+  if(L)out.unshift({here:true,t:L,s:'looking',b:''});
+ }
  /* "Looking to play" only shows when they aren't already in that game. */
  const w=waitOf()[id],IN={sketch:null,poker:'♠️',imp:'🎭',tv:'🧠',bj:'🃏'};
  if(w&&!out.some(a=>IN[w]&&a.t.startsWith(IN[w])))out.push({t:'🙋 Up for '+WAIT[w],s:'',b:w==="sketch"?'<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open ↗</a>':btn('data-'+(w==="poker"?'cards="pk"':w==="bj"?'cards="bj"':'party="'+w+'"'),'Join')});
@@ -124,7 +136,7 @@ function rosterHtml(){
   const acts=activities(id);
   let idle="";if(!acts.length){const l=G&&G.lockedFor&&G.lockedFor(id)?((G.lockOf&&G.lockOf(id))||{}):null;idle=l?'🔒 Locked in'+(l.pick?': '+esc(l.pick):''):'🎡 On the wheel · free to play';}
   return '<div class="hr-p"><div class="hr-n">'+(window.srCosName?window.srCosName(id,esc(nameOf(id))):esc(nameOf(id)))+(id===me()?' <small>(you)</small>':'')+'</div><div class="hr-a">'+
-   (acts.length?acts.map(a=>'<div class="hr-row"><span>'+a.t+(a.s?' <small>· '+esc(a.s)+'</small>':'')+'</span>'+(id===me()&&!/Play|Open/.test(a.b)?'':a.b)+'</div>').join(""):'<div class="hr-row hr-idle"><span>'+idle+'</span></div>')+'</div></div>';}).join("")+'</div>';
+   (acts.length?acts.sort((x,y)=>(y.here?1:0)-(x.here?1:0)).map(a=>'<div class="hr-row'+(a.here?' hr-here':'')+'"><span>'+(a.here?'<em class="hr-dot">● '+(id===me()?'You\'re in':'In')+' now</em> ':'')+a.t+(a.s?' <small>· '+esc(a.s)+'</small>':'')+'</span>'+(id===me()&&!/Play|Open/.test(a.b)?'':a.b)+'</div>').join(""):'<div class="hr-row hr-idle"><span>'+idle+'</span></div>')+'</div></div>';}).join("")+'</div>';
 }
 function draw(){
  const room=!!API.room(),w=waitOf(),mine=w[me()];
@@ -144,12 +156,14 @@ function draw(){
  h+='<div class="hub-wait"><b>Looking to play</b> <small class="hub-note">Tap one so the room knows. Tap again to stop.</small><div class="hub-chips">'+
   Object.entries(WAIT).map(([k,v])=>'<button type="button" class="hub-chip'+(mine===k?' on':'')+'" data-wait="'+k+'">'+v+(groups[k]?' · '+groups[k].length:'')+'</button>').join("")+'</div>'+
   '</div>';
- h+='<div class="hub-grid">';
+ /* Leaderboard full width under the room info, then the games grouped by kind. */
+ h+=board();
+ let bh='';
  const ts=tables();
  for(const g in BOARDS){
   const B=BOARDS[g],list=ts.filter(([,t])=>t.g===g);
-  h+='<div class="hub-card"><h3>'+B.icon+' '+B.name+'</h3>';
-  if(!list.length)h+='<p>No tables yet.</p>';
+  bh+='<div class="hub-card"><h3>'+B.icon+' '+B.name+'</h3>';
+  if(!list.length)bh+='<p>No tables yet.</p>';
   list.forEach(([k,t])=>{
    const p=t.p||[],s=stateOf(t),turn=p[B.colors.indexOf(s.t)];
    const status=t.w?(t.w==="draw"?"Draw":"🏆 "+esc(nameOf(t.w))+" won"):p[1]?esc(nameOf(turn))+"'s move":"waiting for a player";
@@ -158,18 +172,20 @@ function draw(){
    if(p.includes(me()))btn='<button class="btn small" data-open="'+k+'">Play</button>';
    else if(!p[1])btn='<button class="btn small" data-join="'+k+'">Join</button>';
    else btn='<button class="btn secondary small" data-open="'+k+'">👀 Watch</button>';
-   h+='<div class="hub-row"><span>'+awayName(p[0])+' vs '+(p[1]?awayName(p[1]):'—')+'<br><small>'+status+(watchers?' · 👀 '+watchers:'')+'</small></span>'+btn+'</div>';
+   bh+='<div class="hub-row"><span>'+awayName(p[0])+' vs '+(p[1]?awayName(p[1]):'—')+'<br><small>'+status+(watchers?' · 👀 '+watchers:'')+'</small></span>'+btn+'</div>';
   });
-  h+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
+  bh+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
- h+=(window.hubParty?window.hubParty.cardsHtml():'')+(window.hubCards?window.hubCards.cardsHtml():'')+
-  board()+(window.srRumbleCard?window.srRumbleCard():'')+
-  '<div class="hub-card"><h3>⚔️ Duel</h3><p>Challenge a friend with the ⚔️ button on their card in the room (before either of you locks in).</p></div>'+
+ h+='<div class="hub-sec">🎉 Party games</div><div class="hub-grid">'+(window.hubParty?window.hubParty.cardsHtml():'')+(window.srRumbleCard?window.srRumbleCard():'')+
+  (window.srH2H?window.srH2H.cardHtml():'')+'</div>';
+ h+='<div class="hub-sec">🃏 Card tables</div><div class="hub-grid">'+(window.hubCards?window.hubCards.cardsHtml():'')+'</div>';
+ h+='<div class="hub-sec">♟️ Board games</div><div class="hub-grid">'+bh+'</div>';
+ h+='<div class="hub-sec">🔗 Other sites</div><div class="hub-grid">'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
   '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>'+
   '<div class="hub-card"><h3>🧗 Targon Climb</h3><p>A League browser game to play while you wait.</p><a class="btn small" href="https://targonclimb.com/" target="_blank" rel="noopener">Open Targon Climb ↗</a></div>'+
-  '<div class="hub-card"><h3>🟩 LoLdle</h3><p>Guess the daily League champion.</p><a class="btn small" href="https://loldle.net/" target="_blank" rel="noopener">Open LoLdle ↗</a></div>';
- h+='</div></div>';
+  '<div class="hub-card"><h3>🟩 LoLdle</h3><p>Guess the daily League champion.</p><a class="btn small" href="https://loldle.net/" target="_blank" rel="noopener">Open LoLdle ↗</a></div></div>';
+ h+='</div>';
  if(sec._h!==h){sec._h=h;sec.innerHTML=h;}
 }
 sec.addEventListener("click",e=>{
@@ -191,7 +207,7 @@ let lbTab="all";
 function board(){
  const sc=hub().score||{},coins=hub().coins||{},C=window.hubCards;
  const ids=[...new Set([...Object.keys(sc),...Object.keys(coins)])];
- const head='<div class="hub-card hub-lb"><h3>🏆 Session leaderboard</h3>';
+ const head='<div class="hub-card hub-lb"><div class="hub-lb-top"><h3>🏆 Session leaderboard</h3><small style="color:#6f7d8f">Hub games only · resets with ↻ New Session</small></div>';
  if(!ids.length)return head+'<p>Win a game or play cards to get on the board. Resets every new session. Just for fun, no real gold.</p></div>';
  /* Card tables: 1 point per 100 coins won (refills count against you). Losing coins never takes away game wins. */
  const net=id=>{const c=coins[id]||{};return (C?C.coinsOf(id):1000)-1000-500*(c.refills||0);};
@@ -202,11 +218,11 @@ function board(){
  let h=head+'<div class="hub-lbtabs">'+LB_TABS.map(([k,t])=>'<button type="button" class="hub-chip'+(lbTab===k?' on':'')+'" data-lb="'+k+'">'+t+'</button>').join("")+'</div>';
  h+='<p>'+(lbTab==="all"?'Points: ♟️ win 3 · ⛀ 2 · 🔴 1 · 🎭 2 · 🕵️ 2 · 🧠 3 · 🪙 1 per 100 coins won (losses don\'t cost points).':lbTab==="coins"?'Coins won or lost at the card tables (refills count against you).':'Wins this session.')+'</p>';
  if(!list.length)h+='<p>No wins yet.</p>';
- h+=list.map((id,i)=>{
+ h+='<div class="hub-lbrows">'+list.map((id,i)=>{
   const v=val(id),sub=lbTab==="all"?Object.keys(sc[id]||{}).filter(g=>sc[id][g]).map(g=>(SCORE_ICON[g]||g)+sc[id][g]).join(" ")+(net(id)?' 🪙'+(net(id)>0?'+':'')+net(id):''):lbTab==="coins"?'🪙 '+(C?C.coinsOf(id):0)+((coins[id]||{}).refills?' · '+coins[id].refills+' refill'+(coins[id].refills>1?'s':''):''):'';
   return '<div class="hub-row"><span>'+(i===0&&v>0?'👑 ':'')+esc(nameOf(id))+(sub?'<br><small>'+sub+'</small>':'')+'</span><b>'+(lbTab==="coins"&&v>0?'+':'')+v+(lbTab==="all"?' pts':lbTab==="coins"?'':' wins')+'</b></div>';
- }).join("");
- return h+'<p><small>Resets with ↻ New Session.</small></p></div>';
+ }).join("")+'</div>';
+ return h+'</div>';
 }
 function toggleWait(g){
  if(!API.room())return;
@@ -240,6 +256,19 @@ function close(){
  if(view&&API.room())API.remove("hub/t/"+view+"/watch/"+me());
  if(ov){ov.remove();ov=null;}view=null;sel=-1;lastKey="";
 }
+/* 📍 Which game window each player has open right now: rooms/<CODE>/hub/here/<id> = {g, ts}.
+   Worked out from the open windows every 2 seconds, so it's right however a window gets closed. */
+const tableView=()=>ov&&view?"t:"+view:null;
+let hereSent;
+function syncHere(){
+ if(!API.room())return;
+ const g=(window.hubPartyView&&window.hubPartyView())||(window.hubCardsView&&window.hubCardsView())||tableView()||null;
+ const cur=((hub().here||{})[me()]||{}).g||null;
+ if(g===cur&&hereSent!==undefined)return;
+ hereSent=g;
+ if(g)API.write("hub/here/"+me(),{g,ts:API.TS});else if(cur)API.remove("hub/here/"+me());
+}
+setInterval(syncHere,2000);
 function openTable(k){
  if(!ov){ov=document.createElement("div");ov.className="mg-overlay";box=document.createElement("div");box.className="mg-card hub-mod";ov.appendChild(box);document.body.appendChild(ov);
   ov.addEventListener("click",e=>{if(e.target===ov)close();});}

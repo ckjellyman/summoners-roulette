@@ -54,6 +54,7 @@ const css=document.createElement("style");css.textContent=`
 .th-menu h4+button{margin-top:0}.th-menu hr{border:0;border-top:1px solid #2a3a50;margin:5px 2px;width:auto}
 .th-menu button{white-space:nowrap;text-align:left;border:1px solid transparent;background:none;color:#f0e6d2;padding:6px 10px;border-radius:7px;font:700 .85rem system-ui;cursor:pointer}
 .th-menu button.on{border-color:#c8aa6e;background:#152238}
+.th-menu{max-height:82vh;overflow-y:auto}.th-who{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.th-who button{text-align:center;padding:6px 4px}
 `;
 document.head.appendChild(css);
 /* Styles that must not be converted (the flash has to stay pure white). */
@@ -70,6 +71,7 @@ let open=false;
 function draw(){const snd=window.srSound;
  box.innerHTML='<button class="th-btn" type="button" aria-label="Settings" aria-expanded="'+open+'">⚙️</button>'+
  (open?'<div class="th-menu" role="menu">'+
+  (typeof playerNames!=="undefined"?'<h4>👤 You are</h4><div class="th-who">'+Object.keys(playerNames).map(id=>'<button type="button" data-who="'+id+'" class="'+(id===currentPlayer?'on':'')+'">'+playerNames[id]+'</button>').join("")+'</div><hr>':'')+
   (snd?'<h4>🔊 Wheel sound</h4>'+Object.keys(snd.list).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===snd.get()?'on':'')+'">'+snd.list[k]+'</button>').join("")+'<hr>':'')+
   '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+
   '<hr>'+(window.srIntro?'<button type="button" data-tut="1">📖 Tutorial</button>':'')+(window.srAch?'<button type="button" data-ach="1">🏆 Achievements <small style="color:#a09b8c">'+window.srAch.count().join("/")+'</small></button>':'')+'</div>':'');
@@ -77,6 +79,7 @@ function draw(){const snd=window.srSound;
 box.addEventListener("click",e=>{e.stopPropagation();
  if(e.target.closest("[data-tut]")){open=false;draw();window.scrollTo({top:0});window.srIntro.start();return;}
  if(e.target.closest("[data-ach]")){open=false;draw();window.srAch.open();return;}
+ const w=e.target.closest("[data-who]");if(w){if(w.dataset.who!==currentPlayer&&window.srBecomeWho)window.srBecomeWho(w.dataset.who);open=false;draw();return;}
  const s=e.target.closest("[data-s]");if(s){window.srSound.set(s.dataset.s);draw();return;}
  const b=e.target.closest("[data-t]");
  if(!b){if(e.target.closest(".th-btn")){open=!open;draw();}return;}
