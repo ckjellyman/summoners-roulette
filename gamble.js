@@ -52,7 +52,7 @@ const css=`
 .flow-actions #lockIn{order:-2;width:340px;max-width:100%;margin:0 max(0px,calc((100% - 340px)/2));font-size:1.1rem;padding:14px 18px}
 .flow-actions #backToMain,.flow-actions #unskipWheel{order:1}.flow-actions #useReroll{order:2}.flow-actions #spinAgain{order:3}
 .flow-actions #skipWheel,.flow-actions #champBanned,.flow-actions #soloGamble{order:9;font-size:.72rem;padding:6px 10px;opacity:.85}
-.gb-betbanner{position:fixed;top:0;left:0;right:0;z-index:1045;padding:12px 60px 12px 16px;border:0;border-bottom:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:800 1rem system-ui;cursor:pointer;box-shadow:0 6px 18px #000a;animation:chPulse 1.6s ease-in-out 3}
+.gb-betbanner{position:fixed;top:0;left:0;right:54px;z-index:1045;padding:12px 14px;border:0;border-bottom-right-radius:14px;border-bottom:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:800 1rem system-ui;cursor:pointer;box-shadow:0 6px 18px #000a;animation:chPulse 1.6s ease-in-out 3}
 .gb-betbanner small{font-weight:700;opacity:.8}
 .gb-lockbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}.gb-lockbtns .btn{margin:0}
 .gb-gold{color:#ffd56a;font-weight:800}
