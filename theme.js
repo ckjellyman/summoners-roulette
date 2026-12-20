@@ -47,7 +47,7 @@ function fixTree(n){if(n.nodeType!==1)return;if(n.tagName==="STYLE")fixSheet(n);
 
 /* ---- theme button ---- */
 const css=document.createElement("style");css.textContent=`
-.th-pick{position:fixed;top:8px;right:8px;z-index:1000}
+.th-pick{position:fixed;top:8px;right:8px;z-index:1050}
 .th-btn{border:1px solid #45566d;background:#0b1421cc;color:#f0e6d2;border-radius:99px;padding:5px 10px;font:700 .8rem system-ui;cursor:pointer}
 .th-menu{position:absolute;right:0;top:110%;display:flex;flex-direction:column;gap:3px;padding:8px;min-width:170px;background:#0b1421;border:1px solid #8e7547;border-radius:10px;box-shadow:0 8px 24px #000a}
 .th-menu h4{margin:4px 6px 2px;color:#c8aa6e;font:800 .7rem system-ui;letter-spacing:.08em;text-transform:uppercase}
