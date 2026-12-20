@@ -546,6 +546,7 @@ function spin(){
  const wasMainSpin=currentStage==="main";
  busy=true;spinStartedAt=Date.now();
  const token=++spinToken,entries=currentEntries;
+ canvas.style.opacity="";canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
  playWheelTicks();spinButton.disabled=true;resultBox.textContent="The wheel is spinning...";
  const index=chooseWeighted(),total=currentEntries.reduce((s,e)=>s+e.weight,0);
  const before=currentEntries.slice(0,index).reduce((s,e)=>s+e.weight,0);
@@ -572,8 +573,22 @@ function spin(){
    /* Only Fun builds and Low Mastery use up a result for the session; 🎯 Mains (like Rules) keeps every slice. */
    if(currentWheelKind==="top")used.length=0;else if(!used.includes(chosen.label))used.push(chosen.label);
    lastRolledLabel=chosen.label;
+   const before=currentEntries.length;
    currentEntries=normalizeEntries(currentWheelBase.filter(item=>!used.includes(Array.isArray(item)?item[0]:item)));
-   currentRotation=0;canvas.style.transition="none";canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";
+   /* Leave the wheel exactly where it landed. Redrawing it straight away (upright, minus the used slice)
+      under the winner glow made it look like it jumped to a diagonal when the glow faded. When a slice
+      did get used up, swap in the new wheel with a quick fade once the glow is gone. */
+   if(currentEntries.length!==before){
+    const tk=spinToken;
+    setTimeout(()=>{
+     if(tk!==spinToken||busy)return;
+     canvas.style.transition="opacity .25s";canvas.style.opacity="0";
+     setTimeout(()=>{
+      if(tk===spinToken&&!busy){currentRotation=0;canvas.style.transform="rotate(0deg)";drawWheel();void canvas.offsetWidth;}
+      canvas.style.transition="transform 5.2s cubic-bezier(.12,.72,.08,1)";canvas.style.opacity="";
+     },260);
+    },3500);
+   }
    spinButton.classList.add("hidden");
    rerollButton.classList.toggle("hidden",sessions[currentPlayer].rerollsLeft<=0||currentEntries.length===0);
    rerollButton.textContent="↻ Use Reroll ("+sessions[currentPlayer].rerollsLeft+" left)";
