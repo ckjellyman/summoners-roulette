@@ -1,5 +1,5 @@
 (function(){
-/* 🎭 Team Comp and 🎯 Team Strategy wheels (500 gold each in the 🛒 Shop, rooms only).
+/* 🎭 Team Comp and 🎯 Team Strategy wheels (600 gold each in the 🛒 Shop, rooms only).
    Anyone can buy one before anybody locks in. The buyer's page rolls the result and writes it to
    rooms/<C>/round/team = {type:"comp"|"strat", idx, sub, by, ts}. Every page then spins the same
    wheel to the same slice, skips everyone's normal wheels and locks each player in on the team
@@ -10,7 +10,7 @@ const API=window.squadAPI,G=window.srGamble;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-const PRICE=500,TEAM_GOLD=150;
+const PRICE=600,TEAM_GOLD=150;
 const TELEPORT=12,HEARTSTEEL=3084;
 
 const COMP=[
