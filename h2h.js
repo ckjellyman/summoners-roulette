@@ -19,7 +19,7 @@ const STATS={
  dmg:{label:"more damage to champions",icon:"💥"},
  vision:{label:"higher vision score",icon:"👁️"}
 };
-const AMTS=[50,100,200],OFFER_MS=120000;
+const AMTS=[50,100,250],OFFER_MS=120000;
 const all=()=>(API.room()&&API.state().h2h)||{};
 const roundN=()=>G.round().n;
 const open=()=>["pick","bet"].includes(G.round().phase);

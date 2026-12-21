@@ -14,7 +14,7 @@
    Gold lives in gold/<player> so it follows each friend across rooms and nights. Each player
    only ever changes their own gold, so two phones never overwrite each other. */
 const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com";
-const START_GOLD=500,BET_CAP=100,SOLO_CAP=150,OBJECT_MS=60000,FREE_BET=50,MAX_TOKENS=3;
+const START_GOLD=500,BET_CAP=250,SOLO_CAP=150,OBJECT_MS=60000,FREE_BET=100,MAX_TOKENS=3;
 const API=window.squadAPI;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -454,7 +454,7 @@ function voided(k){
  return n>=Math.max(1,Math.min(2,lockedCount()-1));
 }
 const windowOpen=()=>{const o=round().outcome;return inRoom()&&o&&now()<(o.ts||0)+OBJECT_MS;};
-/* What a player gets back from the bets: free bet +50 if right, predictions split the losers'
+/* What a player gets back from the bets: free bet +100 if right, predictions split the losers'
    you bet against the house, so a right call doubles your wager no matter how others bet. Voided bets refund. */
 function payoutFor(id){
  const r=round(),o=r.outcome,bets=r.bets||{},b=bets[id]||{};let total=0;const lines=[];

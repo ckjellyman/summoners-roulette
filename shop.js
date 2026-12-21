@@ -111,6 +111,23 @@ function buy(type,target,lane){
  draw();
 }
 
+/* 🎨 Pick your fun build (free): put that lane's Fun Builds wheel up with your choice as the result,
+   exactly as if the wheel had landed on it, so Lock In, the build guide and the room card all work as usual. */
+function pickBuild(lane,label){
+ if(G.lockedFor&&G.lockedFor(me())){API.toast("You're locked in this game");return;}
+ const entries=(wheelData.fun||{})[lane]||[];
+ const names=entries.map(e=>Array.isArray(e)?e[0]:e),REV={"AP Miss Fortune":"AP MF","AP Blitzcrank":"AP Blitz"};
+ const wl=names.includes(label)?label:names.includes(REV[label])?REV[label]:null;
+ if(!wl){API.toast("That build isn't on the "+(LANES[lane]||lane)+" wheel");return;}
+ if(G.clearPending)G.clearPending();
+ setWheel(roleNames[lane]+" · Fun Builds","You picked your own "+roleNames[lane]+" fun build.",entries,"🎡 Spin Fun Builds","","fun",lane);
+ spinButton.classList.add("hidden");resultBox.textContent="Result: "+wl+" (picked)";
+ try{const u=sessions[me()].used;u.fun=u.fun||[];if(!u.fun.includes(wl))u.fun.push(wl);}catch(e){}
+ window.handleResult(wl);
+ if(window.squadPost)window.squadPost("picked their own fun build: "+wl,"🎨 Shop");
+ setTimeout(()=>{const lb=document.getElementById("lockIn");if(lb)lb.scrollIntoView({behavior:"smooth",block:"center"});},400);
+}
+
 /* ---------- Landing a sabotage (runs on the target's page) ---------- */
 const handled=new Set();
 function landHits(){
@@ -279,7 +296,10 @@ function draw(){
  const room=!!API.room(),ms=room?members():[];
  if(sel.target&&!ms.includes(sel.target))sel.target="";
  let h='<div class="mg-kicker">🛒 Shop</div><h2>Spend your gold</h2><div class="sh-gold">💰 '+G.goldOf(me())+' gold</div>';
- h+='<div class="sh-sec">For you</div>'+itemRow("reroll");
+ {const why=G.lockedFor&&G.lockedFor(me())?"You're locked in this game":busy?"Wait for the wheel to stop":"";
+  h+='<div class="sh-sec">For you</div><div class="sh-item"><div class="ic">🎨</div><div><b>Pick your fun build</b><small>Skip the spin: choose any fun build from the library for your lane.</small>'+(why?'<small class="why">'+esc(why)+'</small>':'')+'</div>'+
+   '<button class="btn small sh-buy" type="button" data-pickbuild'+(why?' disabled':'')+'>Free</button></div>';}
+ h+=itemRow("reroll");
  if(room)h+=itemRow("shield",hasShield(me())?"You already have a shield up":"");
  if(!room)h+='<p class="sh-note">Join a room to buy a Shield or sabotage your friends.</p>';
  else{
@@ -315,6 +335,7 @@ function draw(){
  box.querySelectorAll("[data-lane]").forEach(b=>b.onclick=()=>{sel.lane=b.dataset.lane;draw();});
  box.querySelectorAll("[data-rig]").forEach(b=>b.onclick=()=>{sel.rig=b.dataset.rig;draw();});
  box.querySelectorAll("[data-team]").forEach(b=>b.onclick=()=>{const T=window.srTeam,w=T&&T.WHEELS[b.dataset.team];if(!w||!confirm("Buy the "+w.title+" wheel for "+T.PRICE+" gold? Everyone skips their wheels this game."))return;T.buy(b.dataset.team);draw();});
+ {const pb=box.querySelector("[data-pickbuild]");if(pb)pb.onclick=()=>{close();if(window.srLibrary)window.srLibrary.open({onPick:pickBuild});};}
  box.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{
   const type=b.dataset.buy,it=ITEMS[type];
   if(SABOTAGE.includes(type)&&!confirm(it.name+(type==="lane"?" ("+LANES[sel.lane].replace(/^\S+ /,"")+")":type==="rig"?" ("+RIG[sel.rig][0]+")":"")+" on "+playerNames[sel.target]+" for "+it.price+" gold?"))return;
