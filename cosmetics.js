@@ -192,7 +192,7 @@ emBtn.onclick=()=>{
 function drawEmoteBtn(){
  const has=Object.keys(ITEMS).some(k=>ITEMS[k].slot==="emote"&&mine().own[k]);
  emBtn.classList.toggle("hidden",!(has&&API.room()));
- if(!emBtn.parentElement){const row=document.querySelector(".sr-tools");if(row)row.appendChild(emBtn);}
+ if(!emBtn.parentElement){const row=document.querySelector(".sr-more")||document.querySelector(".sr-tools");if(row)row.appendChild(emBtn);}
 }
 
 if(API){API.onChange(()=>{watchEmote();drawEmoteBtn();});}
