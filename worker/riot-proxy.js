@@ -5,6 +5,7 @@
 // /live?riotId=Name%23TAG   -> the game that player is in right now (10 players, champs, ranks)
 // /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
 //                              team objectives, surrender. Used to settle bets and check challenges.
+//                              &back=N gives the game N before that (0-30), to recover older wheel games for stats.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -85,7 +86,8 @@ export default {
           res = out({ inGame: true, gameId: g.gameId, queue: g.gameQueueConfigId, start: g.gameStartTime, players }, 200, 60);
         }
       } else if (url.pathname === "/match") {
-        const ids = await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?count=1`);
+        const back = Math.max(0, Math.min(30, Math.floor(Number(url.searchParams.get("back")) || 0)));
+        const ids = await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${back}&count=1`);
         const m = ids && ids[0] && await riot(`${ACCOUNTS}/lol/match/v5/matches/${ids[0]}`);
         if (!m) res = out({ error: "No recent match" }, 404);
         else {

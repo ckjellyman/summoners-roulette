@@ -213,7 +213,11 @@ async function sweepRooms(){
  for(const code of Object.keys(m)){
   if(code===room||Date.now()-m[code]<STALE_MS)continue;
   try{const r=await (await fetch(DB+"/rooms/"+code+".json")).json();
-   if(r&&Date.now()+skew-lastUsedOf(r)>STALE_MS)await fetch(DB+"/rooms/"+code+".json",{method:"DELETE"});
+   /* Keep its games in 📈 All-time stats before the room goes. If saving fails, keep the room for next time. */
+   if(r&&Date.now()+skew-lastUsedOf(r)>STALE_MS){
+    const games=r.session&&r.session.games;
+    if(games&&!(window.srStats&&await window.srStats.save(games,code)))continue;
+    await fetch(DB+"/rooms/"+code+".json",{method:"DELETE"});}
    if(!r||Date.now()+skew-lastUsedOf(r)>STALE_MS)delete m[code];}catch(e){}
  }
  try{localStorage.setItem("srRooms",JSON.stringify(m));}catch(e){}

@@ -1,0 +1,222 @@
+(function(){
+/* 📱 App-style screens: a tab bar at the bottom (Home, Wheel, Bets, Games, Builds) shows one screen at a time.
+   Home has your room, a "What to do now" card with one big button, and a grid of everything the site can do, and the site switches
+   screens by itself at the big moments (lock in → Bets, game over → results, next game → Play).
+   Screens are assigned by tagging page parts with data-screen; anything untagged inside the wheel panel
+   belongs to Play. Other modules don't need to know about tabs. */
+const API=window.squadAPI,G=window.srGamble;
+const me=()=>currentPlayer;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TABS=[
+ {k:"home",ic:"🏠",n:"Home",h:"",s:""},
+ {k:"play",ic:"🎡",n:"Wheel",h:"🎡 Wheel",s:"Spin your challenge for this game, then lock it in."},
+ {k:"bets",ic:"🎲",n:"Bets",h:"🎲 Bets & gold",s:"Bet on your game while you queue. Riot pays out automatically after the game."},
+ {k:"games",ic:"🎮",n:"Games",h:"🎮 Games",s:"Something to play with your friends while you wait for the queue."},
+ {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build guide, every fun build, and counters for champ select."}
+];
+const css=document.createElement("style");css.textContent=`
+body.sr-tabbed{padding-bottom:78px}
+${TABS.map(t=>`body.sr-tabbed[data-tab="${t.k}"] [data-screen]:not([data-screen~="${t.k}"]){display:none!important}`).join("\n")}
+body.sr-tabbed #shopOpen,body.sr-tabbed #champHelperOpen{display:none!important}
+body.sr-tabbed[data-tab="bets"] .gb-betbanner{display:none!important}
+body.sr-tabbed .sq-toasts{bottom:88px}
+body.sr-tabbed .fb-bar{bottom:84px}
+body.sr-tabbed .in-card{bottom:88px}
+body.sr-tabbed .in-card.top{bottom:auto}
+body.sr-tabbed .hero{margin-bottom:10px}
+body.sr-tabbed .hero h1{font-size:clamp(1.7rem,7vw,3rem)}
+body.sr-tabbed .hero p{display:none}
+.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828f2,#070d17fa);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
+.sr-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:12px;background:none;color:#9fb0c4;font:800 .72rem system-ui;cursor:pointer}
+.sr-tabbar button .i{font-size:1.35rem;line-height:1.1}
+.sr-tabbar button.on{background:#2a2212;color:#f1d99a;box-shadow:inset 0 0 0 1px #c8aa6e}
+.sr-tabbar .bd{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e0504f;color:#fff;font:900 .65rem/16px system-ui;animation:livePulse 1.4s infinite}
+.sr-head{margin:0 0 10px;padding:14px 16px;border:1px solid #8e7547;border-radius:14px;background:linear-gradient(160deg,#1c1a12f0,#0b1421f5)}
+.sr-head h2{margin:0;font:700 1.45rem Georgia,serif;color:#f0e6d2}
+.sr-head p{margin:4px 0 0;color:#c9c2b0;font-size:.9rem}
+.sr-next{margin:0 0 14px;padding:14px 16px;border:2px solid #ffe08a;border-radius:14px;background:linear-gradient(160deg,#2c2412,#141a24);box-shadow:0 0 22px #ffd25a33;text-align:center}
+.sr-next .k{color:#0ac8b9;text-transform:uppercase;letter-spacing:.16em;font:900 .68rem system-ui}
+.sr-next .t{margin:6px 0 10px;font:700 1.12rem Georgia,serif;color:#f6ecd4}
+.sr-next .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sr-next .row .btn{margin:0}
+.sr-next .row .btn.big{font-size:1.05rem;padding:13px 22px}
+.sr-next .alt{display:block;margin:8px auto 0;border:0;background:none;color:#9fb0c4;font:700 .85rem system-ui;text-decoration:underline;cursor:pointer}
+.sr-homeh{margin:16px 0 8px;font:800 1rem system-ui;color:#f1d99a}
+.sr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border:1px solid #2f4560;border-radius:12px;background:#0f1b2c;color:#f0e6d2;text-align:left;cursor:pointer;min-height:86px}
+.sr-tile:hover{border-color:#c8aa6e}
+.sr-tile .i{font-size:1.5rem}.sr-tile b{font-size:.95rem}.sr-tile small{color:#9fb0c4;font-size:.75rem;line-height:1.25}
+.sr-builds .sr-bigbtn,.sr-betstop .sr-bigbtn{display:flex;width:100%;margin:0 0 8px;font-size:1.02rem;padding:14px 16px;justify-content:center}
+.sr-builds small,.sr-betstop small{display:block;margin:-4px 0 10px;text-align:center;color:#9fb0c4;font-size:.8rem}
+`;document.head.appendChild(css);
+
+/* ---------- Which screen each part of the page belongs to ---------- */
+const flow=document.getElementById("wheelFlow"),hub=document.getElementById("pregameHub"),wrap=document.querySelector(".wrap");
+if(!flow||!wrap)return;
+const RULES=[
+ [".gb-potbar,.gb-panel,.sr-betstop","bets"],
+ [".sq-bar,.sq-board,.sq-hist,.sq-feed,.sr-next:not(.sr-next2),.sr-home","home"]
+];
+function tag(){
+ const set=(el,s)=>{if(el&&el.dataset.screen!==s)el.dataset.screen=s;};
+ for(const c of flow.children){const r=RULES.find(([sel])=>c.matches(sel));set(c,r?r[1]:"play");}
+ set(flow,"home play bets");
+ set(document.querySelector(".hero"),"home");
+ if(hub)set(hub,"games");
+}
+
+/* ---------- Screen heading, Bets top card, Builds screen ---------- */
+const head=document.createElement("div");head.className="sr-head";head.dataset.screen="play bets games builds";wrap.insertBefore(head,wrap.firstChild);
+const betsTop=document.createElement("div");betsTop.className="sr-betstop";
+const builds=document.createElement("section");builds.className="panel sr-builds";builds.dataset.screen="builds";
+if(hub)hub.insertAdjacentElement("afterend",builds);else wrap.appendChild(builds);
+function drawBuilds(){
+ const b=window.srMyBuild&&window.srMyBuild();
+ const h=(b?'<button class="btn sr-bigbtn" type="button" data-go="mine">📖 Your build: '+esc(b.pick)+'</button>':'<small>Spin the Fun wheel (or pick one below) and your build guide shows up here.</small>')+
+  '<button class="btn secondary sr-bigbtn" type="button" data-go="lib">🔎 Browse every fun build</button><small>Search by champion, item or rune.</small>'+
+  '<button class="btn secondary sr-bigbtn" type="button" data-go="pick">🎨 Pick your own fun build (free)</button><small>Skip the spin and choose one for your lane.</small>'+
+  '<button class="btn secondary sr-bigbtn" type="button" data-go="ch">🧭 Counters &amp; Duos</button><small>Champ select: best picks against a champ and the best bot lane partners.</small>';
+ if(builds._h!==h){builds._h=h;builds.innerHTML=h;}
+}
+function drawBetsTop(){
+ const g=G?G.goldOf(me()):0;
+ const h='<button class="btn sr-bigbtn" type="button" data-go="shop">🛒 Shop · you have 💰 '+g+'</button><small>Rerolls, a free build pick, sabotage for your friends, and cosmetics.</small>';
+ if(betsTop._h!==h){betsTop._h=h;betsTop.innerHTML=h;}
+ const pot=flow.querySelector(".gb-potbar"),panel=flow.querySelector(".gb-panel"),first=pot||panel;
+ if(first&&betsTop.nextElementSibling!==first)first.insertAdjacentElement("beforebegin",betsTop);
+ else if(!first&&!betsTop.parentElement)flow.appendChild(betsTop);
+}
+
+/* ---------- Home: everything the site can do, one tap each ---------- */
+const home=document.createElement("div");home.className="sr-home";
+const TILES=[
+ ["play","🎡","Spin the wheel","Your champ, fun build or rule for this game"],
+ ["bets","🎲","Bets","Bet gold on your game. Riot pays out"],
+ ["shop","🛒","Shop","Rerolls, sabotage, free build pick, cosmetics"],
+ ["games","🎮","Games","Imposter, Rumble, chess, cards and more"],
+ ["duel","⚔️","Duel a friend","Minigame duel or a head-to-head bet"],
+ ["builds","📚","Builds","Your build guide and every fun build"],
+ ["ch","🧭","Counters & Duos","Champ select help"],
+ ["live","📺","Live game","Scout everyone in your game"],
+ ["stats","📊","Stats","This session and all-time"],
+ ["recap","🏆","Recap","Tonight's highlights"],
+ ["ach","🏅","Achievements","Unlocks for doing wild stuff"],
+ ["fb","💬","Feedback","Rate a game or tell us what to fix"],
+ ["tut","📖","Tutorial","A quick tour of all this"],
+ ["set","⚙️","Settings","Who you are, sound and look"]
+];
+function drawHome(){
+ const h='<h3 class="sr-homeh">Everything you can do</h3><div class="sr-tiles">'+TILES.map(([k,ic,t,s])=>'<button type="button" class="sr-tile" data-go="'+k+'"><span class="i">'+ic+'</span><b>'+t+'</b><small>'+s+'</small></button>').join("")+'</div>';
+ if(home._h!==h){home._h=h;home.innerHTML=h;}
+ const anchor=flow.querySelector(".sq-feed")||flow.querySelector(".sq-hist")||flow.querySelector(".sq-board")||flow.querySelector(".sq-bar");
+ if(anchor&&anchor.nextElementSibling!==home)anchor.insertAdjacentElement("afterend",home);
+ else if(!anchor&&!home.parentElement)flow.appendChild(home);
+}
+
+/* ---------- What to do now ---------- */
+const next=document.createElement("div");next.className="sr-next";
+let soloOk=false;try{soloOk=sessionStorage.getItem("srSoloOk")==="1";}catch(e){}
+const vis=el=>!!(el&&!el.classList.contains("hidden")&&el.offsetParent!==null);
+function step(){
+ const room=API&&API.room(),r=G?G.round():{},ph=r.phase||"pick";
+ const locked=G&&G.lockedFor(me()),lock=G&&G.myLock(),fun=lock&&lock.kind==="fun";
+ const lockBtn=document.getElementById("lockIn"),spinB=document.getElementById("spinActiveWheel");
+ const buildBtn='<button class="btn secondary" type="button" data-go="mine">📖 My build</button>';
+ if(!room&&!soloOk)return {k:"Start here",t:"Playing with friends? Join their room first, so you all see each other's spins and can bet.",b:'<button class="btn big" type="button" data-go="join">👥 Join my friends</button>',alt:'Just me this time'};
+ if(typeof busy!=="undefined"&&busy)return {k:"Spinning",t:"🎡 Here it comes…",b:""};
+ if(!locked&&lockBtn&&!lockBtn.classList.contains("hidden"))return {k:"Next step",t:"🔒 Happy with that? Lock it in so your friends see it.",b:'<button class="btn big" type="button" data-go="lock">🔒 Lock in</button>'+(currentWheelKind==="fun"?buildBtn:"")};
+ if(!locked&&ph!=="play"){
+  if(typeof currentStage!=="undefined"&&currentStage==="role")return {k:"Next step",t:"🧭 Pick the lane you're playing this game.",b:'<button class="btn big" type="button" data-go="wheel">🧭 Pick my lane</button>'};
+  if(spinB&&!spinB.classList.contains("hidden")&&!spinB.disabled)return {k:"Next step",t:"🎡 Spin the wheel to get your challenge for this game.",b:'<button class="btn big" type="button" data-go="spin">'+esc(spinB.textContent.trim()||"🎡 Spin")+'</button>'};
+  return {k:"Next step",t:"🎡 Your wheel is waiting.",b:'<button class="btn big" type="button" data-go="wheel">🎡 Go to the wheel</button>'};
+ }
+ if(ph==="bet"||ph==="pick"){
+  if(room&&G.hasBet&&!G.hasBet())return {k:"You're locked in",t:"🎲 Bets are open. Bet on the game while you queue.",b:'<button class="btn big" type="button" data-go="bets">🎲 Place my bets</button>'+(fun?buildBtn:"")};
+  return {k:"You're locked in",t:"⏳ Queue up! Play something in 🎮 Games while you wait.",b:'<button class="btn big" type="button" data-go="games">🎮 Games</button>'+(fun?buildBtn:"")};
+ }
+ if(ph==="play")return {k:"In game",t:"⚔️ You're in game. Good luck!",b:(fun?'<button class="btn big" type="button" data-go="mine">📖 My build</button>':"")+'<button class="btn secondary" type="button" data-go="live">📺 Live game</button>'};
+ if(ph==="settle"||ph==="done")return {k:"Game over",t:"🏁 Results are in. See how your bets did.",b:'<button class="btn big" type="button" data-go="bets">🎲 See results</button>'};
+ return null;
+}
+const next2=document.createElement("div");next2.className="sr-next sr-next2";
+function drawNext(){
+ const s=step();
+ const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+(s.alt?'<button class="alt" type="button" data-go="solo">'+s.alt+'</button>':''):"";
+ if(next._h!==h){next._h=h;next.innerHTML=h;next.classList.toggle("hidden",!s);}
+ if(next.parentElement!==flow||flow.firstElementChild!==next)flow.insertBefore(next,flow.firstChild);
+ /* The Wheel screen gets the same card, but only for wheel steps (spin, lane, lock in). */
+ const onWheel=!!s&&/data-go="(spin|wheel|lock)"/.test(s.b);
+ const h2=onWheel?h.replace('data-go="wheel"','data-go="wheel2"'):"";
+ if(next2._h!==h2){next2._h=h2;next2.innerHTML=h2;next2.classList.toggle("hidden",!onWheel);}
+ const wh=flow.querySelector(".main-wheel-heading");
+ if(wh&&wh.previousElementSibling!==next2)wh.insertAdjacentElement("beforebegin",next2);
+}
+
+/* ---------- Tab bar ---------- */
+const bar=document.createElement("nav");bar.className="sr-tabbar";
+bar.innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t.k+'"><span class="i">'+t.ic+'</span>'+t.n+'</button>').join("");
+document.body.appendChild(bar);document.body.classList.add("sr-tabbed");
+let tab="home";try{tab=sessionStorage.getItem("srTab")||"home";}catch(e){}
+if(!TABS.some(t=>t.k===tab))tab="home";
+function setTab(k,keepScroll){
+ tab=k;document.body.dataset.tab=k;try{sessionStorage.setItem("srTab",k);}catch(e){}
+ bar.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));
+ const t=TABS.find(x=>x.k===k);if(t.h)head.innerHTML='<h2>'+t.h+'</h2><p>'+t.s+'</p>';
+ if(k==="games"){const tg=document.querySelector('#pregameHub [data-h="toggle"]');if(tg&&!document.querySelector("#pregameHub .hub-body"))tg.click();}
+ draw();
+ if(!keepScroll)window.scrollTo({top:0,behavior:"auto"});
+}
+window.srTab=setTab;
+function badges(){
+ const room=API&&API.room(),r=G?G.round():{},ph=r.phase;
+ const set=(k,v)=>{const b=bar.querySelector('[data-tab="'+k+'"]');let d=b.querySelector(".bd");if(!v){if(d)d.remove();return;}if(!d){d=document.createElement("span");d.className="bd";b.appendChild(d);}if(d.textContent!==String(v))d.textContent=v;};
+ set("bets",tab!=="bets"&&room&&((ph==="bet"&&G.lockedFor(me())&&G.hasBet&&!G.hasBet())||ph==="settle")?"!":"");
+ set("home",tab!=="home"&&!room&&!soloOk?"!":"");
+}
+function draw(){drawNext();drawHome();tag();drawBetsTop();drawBuilds();badges();}
+
+/* ---------- Buttons ---------- */
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-go]");if(!b)return;
+ const go=b.dataset.go;
+ if(go==="bets"||go==="games"||go==="builds"||go==="play")setTab(go);
+ else if(go==="join"){setTab("home");const s=flow.querySelector(".sq-bar");if(s)s.scrollIntoView({behavior:"smooth",block:"start"});const i=document.getElementById("sqCode");if(i)setTimeout(()=>i.focus(),400);}
+ else if(go==="duel"){setTab("games");setTimeout(()=>{const d=[...document.querySelectorAll("#pregameHub .hub-card h3")].find(x=>/Duels/.test(x.textContent));if(d)d.scrollIntoView({behavior:"smooth",block:"center"});},300);}
+ else if(go==="stats"){const s=document.getElementById("statsOpen");if(s)s.click();}
+ else if(go==="recap"){const s=document.getElementById("recapOpen");if(s)s.click();}
+ else if(go==="fb"){if(window.openFeedback)window.openFeedback();}
+ else if(go==="ach"){if(window.srAch)window.srAch.open();}
+ else if(go==="tut"){if(window.srIntro)window.srIntro.start();}
+ else if(go==="set"){const t=document.querySelector(".th-btn");if(t){e.stopPropagation();t.click();}}
+ else if(go==="wheel2"){const w=document.getElementById("flowNext");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});}
+ else if(go==="solo"){soloOk=true;try{sessionStorage.setItem("srSoloOk","1");}catch(x){}draw();}
+ else if(go==="lock"){setTab("play");const l=document.getElementById("lockIn");if(l)l.click();}
+ else if(go==="spin"){setTab("play");const s=document.getElementById("spinActiveWheel");if(s){setTimeout(()=>{const w=document.querySelector(".built-wheel-area");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});s.click();},80);}}
+ else if(go==="wheel"){setTab("play");setTimeout(()=>{const w=currentStage==="role"?document.getElementById("flowNext"):document.querySelector(".built-wheel-area");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});},100);}
+ else if(go==="mine"){if(window.srOpenMyBuild)window.srOpenMyBuild();}
+ else if(go==="lib"){if(window.srLibrary)window.srLibrary.open();}
+ else if(go==="pick"){if(window.srPickBuild)window.srPickBuild();}
+ else if(go==="ch"){const c=document.getElementById("champHelperOpen");if(c)c.click();}
+ else if(go==="shop"){const s=document.getElementById("shopOpen");if(s)s.click();}
+ else if(go==="live"){if(window.srLive)window.srLive.open();}
+});
+bar.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab);});
+{const bb=document.querySelector(".gb-betbanner");if(bb)bb.onclick=()=>setTab("bets");}
+
+/* ---------- Switching screens by itself ---------- */
+let prev=null;
+function watch(){
+ const room=API&&API.room()||"",r=G?G.round():{},locked=!!(G&&G.lockedFor(me()));
+ const now={room,n:r.n||0,ph:r.phase||"",locked};
+ if(prev){
+  if(now.room&&now.room!==prev.room){setTab("home");}
+  else if(now.n>prev.n){setTab("play");if(API)API.toast("🎡 New game! Spin your wheel.");}
+  else if(now.locked&&!prev.locked&&room&&now.ph==="bet"&&!(G.hasBet&&G.hasBet())){setTimeout(()=>{if(tab==="play"){setTab("bets");}},1400);}
+  else if(now.ph==="settle"&&prev.ph!=="settle"&&prev.ph){setTab("bets");}
+ }
+ prev=now;
+}
+setTab(tab,true);
+if(API)API.onChange(()=>{draw();watch();});
+setInterval(()=>{draw();watch();},1000);
+})();
