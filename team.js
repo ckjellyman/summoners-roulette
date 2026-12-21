@@ -160,7 +160,8 @@ banner.addEventListener("click",e=>{
 });
 let seen={};
 function sync(){
- const t=API.room()?team():null;
+ /* Once the game is over the team wheel was for that game; the wheel has moved on. */
+ const t=API.room()&&!["settle","done"].includes(round().phase)?team():null;
  if(!t||(round().teamOut||{})[me()]){banner.classList.add("hidden");return;}
  const key=API.room()+":"+round().n+":"+(t.ts||"");
  const h=WHEELS[t.type].icon+" Team wheel: <b>"+esc(labelOf(t))+'</b><button class="btn secondary small" type="button" data-tmo>'+(t.type==="comp"?"See champions":"Details")+'</button>';

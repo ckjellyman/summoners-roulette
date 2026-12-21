@@ -39,6 +39,10 @@ body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 .sr-next .t{margin:6px 0 10px;font:700 1.12rem Georgia,serif;color:#f6ecd4}
 .sr-next .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .sr-next .row .btn{margin:0}
+.sr-resline{margin-top:10px;padding-top:9px;border-top:1px solid #ffe08a33;font:600 .85rem system-ui;color:#e9f3ff}
+.sr-resline .btn{margin:4px 0 0 6px;padding:5px 10px;font-size:.72rem}
+.sr-s.ping i{box-shadow:0 0 0 2px #ffd56a,0 0 10px #ffd56a;animation:srPing 1.6s ease-in-out infinite}
+@keyframes srPing{50%{box-shadow:0 0 0 2px #ffd56a,0 0 2px #ffd56a}}
 .sr-next .row .btn.big{font-size:1.05rem;padding:13px 22px}
 .sr-next .alt{display:block;margin:8px auto 0;border:0;background:none;color:#9fb0c4;font:700 .85rem system-ui;text-decoration:underline;cursor:pointer}
 .sr-stepper{position:sticky;top:0;z-index:1045;margin:0 0 6px;padding:6px 52px 6px 6px;background:linear-gradient(180deg,#0b1421f8,#0b1421e8);border-bottom:1px solid #8e7547;box-shadow:0 6px 18px #0008}
@@ -138,7 +142,7 @@ const next=document.createElement("div");next.className="sr-next";
 let soloOk=false;try{soloOk=sessionStorage.getItem("srSoloOk")==="1";}catch(e){}
 const vis=el=>!!(el&&!el.classList.contains("hidden")&&el.offsetParent!==null);
 function step(){
- const room=API&&API.room(),r=G?G.round():{},ph=r.phase||"pick";
+ const room=API&&API.room(),r=G?G.round():{},over=isOver(r),ph=over?"pick":(r.phase||"pick");
  const locked=G&&G.lockedFor(me()),lock=G&&G.myLock(),fun=lock&&lock.kind==="fun";
  const lockBtn=document.getElementById("lockIn"),spinB=document.getElementById("spinActiveWheel");
  const buildBtn='<button class="btn secondary" type="button" data-go="mine">📖 My build</button>';
@@ -154,17 +158,24 @@ function step(){
   const ch='<button class="btn big" type="button" data-go="ch">🧭 Counters &amp; Duos</button>';
   const others=room?API.online().filter(id=>id!==me()&&!API.isLocked((API.state().current||{})[id])):[];
   const wait=others.length?'<br><small class="sr-auto">Waiting on '+others.map(id=>esc(playerNames[id]||id)).join(", ")+' to lock in.</small>':'';
+  if(over)return {k:"Next game",t:"🔒 You're locked in for the next game. Bets open once the last game's results are paid out."+wait,b:ch+(fun?buildBtn:"")};
   if(room&&!goldBet())return {k:"Champ select",t:"🔒 You're locked in. Queue up! In champ select, check counters. Your free \"we win\" bet is in; want to bet gold too?"+wait,b:ch+'<button class="btn secondary" type="button" data-go="bets">🎲 Bet gold</button>'+(fun?buildBtn:"")};
   return {k:"Champ select",t:"🔒 You're locked in. Queue up! Need a counter or a bot lane duo?"+wait,b:ch+(fun?buildBtn:"")+'<button class="btn secondary" type="button" data-go="games">🎮 Games</button>'};
  }
  if(ph==="play")return {k:"In game",t:"⚔️ You're in game. Good luck!",b:(fun?'<button class="btn big" type="button" data-go="mine">📖 My build</button>':"")+'<button class="btn secondary" type="button" data-go="live">📺 Live game</button>'};
- if(ph==="settle"||ph==="done")return {k:"Game over",t:"🏁 Results are in. See how your bets did.",b:'<button class="btn big" type="button" data-go="bets">🎲 See results</button>'};
  return null;
 }
 const next2=document.createElement("div");next2.className="sr-next sr-next2";
+/* 🏁 The last game's results: a separate line under the next step, never in the way of the wheel. */
+const isOver=r=>!!r&&(r.phase==="settle"||r.phase==="done");
+function resLine(){
+ const r=G?G.round():{};if(!isOver(r))return "";
+ const p=((r.paid||{})[me()]||null);
+ return '<div class="sr-resline">🏁 <b>Game '+r.n+' results</b> '+(r.phase==="settle"?'are coming in…':p?'· your bets paid <b>'+p.total+'</b> gold':'are in')+' <button class="btn secondary small" type="button" data-go="bets">See results</button></div>';
+}
 function drawNext(){
- const s=step();
- const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+(s.alt?'<button class="alt" type="button" data-go="solo">'+s.alt+'</button>':''):"";
+ const s=step(),rl=resLine();
+ const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="solo">'+s.alt+'</button>':''):"";
  if(next._h!==h){next._h=h;next.innerHTML=h;next.classList.toggle("hidden",!s);}
  if(next.parentElement!==flow||flow.firstElementChild!==next)flow.insertBefore(next,flow.firstChild);
  /* The Wheel screen gets the same card, but only for wheel steps (spin, lane, lock in). */
@@ -179,8 +190,7 @@ function drawNext(){
 const goldBet=()=>{const b=((((API&&API.state().round)||{}).bets)||{})[me()]||{};return !!((b.p0&&b.p0.amt)||(b.p1&&b.p1.amt));};
 const STEPS=[["spin","🎡","Spin"],["lock","🔒","Lock in"],["champ","🧭","Champ"],["game","⚔️","In game"],["done","🏁","Results"]];
 function stepIdx(){
- const r=G?G.round():{},ph=r.phase||"pick",locked=G&&G.lockedFor(me()),lb=document.getElementById("lockIn");
- if(ph==="settle"||ph==="done")return 4;
+ const r=G?G.round():{},ph=isOver(r)?"pick":(r.phase||"pick"),locked=G&&G.lockedFor(me()),lb=document.getElementById("lockIn");
  if(ph==="play")return 3;
  if(locked)return 2;
  if(lb&&!lb.classList.contains("hidden"))return 1;
@@ -200,7 +210,7 @@ function drawStepper(){
    const fresh=L&&!lockSeen[id];if(L)lockSeen[id]=1;else delete lockSeen[id];
    return '<span class="sr-p '+(L?'on':spun?'mid':'')+(fresh&&drawStepper.ready?' pop':'')+'" title="'+esc(L&&c.lock?c.lock.pick:'')+'">'+(L?'🔒':spun?'🎡':'⏳')+' '+esc(playerNames[id]||id)+(id===me()?' (you)':'')+'</span>';}).join("")+'</div>';
  }
- const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
+ const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+(k==="done"&&isOver(G&&G.round())?' ping':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
   '<button type="button" class="sr-ch" data-go="ch" title="Counters &amp; Duos">🧭<span>Counters</span></button></div>'+who;
  if(stepper._h!==h){stepper._h=h;stepper.innerHTML=h;}
  drawStepper.ready=true;
@@ -291,9 +301,11 @@ function watch(){
  const now={room,n:r.n||0,ph:r.phase||"",locked};
  if(prev){
   if(now.room&&now.room!==prev.room){setTab("home");}
-  else if(now.n>prev.n){setTab("play");if(API)API.toast("🎡 New game! Spin your wheel.");}
+  /* A new game (bets ready) only pulls you to the wheel if you haven't locked in for it yet. */
+  else if(now.n>prev.n){if(!now.locked){setTab("play");if(API)API.toast("🎡 New game! Spin your wheel.");}}
   else if(now.locked&&!prev.locked&&room&&now.ph==="bet"&&!goldBet()){setTimeout(()=>{if(tab==="play"){setTab("bets");}},1400);}
-  else if(now.ph==="settle"&&prev.ph!=="settle"&&prev.ph){setTab("bets");}
+  /* Game over: show the results once, but never pull you off a wheel you're spinning. */
+  else if(now.ph==="settle"&&prev.ph!=="settle"&&prev.ph){if(!(typeof busy!=="undefined"&&busy)){setTab("bets");if(API)API.toast("🏁 Results are in. The wheel is open for the next game whenever you're ready.",5000);}}
  }
  prev=now;
 }
