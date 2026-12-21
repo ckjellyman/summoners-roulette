@@ -113,6 +113,7 @@ function buy(type,target,lane){
 
 /* 🎨 Pick your fun build (free): put that lane's Fun Builds wheel up with your choice as the result,
    exactly as if the wheel had landed on it, so Lock In, the build guide and the room card all work as usual. */
+window.srPickBuild=()=>{if(window.srLibrary)window.srLibrary.open({onPick:pickBuild});};
 function pickBuild(lane,label){
  if(G.lockedFor&&G.lockedFor(me())){API.toast("You're locked in this game");return;}
  const entries=(wheelData.fun||{})[lane]||[];
