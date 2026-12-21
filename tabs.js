@@ -25,7 +25,7 @@ body.sr-tabbed .in-card{bottom:88px}
 body.sr-tabbed .in-card.top{bottom:auto}
 body.sr-tabbed .hero{margin-bottom:10px}
 body.sr-tabbed .hero h1{font-size:clamp(1.7rem,7vw,3rem)}
-body.sr-tabbed .hero p{display:none}
+body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 .sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828f2,#070d17fa);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
 .sr-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:12px;background:none;color:#9fb0c4;font:800 .72rem system-ui;cursor:pointer}
 .sr-tabbar button .i{font-size:1.35rem;line-height:1.1}
@@ -41,6 +41,26 @@ body.sr-tabbed .hero p{display:none}
 .sr-next .row .btn{margin:0}
 .sr-next .row .btn.big{font-size:1.05rem;padding:13px 22px}
 .sr-next .alt{display:block;margin:8px auto 0;border:0;background:none;color:#9fb0c4;font:700 .85rem system-ui;text-decoration:underline;cursor:pointer}
+.sr-stepper{position:sticky;top:0;z-index:1045;margin:0 0 6px;padding:6px 52px 6px 6px;background:linear-gradient(180deg,#0b1421f8,#0b1421e8);border-bottom:1px solid #8e7547;box-shadow:0 6px 18px #0008}
+.sr-steps{display:flex;align-items:center;gap:2px}
+.sr-s{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px;border:0;border-radius:9px;background:none;color:#6f7f93;font:800 .62rem system-ui;cursor:pointer}
+.sr-s i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #34465e;background:#101c2c;font-size:.85rem}
+.sr-s span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sr-s.done{color:#4fd18b}.sr-s.done i{border-color:#4fd18b;background:#173a28;color:#4fd18b}
+.sr-s.now{color:#ffe08a}.sr-s.now i{border-color:#ffe08a;background:#3a2f12;box-shadow:0 0 12px #ffd25a88;animation:srNow 1.6s ease-in-out infinite}
+@keyframes srNow{50%{transform:scale(1.12)}}
+.sr-line{flex:0 0 6px;height:2px;background:#34465e;margin-bottom:12px}
+.sr-ch{flex:none;display:flex;flex-direction:column;align-items:center;margin-left:4px;padding:3px 6px;border:1px solid #c8aa6e;border-radius:10px;background:#2a2212;color:#f1d99a;font:800 .6rem system-ui;cursor:pointer}
+.sr-ch{font-size:1.05rem}.sr-ch span{font-size:.58rem}
+.sr-who{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;font:700 .72rem system-ui;color:#9fb0c4}
+.sr-who b{color:#f1d99a;margin-right:2px}
+.sr-p{padding:2px 7px;border-radius:99px;border:1px solid #34465e;background:#101c2c}
+.sr-p.mid{border-color:#c8aa6e;color:#f1d99a}
+.sr-p.on{border-color:#4fd18b;background:#173a28;color:#bff3d6}
+.sr-p.pop{animation:srPop 1.2s ease-out 2}
+@keyframes srPop{0%{transform:scale(1);box-shadow:0 0 0 0 #4fd18b}40%{transform:scale(1.25);box-shadow:0 0 16px 4px #4fd18b}100%{transform:scale(1)}}
+.sr-auto{color:#ffd56a;font:700 .8rem system-ui}
+body.sr-tabbed .gb-betbanner{display:none!important}
 .sr-homeh{margin:16px 0 8px;font:800 1rem system-ui;color:#f1d99a}
 .sr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border:1px solid #2f4560;border-radius:12px;background:#0f1b2c;color:#f0e6d2;text-align:left;cursor:pointer;min-height:86px}
@@ -124,15 +144,18 @@ function step(){
  const buildBtn='<button class="btn secondary" type="button" data-go="mine">📖 My build</button>';
  if(!room&&!soloOk)return {k:"Start here",t:"Playing with friends? Join their room first, so you all see each other's spins and can bet.",b:'<button class="btn big" type="button" data-go="join">👥 Join my friends</button>',alt:'Just me this time'};
  if(typeof busy!=="undefined"&&busy)return {k:"Spinning",t:"🎡 Here it comes…",b:""};
- if(!locked&&lockBtn&&!lockBtn.classList.contains("hidden"))return {k:"Next step",t:"🔒 Happy with that? Lock it in so your friends see it.",b:'<button class="btn big" type="button" data-go="lock">🔒 Lock in</button>'+(currentWheelKind==="fun"?buildBtn:"")};
+ if(!locked&&lockBtn&&!lockBtn.classList.contains("hidden"))return {k:"Next step",t:"🔒 Happy with that? Lock it in so your friends see it."+(autoLeft()!=null?'<br><small class="sr-auto">Locks in by itself in '+autoLeft()+'s. Reroll before then to change it.</small>':''),b:'<button class="btn big" type="button" data-go="lock">🔒 Lock in</button>'+(currentWheelKind==="fun"?buildBtn:"")};
  if(!locked&&ph!=="play"){
   if(typeof currentStage!=="undefined"&&currentStage==="role")return {k:"Next step",t:"🧭 Pick the lane you're playing this game.",b:'<button class="btn big" type="button" data-go="wheel">🧭 Pick my lane</button>'};
   if(spinB&&!spinB.classList.contains("hidden")&&!spinB.disabled)return {k:"Next step",t:"🎡 Spin the wheel to get your challenge for this game.",b:'<button class="btn big" type="button" data-go="spin">'+esc(spinB.textContent.trim()||"🎡 Spin")+'</button>'};
   return {k:"Next step",t:"🎡 Your wheel is waiting.",b:'<button class="btn big" type="button" data-go="wheel">🎡 Go to the wheel</button>'};
  }
  if(ph==="bet"||ph==="pick"){
-  if(room&&G.hasBet&&!G.hasBet())return {k:"You're locked in",t:"🎲 Bets are open. Bet on the game while you queue.",b:'<button class="btn big" type="button" data-go="bets">🎲 Place my bets</button>'+(fun?buildBtn:"")};
-  return {k:"You're locked in",t:"⏳ Queue up! Play something in 🎮 Games while you wait.",b:'<button class="btn big" type="button" data-go="games">🎮 Games</button>'+(fun?buildBtn:"")};
+  const ch='<button class="btn big" type="button" data-go="ch">🧭 Counters &amp; Duos</button>';
+  const others=room?API.online().filter(id=>id!==me()&&!API.isLocked((API.state().current||{})[id])):[];
+  const wait=others.length?'<br><small class="sr-auto">Waiting on '+others.map(id=>esc(playerNames[id]||id)).join(", ")+' to lock in.</small>':'';
+  if(room&&!goldBet())return {k:"Champ select",t:"🔒 You're locked in. Queue up! In champ select, check counters. Your free \"we win\" bet is in; want to bet gold too?"+wait,b:ch+'<button class="btn secondary" type="button" data-go="bets">🎲 Bet gold</button>'+(fun?buildBtn:"")};
+  return {k:"Champ select",t:"🔒 You're locked in. Queue up! Need a counter or a bot lane duo?"+wait,b:ch+(fun?buildBtn:"")+'<button class="btn secondary" type="button" data-go="games">🎮 Games</button>'};
  }
  if(ph==="play")return {k:"In game",t:"⚔️ You're in game. Good luck!",b:(fun?'<button class="btn big" type="button" data-go="mine">📖 My build</button>':"")+'<button class="btn secondary" type="button" data-go="live">📺 Live game</button>'};
  if(ph==="settle"||ph==="done")return {k:"Game over",t:"🏁 Results are in. See how your bets did.",b:'<button class="btn big" type="button" data-go="bets">🎲 See results</button>'};
@@ -150,6 +173,64 @@ function drawNext(){
  if(next2._h!==h2){next2._h=h2;next2.innerHTML=h2;next2.classList.toggle("hidden",!onWheel);}
  const wh=flow.querySelector(".main-wheel-heading");
  if(wh&&wh.previousElementSibling!==next2)wh.insertAdjacentElement("beforebegin",next2);
+}
+
+/* ---------- 🪜 Stepper: where the game is, who's locked in, and 🧭 always one tap away ---------- */
+const goldBet=()=>{const b=((((API&&API.state().round)||{}).bets)||{})[me()]||{};return !!((b.p0&&b.p0.amt)||(b.p1&&b.p1.amt));};
+const STEPS=[["spin","🎡","Spin"],["lock","🔒","Lock in"],["champ","🧭","Champ"],["game","⚔️","In game"],["done","🏁","Results"]];
+function stepIdx(){
+ const r=G?G.round():{},ph=r.phase||"pick",locked=G&&G.lockedFor(me()),lb=document.getElementById("lockIn");
+ if(ph==="settle"||ph==="done")return 4;
+ if(ph==="play")return 3;
+ if(locked)return 2;
+ if(lb&&!lb.classList.contains("hidden"))return 1;
+ return 0;
+}
+const stepper=document.createElement("div");stepper.className="sr-stepper";
+document.body.insertBefore(stepper,document.body.firstChild);
+const lockSeen={};
+function drawStepper(){
+ const i=stepIdx(),room=API&&API.room();
+ let who="";
+ if(room){
+  const cur=API.state().current||{},ids=API.online();
+  const n=ids.filter(id=>API.isLocked(cur[id])).length;
+  who='<div class="sr-who"><b>🔒 '+n+'/'+ids.length+' locked in</b>'+ids.map(id=>{
+   const c=cur[id],L=API.isLocked(c),spun=c&&c.round===API.roundN()&&(c.steps||[]).length;
+   const fresh=L&&!lockSeen[id];if(L)lockSeen[id]=1;else delete lockSeen[id];
+   return '<span class="sr-p '+(L?'on':spun?'mid':'')+(fresh&&drawStepper.ready?' pop':'')+'" title="'+esc(L&&c.lock?c.lock.pick:'')+'">'+(L?'🔒':spun?'🎡':'⏳')+' '+esc(playerNames[id]||id)+(id===me()?' (you)':'')+'</span>';}).join("")+'</div>';
+ }
+ const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
+  '<button type="button" class="sr-ch" data-go="ch" title="Counters &amp; Duos">🧭<span>Counters</span></button></div>'+who;
+ if(stepper._h!==h){stepper._h=h;stepper.innerHTML=h;}
+ drawStepper.ready=true;
+}
+stepper.addEventListener("click",e=>{const s=e.target.closest("[data-step]");if(!s)return;const k=s.dataset.step;
+ if(k==="spin"||k==="lock")setTab("play");else if(k==="champ"){const c=document.getElementById("champHelperOpen");if(c)c.click();}
+ else if(k==="game"){if(window.srLive)window.srLive.open();}else setTab("bets");});
+
+/* ⏱ Auto lock-in: a result you haven't rerolled locks in by itself after 40 seconds (or right away once the game is live),
+   so nobody forgets. Paused while a popup (like a rule minigame) is open. 🔓 Change my pick still works after. */
+const AUTO_MS=40000;let pendSince=0,pendKey="";
+function autoLeft(){return pendSince?Math.max(0,Math.ceil((AUTO_MS-(Date.now()-pendSince))/1000)):null;}
+function autoLock(){
+ const lb=document.getElementById("lockIn"),r=G?G.round():{};
+ const showing=lb&&!lb.classList.contains("hidden")&&!(G&&G.lockedFor(me()));
+ if(!showing||(typeof busy!=="undefined"&&busy)){pendSince=0;pendKey="";return;}
+ const key=(document.getElementById("activeWheelResult")||{}).textContent||"";
+ if(key!==pendKey){pendKey=key;pendSince=Date.now();}
+ if(document.querySelector(".mg-overlay")){pendSince=Math.max(pendSince,Date.now()-AUTO_MS+5000);return;}
+ if(r.phase==="play"||Date.now()-pendSince>=AUTO_MS){pendSince=0;lb.click();if(API)API.toast("🔒 Locked in automatically. Changed your mind? Use 🔓 Change my pick.",5000);}
+}
+/* 🆓 The free "Do we win?" bet goes in as a yes for everyone who's locked in, so nobody misses it. Change it any time in Bets. */
+const autoBet={};
+function autoFreeBet(){
+ if(!API||!API.room()||!G)return;const r=G.round();
+ if(r.phase!=="bet"||!G.lockedFor(me())||autoBet[r.n])return;
+ const b=((r.bets||{})[me()])||{};autoBet[r.n]=1;
+ if(b.win)return;
+ API.update({["round/bets/"+me()+"/win"]:"yes"});
+ API.toast("🆓 Your free bet is in: we win ✅. Change it in 🎲 Bets.",4500);
 }
 
 /* ---------- Tab bar ---------- */
@@ -170,10 +251,10 @@ window.srTab=setTab;
 function badges(){
  const room=API&&API.room(),r=G?G.round():{},ph=r.phase;
  const set=(k,v)=>{const b=bar.querySelector('[data-tab="'+k+'"]');let d=b.querySelector(".bd");if(!v){if(d)d.remove();return;}if(!d){d=document.createElement("span");d.className="bd";b.appendChild(d);}if(d.textContent!==String(v))d.textContent=v;};
- set("bets",tab!=="bets"&&room&&((ph==="bet"&&G.lockedFor(me())&&G.hasBet&&!G.hasBet())||ph==="settle")?"!":"");
+ set("bets",tab!=="bets"&&room&&((ph==="bet"&&G.lockedFor(me())&&!goldBet())||ph==="settle")?"!":"");
  set("home",tab!=="home"&&!room&&!soloOk?"!":"");
 }
-function draw(){drawNext();drawHome();tag();drawBetsTop();drawBuilds();badges();}
+function draw(){autoLock();autoFreeBet();drawStepper();drawNext();drawHome();tag();drawBetsTop();drawBuilds();badges();}
 
 /* ---------- Buttons ---------- */
 document.addEventListener("click",e=>{
@@ -211,7 +292,7 @@ function watch(){
  if(prev){
   if(now.room&&now.room!==prev.room){setTab("home");}
   else if(now.n>prev.n){setTab("play");if(API)API.toast("🎡 New game! Spin your wheel.");}
-  else if(now.locked&&!prev.locked&&room&&now.ph==="bet"&&!(G.hasBet&&G.hasBet())){setTimeout(()=>{if(tab==="play"){setTab("bets");}},1400);}
+  else if(now.locked&&!prev.locked&&room&&now.ph==="bet"&&!goldBet()){setTimeout(()=>{if(tab==="play"){setTab("bets");}},1400);}
   else if(now.ph==="settle"&&prev.ph!=="settle"&&prev.ph){setTab("bets");}
  }
  prev=now;
