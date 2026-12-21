@@ -81,14 +81,17 @@ chess.result=function(s){
 
 /* ================= Checkers =================
    Board: 64 squares, pieces only on dark squares ((r+c) odd). "r"/"b" men, "R"/"B" kings.
-   Red starts at the bottom and moves first. Captures are forced; a piece that captured keeps
-   jumping (s.chain = its square) until it can't. Reaching the far row crowns and ends the turn. */
+   Red starts at the bottom and moves first. Captures are forced unless the table was made with
+   forced jumps off (s.free = true). A piece that captured keeps jumping (s.chain = its square)
+   until it can't (or, with free jumps, until its player ends the turn). Reaching the far row
+   crowns and ends the turn. */
 const checkers={};
-checkers.init=function(){
+checkers.init=function(o){
  const b=Array(64).fill("");
  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r+c)%2===1){if(r<3)b[IDX(r,c)]="b";if(r>4)b[IDX(r,c)]="r";}
- return {b,t:"r",chain:-1};
+ const s={b,t:"r",chain:-1};if(o&&o.fj===false)s.free=true;return s;
 };
+const ckKeep=(s,n)=>{if(s.free)n.free=true;return n;};
 function ckDirs(p){if(p==="r")return [[-1,-1],[-1,1]];if(p==="b")return [[1,-1],[1,1]];return [[1,1],[1,-1],[-1,1],[-1,-1]];}
 function ckPiece(s,i){
  const b=s.b,p=b[i],[r,c]=RC(i),me=s.t,steps=[],jumps=[];
@@ -102,8 +105,11 @@ checkers.moves=function(s){
  if(s.chain>=0)return ckPiece(s,s.chain).jumps;
  let steps=[],jumps=[];
  s.b.forEach((p,i)=>{if(p&&p.toLowerCase()===s.t){const m=ckPiece(s,i);steps=steps.concat(m.steps);jumps=jumps.concat(m.jumps);}});
+ if(s.free)return jumps.concat(steps);
  return jumps.length?jumps:steps;
 };
+/* Free jumps only: stop a multi-jump early. */
+checkers.endTurn=function(s){return ckKeep(s,{b:s.b.slice(),t:s.t==="r"?"b":"r",chain:-1});};
 checkers.apply=function(s,m){
  const b=s.b.slice();let p=b[m.f];b[m.to]=p;b[m.f]="";
  const row=m.to>>3;let crowned=false;
@@ -111,10 +117,10 @@ checkers.apply=function(s,m){
  if(p==="b"&&row===7){b[m.to]="B";crowned=true;}
  if(m.x!=null){
   b[m.x]="";
-  const next={b,t:s.t,chain:m.to};
+  const next=ckKeep(s,{b,t:s.t,chain:m.to});
   if(!crowned&&ckPiece(next,m.to).jumps.length)return next;
  }
- return {b,t:s.t==="r"?"b":"r",chain:-1};
+ return ckKeep(s,{b,t:s.t==="r"?"b":"r",chain:-1});
 };
 checkers.result=function(s){return checkers.moves(s).length?null:(s.t==="r"?"b":"r");};
 
@@ -133,6 +139,28 @@ c4.result=function(s){
   for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]])if(at(r+dr,c+dc)===v&&at(r+2*dr,c+2*dc)===v&&at(r+3*dr,c+3*dc)===v)return v;}
  return b.every(Boolean)?"draw":null;
 };
+
+/* ================= Move lists =================
+   Tables keep every move so a takeback can rebuild the board. A move is stored compactly:
+   chess [f,to,p?], checkers [f,to] or "e" (end a free multi-jump), connect 4 the column number. */
+function replay(eng,o,list){
+ const S=[eng.init(o)];
+ for(const x of list){
+  const s=S[S.length-1];let n=null;
+  if(x==="e"&&eng.endTurn)n=eng.endTurn(s);
+  else if(typeof x==="number"){const m=eng.moves(s).find(m=>m.col===x);if(m)n=eng.apply(s,m);}
+  else if(Array.isArray(x)){const m=eng.moves(s).find(m=>m.f===x[0]&&m.to===x[1]);if(m)n=eng.apply(s,x[2]?Object.assign({},m,{p:x[2]}):m);}
+  if(!n)break;S.push(n);
+ }
+ return S;
+}
+/* How far back a takeback for `color` goes: to just before that color's last turn started.
+   Returns the number of moves to keep, or -1 if that color hasn't moved yet. */
+function undoTo(S,color){
+ for(let j=S.length-2;j>=0;j--){const s=S[j];if(s.t===color&&!(s.chain>=0))return j;}
+ return -1;
+}
+const games={replay,undoTo};
 
 /* ================= Cards ================= */
 const cards={};
@@ -189,5 +217,5 @@ cards.best=function(cs){
 };
 cards.handName=s=>HAND_NAMES[s[0]];
 
-root.HubGames={chess,checkers,c4,cards};
+root.HubGames={chess,checkers,c4,cards,games};
 })(typeof window!=="undefined"?window:globalThis);
