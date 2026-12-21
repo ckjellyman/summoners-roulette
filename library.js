@@ -32,7 +32,7 @@ const css=document.createElement("style");css.textContent=`
 .lib-row small{display:block;color:#9fb0c4;font-size:.74rem;line-height:1.3}
 .lib-count{font:600 .78rem system-ui;color:#9fb0c4;margin:2px 0 6px}
 `;document.head.appendChild(css);
-let ov=null,lane="",q="";
+let ov=null,lane="",q="",pickCb=null;
 function rows(){
  const words=norm(q).split(" ").filter(Boolean);
  return all.filter(x=>(!lane||x.lane===lane)&&words.every(w=>x.hay.includes(w)));
@@ -47,10 +47,11 @@ function mineHtml(){
  const b=window.srMyBuild&&window.srMyBuild();if(!b)return "";
  return '<button type="button" class="btn lib-mine" data-mine>📖 Your build: '+esc(b.pick)+'</button>';
 }
-function open(){
+function open(opts){
  if(ov)ov.remove();
+ pickCb=opts&&opts.onPick||null;
  ov=document.createElement("div");ov.className="mg-overlay lib-ov";
- ov.innerHTML='<div class="mg-card lib-card"><div class="mg-kicker">Summoner\'s Roulette</div><h2>📚 Build library</h2>'+mineHtml()+
+ ov.innerHTML='<div class="mg-card lib-card"><div class="mg-kicker">Summoner\'s Roulette</div><h2>'+(pickCb?'🎨 Pick your fun build':'📚 Build library')+'</h2>'+(pickCb?'<p class="mg-sub">Tap a build to make it yours this game. Then lock in.</p>':mineHtml())+
   '<input class="lib-search" type="search" placeholder="Search a build, champion, item or rune" value="'+esc(q)+'">'+
   '<div class="lib-lanes"><button type="button" data-l="" class="'+(lane?'':'on')+'">All</button>'+Object.entries(LANES).map(([k,v])=>'<button type="button" data-l="'+k+'" class="'+(lane===k?'on':'')+'">'+v+'</button>').join("")+'</div>'+
   '<div class="lib-count"></div><div class="lib-list"></div><div class="mg-row"><button class="btn secondary" type="button" data-x>Close</button></div></div>';
@@ -60,7 +61,9 @@ function open(){
   if(e.target===ov||e.target.closest("[data-x]")){ov.remove();ov=null;return;}
   if(e.target.closest("[data-mine]")){if(window.srOpenMyBuild)window.srOpenMyBuild();return;}
   const l=e.target.closest("[data-l]");if(l){lane=l.dataset.l;ov.querySelectorAll("[data-l]").forEach(b=>b.classList.toggle("on",b===l));drawList();return;}
-  const r=e.target.closest(".lib-row");if(r&&typeof showBuildGuide==="function")showBuildGuide(r.dataset.lane,r.dataset.label);
+  const r=e.target.closest(".lib-row");if(!r)return;
+  if(pickCb){const cb=pickCb;ov.remove();ov=null;cb(r.dataset.lane,r.dataset.label);return;}
+  if(typeof showBuildGuide==="function")showBuildGuide(r.dataset.lane,r.dataset.label);
  });
  drawList();
 }
