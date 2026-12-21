@@ -143,7 +143,9 @@ function drawBoard(){
  if(board._h!==h){board._h=h;board.innerHTML=h;}
 }
 /* A card counts as locked in only for the room's current game (round). */
-function roundN(){return (state.round&&state.round.n)||1;}
+/* The game the wheel is on. Once a game is over (results settling or paying out) the wheel has
+   already moved on to the next one, so nobody waits on results to spin. */
+function roundN(){const r=state.round||{};return (r.n||1)+(r.phase==="settle"||r.phase==="done"?1:0);}
 function isLocked(c){return !!(c&&c.locked&&c.lockedRound===roundN());}
 function addStep(id,wheel,result,fresh,carry){
  if(!room)return;

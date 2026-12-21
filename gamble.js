@@ -153,8 +153,23 @@ const TS={".sv":"timestamp"};
 const round=()=>{const r=S().round;return r&&r.n?r:Object.assign({n:1,phase:"pick"},r||{});};
 const onlineIds=()=>inRoom()?API.online():[me()];
 const card=id=>(S().current||{})[id]||null;
-const lockedFor=(id,r)=>{const c=card(id);return !!(c&&c.locked&&c.lockedRound===(r||round()).n);};
+/* 🏁 Results are separate from the wheel. Once a game is over (settling or paying out), the wheel is
+   already on the next game: wheelN() is the game you're spinning for, and the finished game's picks
+   are kept in round/cards so its payouts and challenges don't depend on what you spin next. */
+const settling=r=>["settle","done"].includes((r||round()).phase);
+const wheelN=()=>{const r=round();return r.n+(settling(r)?1:0);};
+const wph=()=>settling()?"pick":round().phase;
+const gameCard=id=>{const r=round();return settling(r)&&r.cards?(r.cards[id]||null):card(id);};
+const lockedFor=(id,r)=>{const c=card(id);return !!(c&&c.locked&&c.lockedRound===(r?r.n:wheelN()));};
 const lockedIds=()=>Object.keys(playerNames).filter(id=>lockedFor(id));
+/* Who played the game being settled. */
+const gameIds=()=>{const r=round();return settling(r)&&r.cards?Object.keys(r.cards):lockedIds();};
+/* Game over: save everyone's picks for the results, which frees the wheel for the next game. */
+function endGame(){
+ const r=round(),cards={};
+ lockedIds().forEach(id=>{const c=card(id);cards[id]={lock:c.lock||null,steps:c.steps||[],round:c.round||r.n,locked:true,lockedRound:r.n};});
+ return U({"round/phase":"settle","round/cards":cards});
+}
 const leader=()=>inRoom()?(S().leader||""):me();
 /* The host runs the round: the leader when online, otherwise the first player online. */
 function isHost(){
@@ -197,7 +212,7 @@ lockBtn.onclick=()=>{
  const r=round(),id=me(),lock=pending;
  if(!inRoom()&&!(loc.current[id]&&loc.current[id].steps))loc.current[id]={steps:[]};
  const snap={text:resultBox.textContent,btns:UNDO_BTNS.map(s=>{const b=$(s);return b?!b.classList.contains("hidden"):false;})};
- U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:r.n,["current/"+id+"/lock"]:lock});
+ U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:wheelN(),["current/"+id+"/lock"]:lock});
  clearPending();
  const t0=tokens();setTokens(t0+1);snap.tok=tokens()-t0;
  if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
@@ -221,7 +236,7 @@ function undoToast(lock,snap){
 function undoLock(lock,snap){
  const r=round(),id=me(),c=card(id);
  if(!c||!c.locked||!c.lock||c.lock.pick!==lock.pick)return;
- if(!["pick","bet"].includes(r.phase)){API.toast("Too late to undo: the game has started");return;}
+ if(!["pick","bet"].includes(wph())){API.toast("Too late to undo: the game has started");return;}
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
  voidMyProps(u);
  undoing=true;U(u);undoing=false;
@@ -246,7 +261,7 @@ function voidMyProps(u){
  (r.specs||[]).forEach((sp,i)=>{if(sp&&sp.id===me())u["round/voidp/p"+i]=true;});
 }
 function changePick(){
- const r=round(),id=me(),c=card(id);if(!c||!c.lock||!["pick","bet"].includes(r.phase))return;
+ const r=round(),id=me(),c=card(id);if(!c||!c.lock||!["pick","bet"].includes(wph()))return;
  const lock=c.lock,bets=r.bets||{},hasBets=Object.keys(bets).length>0;
  const u={["current/"+id+"/locked"]:false,["current/"+id+"/lockedRound"]:null,["current/"+id+"/lock"]:null};
  voidMyProps(u);
@@ -267,7 +282,7 @@ function enforceLock(){
  const L=lockedFor(me());
  if(L){
   ["#spinActiveWheel","#useReroll","#backToMain","#spinAgain","#flowNext"].forEach(s=>{const b=$(s);if(b)b.classList.add("hidden");});
-  const l=card(me()).lock||{},ph=round().phase;
+  const l=card(me()).lock||{},ph=wph();
   /* 🔓 Change my pick works any time before the game starts (bets get refunded); 📖 opens a Fun build's guide. */
   const canChange=["pick","bet"].includes(ph)&&!BACK_KINDS.includes(l.kind);
   const lh='<div class="gb-lockline">🔒 Locked in'+(l.pick?': '+esc(l.pick)+' <small style="color:#a09b8c">('+esc(KIND_LABEL[l.kind]||"")+")</small>":"")+'</div>'+
@@ -279,7 +294,7 @@ function enforceLock(){
   if(!busy&&resultBox.textContent.indexOf("🔒")<0)resultBox.textContent="🔒 Locked in. Good luck this game!";
  }else{
   lockBar.classList.add("hidden");
-  if(wasLocked===true&&!busy&&!undoing){goMain();resultBox.textContent=wentBack?"Back on the Main Wheel. Spin when you're ready.":"New game! Spin your wheel.";}
+  if(wasLocked===true&&!busy&&!undoing){goMain();resultBox.textContent=wentBack?"Back on the Main Wheel. Spin when you're ready.":settling()?"🏁 Last game's over. Spin for the next one whenever you're ready.":"New game! Spin your wheel.";}
   wentBack=false;
  }
  wasLocked=L;
@@ -299,12 +314,12 @@ skipBtn.onclick=()=>{
  clearPending();
  const r=round();
  if(!inRoom()&&!(loc.current[me()]&&loc.current[me()].steps))loc.current[me()]={steps:[]};
- U({["current/"+me()+"/locked"]:true,["current/"+me()+"/lockedRound"]:r.n,["current/"+me()+"/lock"]:{kind:"skip",pick:"Skipping the wheel",role:""}});
+ U({["current/"+me()+"/locked"]:true,["current/"+me()+"/lockedRound"]:wheelN(),["current/"+me()+"/lock"]:{kind:"skip",pick:"Skipping the wheel",role:""}});
  if(window.squadPost)window.squadPost("is skipping the wheel this game (just bets)","⏭ Skip");
  tick();
 };
 unskipBtn.onclick=()=>{
- const c=card(me()),ph=round().phase;if(!c||!c.lock||!BACK_KINDS.includes(c.lock.kind)||!BACK_PHASES.includes(ph))return;
+ const c=card(me()),ph=wph();if(!c||!c.lock||!BACK_KINDS.includes(c.lock.kind)||!BACK_PHASES.includes(ph))return;
  const kind=c.lock.kind,u={["current/"+me()+"/locked"]:false,["current/"+me()+"/lock"]:null,["current/"+me()+"/steps"]:null};
  if(kind==="team")u["round/teamOut/"+me()]=true;
  wentBack=true;U(u);goMain();
@@ -312,7 +327,7 @@ unskipBtn.onclick=()=>{
 };
 const BACK_KINDS=["skip","team"],BACK_PHASES=["pick","bet"];
 function drawSkip(){
- const L=lockedFor(me()),l=L?card(me()).lock||{}:{},ph=round().phase;
+ const L=lockedFor(me()),l=L?card(me()).lock||{}:{},ph=wph();
  skipBtn.classList.toggle("hidden",!(!L&&!busy&&ph==="pick"));
  unskipBtn.classList.toggle("hidden",!(L&&BACK_KINDS.includes(l.kind)&&BACK_PHASES.includes(ph)));
 }
@@ -443,7 +458,7 @@ function settle(){
  U({"round/outcome":out,"round/phase":"done"});
  if(window.squadPost)window.squadPost((out.win?"🏆 We won!":"💀 We lost.")+" Bets settled. 60 seconds to object.","🎲 Bets");
 }
-const lockedCount=()=>Math.max(1,lockedIds().length,Object.keys(round().bets||{}).length);
+const lockedCount=()=>Math.max(1,gameIds().length,Object.keys(round().bets||{}).length);
 /* 2 objections void a bet (1 if only two of you are playing). */
 function voided(k){
  const r=round();
@@ -492,14 +507,14 @@ function submitKda(fromRiot){
  const r=round(),v=id=>Math.max(0,Math.min(99,Math.round(Number(panel.querySelector(id).value)||0)));
  const k=fromRiot?fromRiot.k:v("#kdaK"),d=fromRiot?fromRiot.d:v("#kdaD"),a=fromRiot?fromRiot.a:v("#kdaA");
  if((r.kda||{})[me()])return;
- const c=card(me()),g=kdaGold(k,d,a,!!(r.outcome&&r.outcome.win),c&&c.lock);
+ const c=gameCard(me()),g=kdaGold(k,d,a,!!(r.outcome&&r.outcome.win),c&&c.lock);
  U({["round/kda/"+me()]:{k,d,a,gold:g.total,riot:!!fromRiot}});
  addGold(g.total,"K/D/A "+k+"/"+d+"/"+a+(fromRiot?" (from Riot)":""));
  if(window.squadPost)window.squadPost("went "+k+"/"+d+"/"+a+" and earned "+g.total+" gold","🏁 K/D/A");
 }
 function nextGame(){
  const r=round();
- if(!inRoom()){loc.current={};}
+ if(!inRoom()){for(const id in loc.current){const c=loc.current[id];if(!(c&&c.lockedRound===r.n+1))delete loc.current[id];}}
  U({round:{n:r.n+1,phase:"pick"}});
  if(window.squadPost)window.squadPost("started game "+(r.n+1)+". Spin your wheels!","👑 Leader");
 }
@@ -592,7 +607,7 @@ async function fetchResults(){
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
-  const picks={};for(const id in cm.squad){const c=card(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick,role:c.lock.role||"",rules:(c.steps||[]).filter(x=>/rule|bet|passed/i.test(x.wheel||"")).length};}
+  const picks={};for(const id in cm.squad){const c=gameCard(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick,role:c.lock.role||"",rules:(c.steps||[]).filter(x=>/rule|bet|passed/i.test(x.wheel||"")).length};}
   U({"round/match":cm,"round/auto":auto,["session/games/"+r.n]:{n:r.n,matchId:cm.matchId,end:cm.end,seconds:cm.seconds,win:cm.win,team:cm.team,squad:cm.squad,picks}});
   riotState={key,status:"ok"};
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
@@ -610,7 +625,7 @@ async function autoPoll(){
  try{
   const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
   await window.srResults.fetchMatch(ids,lv?lv.ts:r.opened?r.opened-5*60000:Date.now()-3*3600000);
-  if(["bet","play"].includes(round().phase)){U({"round/phase":"settle"});if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
+  if(["bet","play"].includes(round().phase)){endGame();if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
  }catch(e){}
  polling=false;
 }
@@ -643,21 +658,21 @@ function sweepAndNext(){
  const key=API.room()+":"+r.n;
  if(!swept[key]&&now()>(r.outcome.ts||0)+OBJECT_MS+20000){
   swept[key]=true;
-  const ids=new Set(lockedIds().concat(Object.keys(r.bets||{})));
+  const ids=new Set(gameIds().concat(Object.keys(r.bets||{})));
   ids.forEach(id=>{
    if(id===me())return;
    if(!(r.paid||{})[id]&&(r.bets||{})[id]){const {total,lines}=payoutFor(id);U({["round/paid/"+id]:{total,ts:TS,by:me()}});if(total)addGold(total,null,id);}
    const p=r.match&&(r.match.squad||{})[id];
-   if(p&&!(r.kda||{})[id]){const g=kdaGold(p.k,p.d,p.a,!!r.outcome.win,(card(id)||{}).lock);U({["round/kda/"+id]:{k:p.k,d:p.d,a:p.a,gold:g.total,riot:true}});addGold(g.total,null,id);}
+   if(p&&!(r.kda||{})[id]){const g=kdaGold(p.k,p.d,p.a,!!r.outcome.win,(gameCard(id)||{}).lock);U({["round/kda/"+id]:{k:p.k,d:p.d,a:p.a,gold:g.total,riot:true}});addGold(g.total,null,id);}
    const c=(r.chal||{})[id]||{};
    if(c.paid==null&&window.srResults){
-    const list=window.srResults.challenges(id,card(id),r.n,r.match),ans=c.ans||{};
+    const list=window.srResults.challenges(id,gameCard(id),r.n,r.match),ans=c.ans||{};
     if(list.length){const ok=list.filter(x=>x.status==="pass"||(x.status==="ask"&&ans[x.key])),gold=ok.reduce((n,x)=>n+(x.gold||CHAL_GOLD),0);
      U({["round/chal/"+id+"/paid"]:gold});if(gold)addGold(gold,null,id);}
    }
   });
  }
- if(now()>(r.outcome.ts||0)+OBJECT_MS+90000){
+ if(now()>(r.outcome.ts||0)+OBJECT_MS+25000){
   const nk="next:"+key;if(swept[nk])return;swept[nk]=true;
   nextGame();
  }
@@ -680,7 +695,7 @@ function autoKda(){
 /* Challenges: +75 gold for each one done. Riot checks what it can; you answer the rest. */
 function myChallenges(){
  const r=round(),R=window.srResults;if(!R)return [];
- return R.challenges(me(),card(me()),r.n,r.match);
+ return R.challenges(me(),gameCard(me()),r.n,r.match);
 }
 function chalBlock(r){
  const list=myChallenges();if(!list.length)return "";
@@ -744,7 +759,7 @@ const banBtn=document.createElement("button");banBtn.type="button";banBtn.classN
 actions.appendChild(banBtn);
 function banTarget(){
  const r=round();
- if((r.banned||{})[me()]||!["pick","bet"].includes(r.phase))return null;
+ if((r.banned||{})[me()]||!["pick","bet"].includes(wph()))return null;
  if(lockedFor(me())){const l=card(me()).lock;return l&&BAN_KINDS.includes(l.kind)?l:null;}
  return pending&&BAN_KINDS.includes(pending.kind)&&!busy?pending:null;
 }
@@ -807,7 +822,7 @@ function leadBar(r,host,on){
 function panelHtml(){
  const r=round(),host=isHost(),L=lockedFor(me()),b=myBets(),on=onlineIds();
  const lead=inRoom()?'<small>👑 Leader: '+esc(nameOf(leader())||"nobody")+(on.includes(leader())?'':' (offline)')+'</small>':'<small>Playing solo</small>';
- let h='<h3><span>🎲 Game '+r.n+'</span>'+lead+'</h3>'+leadBar(r,host,on);
+ let h='<h3><span>'+(settling(r)?'🏁 Game '+r.n+' results':'🎲 Game '+r.n)+'</span>'+lead+'</h3>'+leadBar(r,host,on);
  if(r.phase==="pick"){
   if(!L&&!lockedIds().length&&!inRoom())return "";
   const waiting=on.filter(id=>!lockedFor(id));
@@ -841,7 +856,7 @@ function panelHtml(){
   const rows=Object.keys(kda);
   if(rows.length)h+='<table class="gb-table"><tr><th>Player</th><th>K/D/A</th><th>Gold</th><th>🎯</th></tr>'+rows.map(id=>{const x=kda[id];return '<tr><td>'+esc(nameOf(id))+'</td><td>'+x.k+'/'+x.d+'/'+x.a+(x.riot?' <small title="From Riot">📡</small>':'')+'</td><td class="gb-gold">+'+x.gold+'</td><td>'+(((r.chal||{})[id]||{}).paid!=null?'<span class="gb-gold">+'+r.chal[id].paid+'</span>':'…')+'</td></tr>';}).join("")+'</table>';
   h+=chalBlock(r);
-  if(inRoom()&&r.outcome)h+='<p class="gb-tally">⏭ Next game starts by itself in <b class="gb-count" data-until="'+((r.outcome.ts||0)+OBJECT_MS+90000)+'"></b>.</p>';
+  if(inRoom()&&r.outcome)h+='<p class="gb-tally">⏭ Bets for the next game open in <b class="gb-count" data-until="'+((r.outcome.ts||0)+OBJECT_MS+25000)+'"></b>. The wheel is already open: spin any time.</p>';
   h+='<div class="gb-actions"><button class="btn secondary" data-act="feedback" type="button">😃 Rate this game</button><button class="btn secondary" data-act="stats" type="button">📊 Session stats</button><button class="btn secondary" data-act="recap" type="button">🏆 Recap</button>'+'</div>';
  }
  if(inRoom()&&leader()&&!on.includes(leader())&&leader()!==me())h+='<div class="gb-actions"><button class="btn secondary small" data-act="lead" type="button">👑 Make me leader</button></div>';
@@ -883,7 +898,7 @@ panel.addEventListener("click",e=>{
  if(a==="place")placeBets();
  if(a==="open")openBets();
  if(a==="close"){U({"round/phase":"play","round/closed":TS});if(window.squadPost)window.squadPost("closed the bets. GLHF!","👑 Leader");}
- if(a==="over"){U({"round/phase":"settle"});fetchResults();}
+ if(a==="over"){endGame();fetchResults();}
  if(a==="riot")fetchResults();
  if(a==="chal")collectChallenges();
  if(a==="dodge"&&confirm("Lobby dodged? Bets get refunded and anyone whose lane changed can respin."))dodge();

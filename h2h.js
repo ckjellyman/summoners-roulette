@@ -22,7 +22,8 @@ const STATS={
 const AMTS=[50,100,250],OFFER_MS=120000;
 const all=()=>(API.room()&&API.state().h2h)||{};
 const roundN=()=>G.round().n;
-const open=()=>["pick","bet"].includes(G.round().phase);
+/* Offers are for the game being picked; once a game is over that's already the next one. */
+const open=()=>["pick","bet","settle","done"].includes(G.round().phase);
 
 const css=`
 .h2h-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #1b2a3d}
