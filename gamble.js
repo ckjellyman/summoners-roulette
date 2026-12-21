@@ -50,6 +50,7 @@ const css=`
    then the small extras (skip, banned, solo gamble) on their own line. */
 .flow-actions::after{content:"";flex-basis:100%;height:0;order:5}
 .flow-actions #lockIn{order:-2;width:340px;max-width:100%;margin:0 max(0px,calc((100% - 340px)/2));font-size:1.1rem;padding:14px 18px}
+.flow-actions #wheelBuild{order:-1;width:340px;max-width:100%;margin:0 max(0px,calc((100% - 340px)/2));font-size:1rem;padding:12px 16px}
 .flow-actions #backToMain,.flow-actions #unskipWheel{order:1}.flow-actions #useReroll{order:2}.flow-actions #spinAgain{order:3}
 .flow-actions #skipWheel,.flow-actions #champBanned,.flow-actions #soloGamble{order:9;font-size:.72rem;padding:6px 10px;opacity:.85}
 .gb-betbanner{position:fixed;top:0;left:0;right:54px;z-index:1045;padding:12px 14px;border:0;border-bottom-right-radius:14px;border-bottom:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:800 1rem system-ui;cursor:pointer;box-shadow:0 6px 18px #000a;animation:chPulse 1.6s ease-in-out 3}
@@ -591,7 +592,7 @@ async function fetchResults(){
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
-  const picks={};for(const id in cm.squad){const c=card(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick};}
+  const picks={};for(const id in cm.squad){const c=card(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick,role:c.lock.role||"",rules:(c.steps||[]).filter(x=>/rule|bet|passed/i.test(x.wheel||"")).length};}
   U({"round/match":cm,"round/auto":auto,["session/games/"+r.n]:{n:r.n,matchId:cm.matchId,end:cm.end,seconds:cm.seconds,win:cm.win,team:cm.team,squad:cm.squad,picks}});
   riotState={key,status:"ok"};
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
@@ -924,14 +925,24 @@ function myBuild(){
  try{const l=JSON.parse(localStorage.getItem(lastFunKey(me()))||"null");if(l&&Date.now()-l.ts<3*3600000)return l;}catch(e){}
  return null;
 }
-const buildBtn=document.createElement("button");buildBtn.type="button";buildBtn.id="myBuildOpen";buildBtn.className="btn small hidden";buildBtn.textContent="📖 My build";
-buildBtn.onclick=()=>{const b=myBuild();const A={"AP MF":"AP Miss Fortune","AP Blitz":"AP Blitzcrank"};if(b&&typeof showBuildGuide==="function")showBuildGuide(b.role,A[b.pick]||b.pick);};
+/* Top button: 📚 Builds opens the whole build library (library.js), with your current build pinned first. */
+const openMine=()=>{const b=myBuild();const A={"AP MF":"AP Miss Fortune","AP Blitz":"AP Blitzcrank"};if(b&&typeof showBuildGuide==="function")showBuildGuide(b.role,A[b.pick]||b.pick);};
+window.srMyBuild=myBuild;window.srOpenMyBuild=openMine;
+const buildBtn=document.createElement("button");buildBtn.type="button";buildBtn.id="myBuildOpen";buildBtn.className="btn small";buildBtn.textContent="📚 Builds";
+buildBtn.onclick=()=>{if(window.srLibrary)window.srLibrary.open();else openMine();};
 {const gs=$("#goldStatus");if(gs)gs.insertAdjacentElement("afterend",buildBtn);}
-function drawBuildBtn(){const b=myBuild();buildBtn.classList.toggle("hidden",!b);if(b)buildBtn.title=b.pick;}
+/* The same button right under the wheel, next to Lock In, once the fun wheel has picked your build. */
+const wheelBuild=document.createElement("button");wheelBuild.type="button";wheelBuild.id="wheelBuild";wheelBuild.className="btn hidden";wheelBuild.onclick=openMine;
+{const fa=document.querySelector(".flow-actions");if(fa)fa.prepend(wheelBuild);}
+function drawBuildBtn(){const b=myBuild();
+ const c=card(me()),lockedFun=lockedFor(me())&&c&&c.lock&&c.lock.kind==="fun";
+ const show=!!b&&!busy&&(lockedFun||(currentWheelKind==="fun"&&currentWheelRole===b.role));
+ wheelBuild.classList.toggle("hidden",!show);
+ if(show){const t="📖 Show my build guide";if(wheelBuild.textContent!==t)wheelBuild.textContent=t;}}
 {const prev=window.handleResult;window.handleResult=function(label){
  if(currentWheelKind==="fun"&&currentWheelRole){try{localStorage.setItem(lastFunKey(me()),JSON.stringify({role:currentWheelRole,pick:label,ts:Date.now()}));}catch(e){}}
  const r=prev.apply(this,arguments);drawBuildBtn();return r;};}
-API.onChange(drawBuildBtn);setInterval(drawBuildBtn,5000);$("#playerSelect").addEventListener("change",drawBuildBtn);drawBuildBtn();
+API.onChange(drawBuildBtn);setInterval(drawBuildBtn,1000);$("#playerSelect").addEventListener("change",drawBuildBtn);drawBuildBtn();
 /* 📊 Session stats: every game this session that was pulled from Riot, added up per player. */
 const ROLE_N={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};
 function sessionGames(){return Object.values((S().session||{}).games||{}).filter(g=>g&&g.squad).sort((a,b)=>a.n-b.n);}
@@ -963,12 +974,18 @@ function statsHtml(){
   return esc(nameOf(id))+': '+esc(p.champion)+(pk&&pk.kind==="fun"?' <small>('+esc(pk.pick)+')</small>':'')+' '+p.k+'/'+p.d+'/'+p.a+(p.role?' <small>'+(ROLE_N[p.role]||p.role)+'</small>':'');}).join(" · ")+'</p>').join("")+'</details>';
  return h+'<div class="mg-row"><button class="btn" data-sx type="button">Close</button></div>';
 }
-function openStats(){
- const o=document.createElement("div");o.className="mg-overlay";o.innerHTML='<div class="mg-card ss-card">'+statsHtml()+'</div>';
- document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-sx]"))o.remove();});
+/* 📊 Stats: this session, with a tab over to 📈 All-time (stats.js). No games yet this session? Straight to All-time. */
+const STAT_TABS=on=>'<div class="st-tabs"><button type="button" data-tab="s" class="'+(on==="s"?"on":"")+'">📊 This session</button><button type="button" data-tab="a" class="'+(on==="a"?"on":"")+'">📈 All-time</button></div>';
+window.srStatTabs=STAT_TABS;
+function openStats(force){
+ if(force!==true&&!sessionGames().length&&window.srStats){window.srStats.open();return;}
+ const o=document.createElement("div");o.className="mg-overlay";o.innerHTML='<div class="mg-card ss-card">'+STAT_TABS("s")+statsHtml()+'</div>';
+ document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-sx]"))o.remove();
+  const t=e.target.closest("[data-tab]");if(t&&t.dataset.tab==="a"&&window.srStats){o.remove();window.srStats.open();}});
 }
+window.srOpenSessionStats=()=>openStats(true);
 {const st=document.createElement("style");st.textContent=".mg-card.ss-card{width:min(100%,760px)}.gb-scroll{overflow-x:auto}.ss-table td,.ss-table th{white-space:nowrap;padding:4px 6px}.ss-card details{text-align:left;margin-top:8px;color:#c9c2b0}";document.head.appendChild(st);}
-const statsBtn=document.createElement("button");statsBtn.type="button";statsBtn.id="statsOpen";statsBtn.className="btn secondary small";statsBtn.textContent="📊 Session stats";statsBtn.onclick=openStats;
+const statsBtn=document.createElement("button");statsBtn.type="button";statsBtn.id="statsOpen";statsBtn.className="btn secondary small";statsBtn.textContent="📊 Stats";statsBtn.onclick=openStats;
 {const gs=$("#goldStatus");if(gs)gs.insertAdjacentElement("afterend",statsBtn);}
 /* 🎲 Count rerolls used this session (for the recap). */
 {const rb=$("#useReroll");let before=null;

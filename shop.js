@@ -33,6 +33,8 @@ const css=`
 #shopOpen{margin-left:6px}
 .sr-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0}
 .sr-tools .btn{margin-left:0!important}
+.sr-tools #myBuildOpen{padding:10px 22px;font-size:.95rem}
+.sr-more{margin-top:2px}
 .mg-card.sh-card{width:min(100%,520px);text-align:left}
 .sh-gold{font:800 1.05rem system-ui;color:#f1d99a}
 .sh-sec{margin:14px 0 6px;font:800 .75rem system-ui;letter-spacing:.08em;text-transform:uppercase;color:#0ac8b9}
@@ -333,11 +335,20 @@ function drawFab(){
  btn.classList.toggle("mini",scrollY>450);
 }
 addEventListener("scroll",drawFab,{passive:true});setInterval(drawFab,1500);drawFab();
-/* Shop, Feedback and Live game sit together on one row under your gold. */
+/* One short row under your gold: 📚 Builds (the one you need most) and ⋯ More, which opens
+   Stats, Recap, Feedback, Live game and Emote. Once your game is live, 📺 LIVE moves up next to Builds. */
 const gs=document.getElementById("goldStatus");
 if(gs){
  const row=document.createElement("div");row.className="sr-tools";gs.insertAdjacentElement("afterend",row);
- [document.getElementById("myBuildOpen"),document.getElementById("liveOpen"),document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen")].forEach(x=>{if(x)row.appendChild(x);});
+ const more=document.createElement("div");more.className="sr-tools sr-more hidden";row.insertAdjacentElement("afterend",more);
+ const mb=document.createElement("button");mb.type="button";mb.id="srMoreBtn";mb.className="btn secondary small";mb.textContent="⋯ More";
+ mb.onclick=()=>{more.classList.toggle("hidden");mb.textContent=more.classList.contains("hidden")?"⋯ More":"✕ Less";};
+ const b=document.getElementById("myBuildOpen");if(b)row.appendChild(b);
+ [document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen"),document.getElementById("liveOpen")].forEach(x=>{if(x)more.appendChild(x);});
+ row.appendChild(mb);
+ const live=document.getElementById("liveOpen");
+ const placeLive=()=>{if(!live)return;const want=live.classList.contains("found")?row:more;if(live.parentElement!==want){if(want===row)row.insertBefore(live,mb);else more.appendChild(live);}};
+ setInterval(placeLive,1000);
 }
 
 API.onChange(()=>{landHits();followUp();ownLaneChoice();enforceLane();draw();});
