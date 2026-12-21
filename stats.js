@@ -8,7 +8,7 @@ const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com",STORE=DB+"/ro
 const API=window.squadAPI,G=window.srGamble;
 const nameOf=id=>(typeof playerNames!=="undefined"&&playerNames[id])||id;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const KINDS={fun:"🎨 Fun Builds",low:"🥴 Low Mastery",top:"⭐ My Mains",jackpot:"🎰 Jackpot",rule:"📜 Rules Wheel",choice:"🎁 Friend's Choice",skip:"⏭ Skipped the wheel"};
+const KINDS={fun:"🎨 Fun Builds",low:"🥴 Low Mastery",top:"⭐ My Mains",jackpot:"🎰 Jackpot",rule:"📜 Rules Wheel",choice:"🎁 Friend's Choice",skip:"⏭ Skipped the wheel",unknown:"❔ Wheel not recorded"};
 const ROLES={TOP:"🛡️ Top",JUNGLE:"🌲 Jungle",MIDDLE:"✨ Mid",MID:"✨ Mid",BOTTOM:"🏹 ADC",ADC:"🏹 ADC",UTILITY:"💚 Support",SUPPORT:"💚 Support"};
 const roleName=r=>ROLES[String(r||"").toUpperCase()]||"❔ Unknown";
 
@@ -27,14 +27,16 @@ function compact(g,room){
  return {end:g.end||0,seconds:g.seconds||null,win:!!g.win,room:room||"",p};
 }
 async function save(games,room){
+ let ok=true;
  for(const g of Object.values(games||{})){
   if(!g||!g.matchId||!g.squad)continue;
   const k=safeKey(g.matchId);if(synced[k])continue;
   const rec=compact(g,room);if(!Object.keys(rec.p).length)continue;
-  try{const r=await fetch(STORE+"/"+k+".json",{method:"PATCH",body:JSON.stringify(rec)});if(!r.ok)continue;}catch(e){continue;}
+  try{const r=await fetch(STORE+"/"+k+".json",{method:"PATCH",body:JSON.stringify(rec)});if(!r.ok){ok=false;continue;}}catch(e){ok=false;continue;}
   synced[k]=1;cache=null;
  }
  try{localStorage.setItem(SYNC_KEY,JSON.stringify(synced));}catch(e){}
+ return ok;
 }
 function saveCurrent(){if(G&&G.session)save((G.session()||{}).games,API&&API.room()||"solo");}
 async function backfill(){
