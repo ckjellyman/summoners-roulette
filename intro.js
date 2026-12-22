@@ -4,19 +4,26 @@
 const KEY="srIntroSeen";
 let seen=true;try{seen=!!localStorage.getItem(KEY);}catch(e){}
 const STEPS=[
- {tab:"home",sel:".sr-tabbar",top:true,k:"Welcome to Summoner's Roulette",h:"👋 A quick tour",b:"<p>Every League game, a wheel picks a challenge for you: a fun build, a low-mastery champ, a rule to play by. You bet gold on how it goes and mess with your friends.</p><p><b>The bar at the bottom</b> switches screens: 🏠 Home, 🎡 Wheel, 🎲 Bets, 🎮 Games, 📚 Builds.</p>"},
- {tab:"home",sel:".sr-next",k:"🏠 Home",h:"👉 What to do now",b:"<p>This card always tells you the next step, with one big button for it. Not sure what to do? Look here.</p><p>The site also switches screens by itself: after you lock in it opens Bets, and when the game ends it shows the results.</p>"},
- {tab:"home",sel:".sq-bar",k:"🏠 Home",h:"👥 Play with friends",b:"<p>One person taps <b>Create a room</b> and sends the 4-letter code. Everyone else types it and taps <b>Join room</b>.</p><p>In a room you see each other's spins, bet on the same game, and can sabotage each other.</p>"},
- {tab:"home",sel:".sr-home",k:"🏠 Home",h:"🧰 Everything else",b:"<p>The tab bar has the big four: Wheel, Bets, Games and Builds. Everything else is a tile under <b>More</b> on Home: Shop, Duels, Counters &amp; Duos, Live game, Stats, Recap, Achievements, Feedback and Settings.</p>"},
- {tab:"play",sel:".built-wheel-area",k:"🎡 Wheel",h:"Spin for your challenge",b:"<ul><li>Spin the <b>Main Wheel</b>. It sends you to the Fun Builds, Low Mastery, Rules or Jackpot wheel</li><li>Pick your lane, spin again, then tap <b>🔒 Lock in</b></li><li>Don't like it? <b>↻ Reroll</b> (5 per night). Champ banned? Free respin</li><li><b>Top-left of the wheel:</b> change the odds (Balanced, Chaos, Picks, Mains, Custom)</li></ul>"},
- {tab:"bets",sel:".gb-panel,.sr-betstop",k:"🎲 Bets",h:"💰 Gold, bets and the Shop",b:"<ul><li>Bets open when the first person locks in and close when the game goes live</li><li>Free \"Do we win?\" bet, plus two predictions up to 250 gold each</li><li>Riot settles everything after the game. You don't press anything</li><li><b>🛒 Shop:</b> rerolls, a free build pick, sabotage (force a rule, pick their lane, rig their wheel) and cosmetics</li></ul>"},
- {tab:"games",sel:"#pregameHub",k:"🎮 Games",h:"While you wait for the queue",b:"<ul><li>Party games: 🎭 Imposter, ⚡ Reroll Rumble</li><li>⚔️ <b>Duels &amp; bets:</b> challenge a friend to a minigame, or bet them gold or a rule on kills, CS, damage…</li><li>Card tables (blackjack, poker) and board games (chess, checkers, Connect 4)</li><li>Win to climb the hub leaderboard</li></ul>"},
- {tab:"builds",sel:".sr-builds",k:"📚 Builds",h:"Build guides and champ select",b:"<ul><li><b>📖 Your build</b>: items, runes and how to play your fun build</li><li><b>🔎 Every fun build</b>, searchable</li><li><b>🎨 Pick your own</b> instead of spinning (free)</li><li><b>🧭 Counters &amp; Duos</b> for champ select</li></ul>"},
- {tab:"home",sel:".th-pick",top:true,k:"Last thing",h:"⚙️ Settings",b:"<p>Top-right corner: switch who you are, the wheel sound, the look, your 🏆 achievements, and this tutorial again.</p><p>📊 Stats keeps every game forever: wins, K/D/A, roles and which wheels you win on.</p>"}
+ {tab:"home",sel:".sr-tabbar",k:"Welcome to Summoner's Roulette",h:"👋 A quick tour",b:"<p>Every League game, a wheel picks a challenge for you: a fun build, a low-mastery champ, a rule to play by. You bet gold on how it goes and mess with your friends.</p><p><b>The bar at the bottom</b> (lit up) switches screens: 🏠 Home, 🎡 Wheel, 🎲 Bets, 🎮 Games, 📚 Builds.</p>"},
+ {tab:"home",sel:".sq-bar",k:"🏠 Home",h:"👥 Play with friends",b:"<p>Start here. One person taps <b>Create a room</b> and sends the 4-letter code. Everyone else types it and taps <b>Join room</b>.</p>"},
+ {tab:"home",sel:".sr-who",fb:".sr-stepper",k:"🏠 Status",h:"👀 What everyone's doing",b:"<p>Once you're in a room, <b>this row at the top</b> shows every friend's status on every screen: ⏳ deciding, 🎡 spinning, 🔒 locked in, ⏭ no wheel, ⚔️ in game, ♟️ playing chess…</p><p>Tap any name to see it in full. Tap <b>your own (✎)</b> to tell everyone you're 🔍 in queue, 🍕 BRB, 🙋 need one more or 💤 done for tonight.</p>"},
+ {tab:"home",sel:".sr-next",k:"🏠 Home",h:"👉 What to do now",b:"<p><b>This card</b> always tells you the next step, with one big button for it. Lost? Look here.</p><p>The site switches screens by itself at the big moments: lock in → Bets, game over → results.</p>"},
+ {tab:"play",sel:".sr-steps",k:"🎡 Wheel",h:"🪜 Step by step",b:"<p><b>The steps at the top of the Wheel screen</b> show where you are in this game: Spin → Lock in → Champ select → In game → Results. The glowing one is now. Tap a step to jump to it.</p>"},
+ {tab:"play",sel:".sr-choose",fb:".built-wheel-area",k:"🎡 Wheel",h:"🧭 Three ways to play",b:"<ul><li><b>🎡 Spin the wheel</b> for a fun build, low-mastery champ, rule or jackpot</li><li><b>🎨 Pick a fun build</b> yourself, free</li><li><b>⏭ Just play</b>: no wheel this game. You still bet, see the live game and play the minigames</li></ul>"},
+ {tab:"play",sel:".built-wheel-area",k:"🎡 Wheel",h:"Spin for your challenge",b:"<ul><li>The Main Wheel sends you to the Fun Builds, Low Mastery, Rules or Jackpot wheel</li><li>Pick your lane, spin again, then <b>🔒 Lock in</b> (it locks itself after 40 seconds)</li><li>Don't like it? <b>↻ Reroll</b>. Champ banned? Free respin</li><li><b>Top-left of the wheel:</b> change the odds</li></ul>"},
+ {tab:"play",sel:".sr-ch",k:"🎡 Champ select",h:"🧭 Counters & Duos",b:"<p><b>This button, always at the top of the Wheel</b>, opens counters for any champ and the best bot lane partners. Use it in champ select.</p>"},
+ {tab:"bets",sel:'.sr-tabbar [data-tab="bets"],.gb-panel',k:"🎲 Bets",h:"💰 Betting on your game",b:"<ul><li>Bets open when the first person locks in and close when the game goes live</li><li>A free \"Do we win?\" bet is placed for you, plus two predictions up to 250 gold each</li><li>Riot settles everything after the game. You don't press anything</li></ul>"},
+ {tab:"bets",sel:".sr-betstop",k:"🎲 Bets",h:"🛒 The Shop",b:"<p><b>This button</b> opens the Shop: rerolls, a free build pick, sabotage (force a rule, pick their lane, rig their wheel) and cosmetics.</p>"},
+ {tab:"games",sel:'.sr-tabbar [data-tab="games"],#pregameHub .hub-roster,#pregameHub .hub-head',k:"🎮 Games",h:"While you wait for the queue",b:"<ul><li>Party games: 🎭 Imposter, 🧠 Trivia, ⚡ Reroll Rumble</li><li>⚔️ Duels and head-to-head bets</li><li>Blackjack, poker, chess, checkers and Connect 4 with clocks, undo and drag-to-move</li></ul>"},
+ {tab:"builds",sel:'.sr-tabbar [data-tab="builds"],.sr-builds',k:"📚 Builds",h:"Build guides",b:"<ul><li><b>📖 Your build</b>: items, runes and how to play it</li><li><b>🔎 Every fun build</b>, searchable</li><li><b>🎨 Pick your own</b> instead of spinning</li><li><b>🧭 Counters &amp; Duos</b></li></ul>"},
+ {tab:"home",sel:".sr-tiles",k:"🏠 Home",h:"🧰 Everything else",b:"<p><b>These tiles at the bottom of Home</b>: Shop, Duels, Counters &amp; Duos, Live game, Stats (every game forever), Recap, Achievements, Feedback, this Tutorial and Settings.</p>"},
+ {tab:"home",sel:".th-pick",k:"Last thing",h:"⚙️ Settings",b:"<p><b>Top-right corner</b>: switch who you are, the wheel sound, the look, your 🏆 achievements, and this tutorial again.</p>"}
 ];
 const css=`
 .in-dim{position:fixed;inset:0;z-index:1150;background:rgba(3,6,12,.72)}
 .ch-fab.in-hl,.sr-tabbar.in-hl,.th-pick.in-hl{position:fixed!important}
+.sr-stepper.in-hl{position:sticky!important}
+.in-lift{z-index:1151!important}
 .in-card.top{top:16px;bottom:auto}
 .in-hl{position:relative;z-index:1151!important;border-radius:14px;box-shadow:0 0 0 4px #ffe08a,0 0 30px #ffd25a}
 .in-card{position:fixed;left:50%;bottom:16px;z-index:1152;width:min(92vw,420px);transform:translateX(-50%);padding:18px 18px 14px;border:2px solid #c8aa6e;border-radius:16px;background:linear-gradient(155deg,#17243a,#09111e);box-shadow:0 0 35px rgba(10,200,185,.3),0 20px 60px #000b;color:#f0e6d2;animation:fbUp .3s ease-out}
@@ -28,19 +35,27 @@ const css=`
 .in-row{display:flex;justify-content:space-between;align-items:center}
 .in-skip{border:none;background:none;color:#a09b8c;font-weight:700;cursor:pointer;padding:6px 0}
 @keyframes fbUp{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translateX(-50%)}}`;
-let i=0,dim,card,hl=null;
-function done(){try{localStorage.setItem(KEY,"1");}catch(e){}if(hl)hl.classList.remove("in-hl");hl=null;dim.remove();card.remove();dim=card=null;}
+let i=0,dim,card,hl=[],lift=[];
+function unmark(){hl.forEach(e=>e.classList.remove("in-hl"));lift.forEach(e=>e.classList.remove("in-lift"));hl=[];lift=[];}
+function done(){try{localStorage.setItem(KEY,"1");}catch(e){}unmark();dim.remove();card.remove();dim=card=null;}
+const vis=e=>e&&e.getClientRects().length>0;
+/* Fixed or sticky bars (top bar, tab bar, ⚙️) never scroll away. */
+const pinned=e=>{for(let x=e;x&&x!==document.body;x=x.parentElement){const p=getComputedStyle(x).position;if(p==="fixed"||p==="sticky")return x;}return null;};
 function show(){
- const s=STEPS[i];if(hl)hl.classList.remove("in-hl");
+ const s=STEPS[i];unmark();
  if(s.tab&&window.srTab)window.srTab(s.tab);
- hl=document.querySelector(s.sel);
- if(hl){hl.classList.add("in-hl");
-  /* Bring it to the top of the screen so the card at the bottom doesn't cover it (fixed bars are always in view). */
-  if(getComputedStyle(hl).position!=="fixed"){const r=hl.getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-70),behavior:"smooth"});}}
- card.classList.toggle("top",!!s.top);
+ let els=[...document.querySelectorAll(s.sel)].filter(vis);
+ if(!els.length&&s.fb)els=[...document.querySelectorAll(s.fb)].filter(vis);
+ els.forEach(e=>{e.classList.add("in-hl");hl.push(e);const p=pinned(e);if(p&&p!==e){p.classList.add("in-lift");lift.push(p);}});
+ /* Scroll the first part that moves with the page to just under the top bar; put the card where it won't cover it. */
+ const main=els.find(e=>!pinned(e)),head=document.querySelector(".sr-stepper"),hh=head?head.getBoundingClientRect().height:0;
+ if(main){const r=main.getBoundingClientRect();window.scrollTo({top:Math.max(0,window.scrollY+r.top-hh-12),behavior:"smooth"});}
+ const onlyBottom=els.length&&els.every(e=>{const p=pinned(e);return p&&p.getBoundingClientRect().top>innerHeight/2;});
+ card.classList.toggle("top",!!onlyBottom);
  card.innerHTML='<div class="k">'+s.k+'</div><h2>'+s.h+'</h2>'+s.b+'<div class="in-dots">'+STEPS.map((_,j)=>'<i class="'+(j===i?'on':'')+'"></i>').join("")+'</div>'+
-  '<div class="in-row">'+(i<STEPS.length-1?'<button class="in-skip" type="button">Skip</button>':'<span></span>')+'<button class="btn" type="button" id="inNext">'+(i<STEPS.length-1?'Next':"Let's go")+'</button></div>';
- const sk=card.querySelector(".in-skip");if(sk)sk.onclick=done;
+  '<div class="in-row">'+(i>0?'<button class="in-skip" type="button" id="inBack">← Back</button>':'<button class="in-skip" type="button" id="inSkip">Skip</button>')+(i>0&&i<STEPS.length-1?'<button class="in-skip" type="button" id="inSkip">Skip</button>':'')+'<button class="btn" type="button" id="inNext">'+(i<STEPS.length-1?'Next':"Let's go")+'</button></div>';
+ const sk=card.querySelector("#inSkip");if(sk)sk.onclick=done;
+ const bk=card.querySelector("#inBack");if(bk)bk.onclick=()=>{i--;show();};
  card.querySelector("#inNext").onclick=()=>{i++;if(i>=STEPS.length)done();else show();};
 }
 function start(){

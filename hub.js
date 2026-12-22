@@ -150,7 +150,7 @@ function rosterHtml(){
  const G=window.srGamble;
  return '<div class="hub-wait hub-roster"><b>👥 Who\'s doing what</b>'+on.map(id=>{
   const acts=activities(id);
-  let idle="";if(!acts.length){const l=G&&G.lockedFor&&G.lockedFor(id)?((G.lockOf&&G.lockOf(id))||{}):null;idle=l?'🔒 Locked in'+(l.pick?': '+esc(l.pick):''):'🎡 On the wheel · free to play';}
+  let idle="";if(!acts.length){const l=G&&G.lockedFor&&G.lockedFor(id)?((G.lockOf&&G.lockOf(id))||{}):null;idle=window.srStatus?(x=>x.ic+' '+esc(x.t))(window.srStatus(id)):l?'🔒 Locked in'+(l.pick?': '+esc(l.pick):''):'🎡 On the wheel · free to play';}
   return '<div class="hr-p"><div class="hr-n">'+(window.srCosName?window.srCosName(id,esc(nameOf(id))):esc(nameOf(id)))+(id===me()?' <small>(you)</small>':'')+'</div><div class="hr-a">'+
    (acts.length?acts.sort((x,y)=>(y.here?1:0)-(x.here?1:0)).map(a=>'<div class="hr-row'+(a.here?' hr-here':'')+'"><span>'+(a.here?'<em class="hr-dot">● '+(id===me()?'You\'re in':'In')+' now</em> ':'')+a.t+(a.s?' <small>· '+esc(a.s)+'</small>':'')+'</span>'+(id===me()&&!/Play|Open/.test(a.b)?'':a.b)+'</div>').join(""):'<div class="hr-row hr-idle"><span>'+idle+'</span></div>')+'</div></div>';}).join("")+'</div>';
 }
