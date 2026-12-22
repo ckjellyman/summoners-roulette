@@ -169,9 +169,7 @@ function draw(){
  /* Who's up for what */
  const groups={};for(const id in w)(groups[w[id]]=groups[w[id]]||[]).push(nameOf(id));
  h+=rosterHtml();
- h+='<div class="hub-wait"><b>Looking to play</b> <small class="hub-note">Tap one so the room knows. Tap again to stop.</small><div class="hub-chips">'+
-  Object.entries(WAIT).map(([k,v])=>'<button type="button" class="hub-chip'+(mine===k?' on':'')+'" data-wait="'+k+'">'+v+(groups[k]?' · '+groups[k].length:'')+'</button>').join("")+'</div>'+
-  '</div>';
+ /* "Looking to play" is gone: the 👥 status row at the top does that now (tap your name → 🎮 Up for a game). */
  /* Leaderboard full width under the room info, then the games grouped by kind. */
  h+=board();
  let bh='';
@@ -195,7 +193,10 @@ function draw(){
  }
  h+='<div class="hub-sec">🎉 Party games</div><div class="hub-grid">'+(window.hubParty?window.hubParty.cardsHtml():'')+(window.srRumbleCard?window.srRumbleCard():'')+
   (window.srH2H?window.srH2H.cardHtml():'')+'</div>';
- h+='<div class="hub-sec">🃏 Card tables</div><div class="hub-grid">'+(window.hubCards?window.hubCards.cardsHtml():'')+'</div>';
+ const SG=window.srSoloGamble,tk=SG?SG.tokens():0;
+ const solo='<div class="hub-card"><h3>🎲 Solo gamble</h3><p>Bet gold or a reroll on a quick game of chance. You earn a token each time you lock in (up to 3).</p>'+
+  '<div class="hub-row"><span>🎟 '+tk+' token'+(tk===1?'':'s')+'</span><button class="btn small" type="button" data-solo'+(tk?'':' disabled')+'>'+(tk?'Gamble':'No tokens yet')+'</button></div></div>';
+ h+='<div class="hub-sec">🃏 Cards &amp; gambling</div><div class="hub-grid">'+(window.hubCards?window.hubCards.cardsHtml():'')+solo+'</div>';
  h+='<div class="hub-sec">♟️ Board games</div><div class="hub-grid">'+bh+'</div>';
  h+='<div class="hub-sec">🔗 Other sites</div><div class="hub-grid">'+
   '<div class="hub-card"><h3>🎨 LoLSketch</h3><p>Draw and guess League champions together. Make a room there and share the link.</p>'+
@@ -206,7 +207,8 @@ function draw(){
  if(sec._h!==h){sec._h=h;sec.innerHTML=h;}
 }
 sec.addEventListener("click",e=>{
- const t=e.target.closest("[data-h],[data-wait],[data-new],[data-join],[data-open],[data-cards],[data-lb]");if(!t)return;
+ const t=e.target.closest("[data-h],[data-wait],[data-new],[data-join],[data-open],[data-cards],[data-lb],[data-solo]");if(!t)return;
+ if(t.hasAttribute("data-solo")){if(window.srSoloGamble)window.srSoloGamble.open();return;}
  if(t.dataset.lb){lbTab=t.dataset.lb;sec._h="";draw();return;}
  if(t.dataset.h==="toggle"){open=!open;try{localStorage.setItem("srHubOpen",open?"1":"0");}catch(x){}sec._h="";draw();return;}
  if(t.dataset.wait)toggleWait(t.dataset.wait);
