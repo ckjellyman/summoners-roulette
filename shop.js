@@ -366,6 +366,8 @@ if(gs){
  const mb=document.createElement("button");mb.type="button";mb.id="srMoreBtn";mb.className="btn secondary small";mb.textContent="⋯ More";
  mb.onclick=()=>{more.classList.toggle("hidden");mb.textContent=more.classList.contains("hidden")?"⋯ More":"✕ Less";};
  const b=document.getElementById("myBuildOpen");if(b)row.appendChild(b);
+ /* 🛒 The Shop right by the wheel, where rerolls and sabotage get used. */
+ const sb=document.createElement("button");sb.type="button";sb.className="btn small";sb.id="wheelShop";sb.textContent="🛒 Shop";sb.onclick=()=>openShop();row.appendChild(sb);
  [document.getElementById("statsOpen"),document.getElementById("recapOpen"),document.getElementById("fbOpen"),document.getElementById("liveOpen")].forEach(x=>{if(x)more.appendChild(x);});
  row.appendChild(mb);
  const live=document.getElementById("liveOpen");

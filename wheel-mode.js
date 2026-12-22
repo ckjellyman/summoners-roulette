@@ -3,10 +3,12 @@
    Each player picks their own; it's saved on their phone and only changes their own wheel.
    Custom opens an editor where you set every slice's weight yourself (0 removes the slice). */
 const area=document.querySelector(".built-wheel-area");if(!area||typeof WHEEL_MODES==="undefined")return;
-const st=document.createElement("style");st.textContent=`.mode-pick{position:absolute;top:4px;left:4px;z-index:3}.mode-pick .snd-menu{left:0;right:auto;gap:5px;padding:8px}
-.mode-pick .snd-btn{font-size:1rem;padding:8px 14px;border-color:#8e7547}
-.mode-pick .snd-menu button{font-size:1.02rem;padding:9px 12px}
-.mode-pick small{display:block;font-weight:600;color:#a09b8c;font-size:.8rem;margin-top:1px}
+const st=document.createElement("style");st.textContent=`.mode-pick{margin:0 auto 10px;max-width:520px;padding:8px 10px;border:1px solid #8e7547;border-radius:12px;background:#0b1421;text-align:center}
+.mode-pick .wm-k{font:900 .68rem system-ui;letter-spacing:.14em;text-transform:uppercase;color:#0ac8b9}
+.wm-seg{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0 4px}
+.wm-seg button{padding:7px 11px;border-radius:99px;border:1px solid #45566d;background:#101c2c;color:#c9c2b0;font:800 .85rem system-ui;cursor:pointer}
+.wm-seg button.on{border-color:#ffe08a;background:#3a2f12;color:#ffe08a;box-shadow:0 0 10px #ffd25a55}
+.mode-pick .wm-d{font:600 .78rem system-ui;color:#c9c2b0}.mode-pick .wm-d b{color:#ffe08a}
 .built-wheel-area.role-wait{aspect-ratio:auto;height:52px;margin-bottom:0}
 .built-wheel-area.role-wait #activeWheelCanvas,.built-wheel-area.role-wait .built-wheel-pointer{display:none}
 .wm-rows{display:grid;gap:8px;margin:6px 0 12px;text-align:left}
@@ -16,15 +18,20 @@ const st=document.createElement("style");st.textContent=`.mode-pick{position:abs
 .wm-row input[type=number]{width:100%;padding:5px;border-radius:6px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2;font-weight:800;text-align:center}
 .wm-row b{color:#f1d99a;text-align:right;font-size:.85rem}
 .wm-presets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}`;document.head.appendChild(st);
-const box=document.createElement("div");box.className="mode-pick";area.appendChild(box);
+/* A clear row above the wheel (it used to be a small button on top of the wheel, easy to miss). */
+const box=document.createElement("div");box.className="mode-pick";area.insertAdjacentElement("beforebegin",box);
 const total=w=>Object.values(w).reduce((a,b)=>a+(+b||0),0);
 const pct=k=>{const w=WHEEL_MODES[k].w;return Math.round(w.ownChoice/total(w)*100);};
 let open=false;
+const DESC={chaos:"Anything goes: lots of jackpots, rules and weird picks.",balanced:"A bit of everything.",picks:"More of your own and your friends' picks.",mains:"Spins your top champs instead of the Main Wheel.",custom:"Your own odds. Tap Custom again to change them."};
 function draw(){
  const m=wheelMode();
- box.innerHTML='<button class="snd-btn" type="button" aria-label="Wheel odds">'+WHEEL_MODES[m].name+'</button>'+
-  (open?'<div class="snd-menu">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'<small>'+(k==="custom"?'Set your own odds':WHEEL_MODES[k].mains?'Spin your top champs':'Your choice '+pct(k)+'%')+'</small></button>').join("")+'</div>':'');
+ const h='<div class="wm-k">🎚 Wheel odds</div><div class="wm-seg">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'</button>').join("")+'</div>'+
+  '<div class="wm-d">Using <b>'+WHEEL_MODES[m].name+'</b>: '+(DESC[m]||"")+(WHEEL_MODES[m].mains||m==="custom"?'':' Your choice '+pct(m)+'%.')+'</div>';
+ if(box._h!==h){box._h=h;box.innerHTML=h;}
 }
+/* Only on the Main Wheel, when you can still change it. */
+setInterval(()=>{box.classList.toggle("hidden",!(typeof currentStage!=="undefined"&&currentStage==="main"&&!currentWheelKind));},400);
 function redrawWheel(){
  if(currentStage==="main"&&!currentWheelKind&&!busy){currentEntries=normalizeEntries(getMainEntries());drawWheel();}
 }
@@ -67,14 +74,11 @@ function editor(){
 }
 
 box.addEventListener("click",e=>{
- e.stopPropagation();
- const b=e.target.closest("[data-m]");
- if(!b){open=!open;draw();return;}
- const k=b.dataset.m;open=false;
- if(k==="custom"){draw();editor();return;}
+ const b=e.target.closest("[data-m]");if(!b||busy)return;
+ const k=b.dataset.m;
+ if(k==="custom"){editor();return;}
  setMode(k);
 });
-document.addEventListener("click",e=>{if(open&&!box.contains(e.target)){open=false;draw();}});
 draw();redrawWheel();
 /* Switching who is playing shows that player's own preset. */
 const sel=document.getElementById("playerSelect");if(sel)sel.addEventListener("change",()=>setTimeout(()=>{draw();redrawWheel();},0));
