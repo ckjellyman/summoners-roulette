@@ -8,7 +8,9 @@ const DB="https://summoner-s-roulette-default-rtdb.firebaseio.com",STORE=DB+"/ro
 const API=window.squadAPI,G=window.srGamble;
 const nameOf=id=>(typeof playerNames!=="undefined"&&playerNames[id])||id;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const KINDS={fun:"🎨 Fun Builds",low:"🥴 Low Mastery",top:"⭐ My Mains",jackpot:"🎰 Jackpot",rule:"📜 Rules Wheel",choice:"🎁 Friend's Choice",skip:"⏭ Skipped the wheel",unknown:"❔ Wheel not recorded"};
+const KINDS={fun:"🎨 Fun Builds",low:"🥴 Low Mastery",top:"⭐ My Mains",jackpot:"🎰 Jackpot",rule:"📜 Rules Wheel",choice:"🎁 Friend's Choice",skip:"⏭ Skipped the wheel",unknown:"❔ Wheel not recorded",none:"🎮 No wheel (normal game)"};
+/* A game saved with no wheel pick (played on the site without spinning) counts as a normal game. */
+const kindOf=p=>KINDS[p.kind]?p.kind:p.kind?p.kind:"none";
 const ROLES={TOP:"🛡️ Top",JUNGLE:"🌲 Jungle",MIDDLE:"✨ Mid",MID:"✨ Mid",BOTTOM:"🏹 ADC",ADC:"🏹 ADC",UTILITY:"💚 Support",SUPPORT:"💚 Support"};
 const roleName=r=>ROLES[String(r||"").toUpperCase()]||"❔ Unknown";
 
@@ -101,7 +103,7 @@ function bodyFor(games,id){
   const ids=Object.keys(playerNames).filter(x=>games.some(g=>g.p[x]));
   if(!ids.length)return '<p class="st-note">No games saved yet.</p>';
   return table("🏆 Everyone",ids.map(x=>[nameOf(x),tally(player(games,x))]).sort((a,b)=>(b[1].w/b[1].n)-(a[1].w/a[1].n)))+
-   table("🎡 Wheels (everyone)",groupBy(games.flatMap(g=>Object.values(g.p).map(p=>[g,p])),([g,p])=>KINDS[p.kind]||null))+
+   table("🎡 Wheels (everyone)",groupBy(games.flatMap(g=>Object.values(g.p).map(p=>[g,p])),([g,p])=>KINDS[kindOf(p)]||kindOf(p)))+
    '<p class="st-note">'+games.length+' wheel game'+(games.length===1?'':'s')+' saved.</p>';
  }
  const rows=player(games,id);
@@ -109,12 +111,12 @@ function bodyFor(games,id){
  const t=tally(rows);
  let h='<div class="st-tiles"><div class="st-tile"><b>'+t.n+'</b><small>Games</small></div><div class="st-tile"><b>'+t.w+'–'+(t.n-t.w)+'</b><small>W–L</small></div><div class="st-tile"><b>'+pct(t)+'</b><small>Win rate</small></div>'+
   '<div class="st-tile"><b>'+kda(t)+'</b><small>Avg K / D / A</small></div><div class="st-tile"><b>'+ratio(t)+'</b><small>KDA</small></div><div class="st-tile"><b>'+avg(t.cs,t.csn)+'</b><small>Avg CS</small></div></div>';
- h+=table("🎡 By wheel",groupBy(rows,([g,p])=>KINDS[p.kind]||(p.kind?p.kind:null)));
+ h+=table("🎡 By wheel",groupBy(rows,([g,p])=>KINDS[kindOf(p)]||kindOf(p)));
  h+=table("🧭 By role",groupBy(rows,([g,p])=>roleName(p.r)));
  h+=table("🧙 Champions",groupBy(rows,([g,p])=>p.c||null),10);
  h+=table("🎨 Fun builds",groupBy(rows.filter(([g,p])=>p.kind==="fun"),([g,p])=>p.pick||null),10);
  h+='<h3 class="st-h">🕓 Recent games</h3><table class="st-t"><tr><th>Date</th><th>Champion</th><th>Wheel</th><th>K/D/A</th><th></th></tr>'+
-  rows.slice(0,12).map(([g,p])=>'<tr><td>'+(g.end?new Date(g.end).toLocaleDateString([], {month:"short",day:"numeric"}):"")+'</td><td>'+esc(p.c)+'</td><td>'+esc(p.pick&&p.kind!=="skip"?p.pick:(KINDS[p.kind]||"–"))+'</td><td>'+(p.k==null?"–":p.k+"/"+p.d+"/"+p.a)+'</td><td class="'+(g.win?'st-good':'st-bad')+'">'+(g.win?'W':'L')+'</td></tr>').join("")+'</table>';
+  rows.slice(0,12).map(([g,p])=>'<tr><td>'+(g.end?new Date(g.end).toLocaleDateString([], {month:"short",day:"numeric"}):"")+'</td><td>'+esc(p.c)+'</td><td>'+esc(p.pick&&p.kind!=="skip"?p.pick:(KINDS[kindOf(p)]||"–"))+(Object.keys(g.p).length<2?' <small>(solo)</small>':'')+'</td><td>'+(p.k==null?"–":p.k+"/"+p.d+"/"+p.a)+'</td><td class="'+(g.win?'st-good':'st-bad')+'">'+(g.win?'W':'L')+'</td></tr>').join("")+'</table>';
  return h;
 }
 async function open(){
