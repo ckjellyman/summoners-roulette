@@ -50,6 +50,9 @@ body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 .sr-head{margin:0 0 10px;padding:14px 16px;border:1px solid #8e7547;border-radius:14px;background:linear-gradient(160deg,#1c1a12f0,#0b1421f5)}
 .sr-head h2{margin:0;font:700 1.45rem Georgia,serif;color:#f0e6d2}
 .sr-head p{margin:4px 0 0;color:#c9c2b0;font-size:.9rem}
+.sr-lineup{display:grid;gap:4px;margin:10px auto 4px;max-width:440px;text-align:left}
+.sr-lrow2{display:grid;grid-template-columns:22px auto 1fr auto;gap:8px;align-items:center;padding:6px 10px;border-radius:9px;background:#0b1421;border:1px solid #22344b;font:600 .85rem system-ui;color:#9fb0c4}
+.sr-lrow2.on{border-color:#8e7547;color:#f0e6d2}.sr-lrow2 b{color:#f1d99a}.sr-lrow2 .pk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr-lrow2 i{font-style:normal}
 .sr-next{margin:0 0 14px;padding:14px 16px;border:2px solid #ffe08a;border-radius:14px;background:linear-gradient(160deg,#2c2412,#141a24);box-shadow:0 0 22px #ffd25a33;text-align:center}
 .sr-next .k{color:#0ac8b9;text-transform:uppercase;letter-spacing:.16em;font:900 .68rem system-ui}
 .sr-next .t{margin:6px 0 10px;font:700 1.12rem Georgia,serif;color:#f6ecd4}
@@ -211,9 +214,27 @@ function resLine(){
  const p=((r.paid||{})[me()]||null);
  return '<div class="sr-resline">🏁 <b>Game '+r.n+' results</b> '+(r.phase==="settle"?'are coming in…':p?'· your bets paid <b>'+p.total+'</b> gold':'are in')+' <button class="btn secondary small" type="button" data-go="bets">See results</button></div>';
 }
+/* 🧭 The lineup, like champ select: everyone's pick together once anyone has locked in. No buttons. */
+const RL={top:"Top",jungle:"Jg",mid:"Mid",adc:"Bot",support:"Sup"};
+function lineup(){
+ if(!(API&&API.room()&&G))return "";
+ const r=G.round();if(isOver(r))return "";
+ const cur=API.state().current||{},ids=API.online().slice().sort((a,b)=>a===me()?-1:b===me()?1:0);
+ if(!ids.some(id=>API.isLocked(cur[id])))return "";
+ const bets=r.bets||{};
+ return '<div class="sr-lineup">'+ids.map(id=>{
+  const c=cur[id],L=API.isLocked(c),l=L&&c.lock||{},spun=c&&c.round===API.roundN()&&(c.steps||[]).length;
+  let ic,t;
+  if(!L){ic=spun?"🎡":"⏳";t=spun?"spinning…":"hasn't picked";}
+  else if(l.kind==="skip"){ic="⏭";t="just playing";}
+  else{ic="🔒";t=(l.role&&RL[l.role]?RL[l.role]+" · ":"")+(l.pick||"locked in");}
+  const bb=bets[id]||{},bet=["p0","p1"].some(k=>bb[k]&&bb[k].amt>0)?' <i title="Bet gold">🎲</i>':'';
+  return '<div class="sr-lrow2'+(L?' on':'')+'"><span class="ic">'+ic+'</span><b>'+esc(playerNames[id]||id)+'</b><span class="pk">'+esc(t)+'</span>'+bet+'</div>';
+ }).join("")+'</div>';
+}
 function drawNext(){
  const s=step(),rl=resLine();
- const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="'+s.altGo+'">'+s.alt+'</button>':''):"";
+ const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div>'+lineup()+'<div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="'+s.altGo+'">'+s.alt+'</button>':''):"";
  if(next._h!==h){next._h=h;next.innerHTML=h;next.classList.toggle("hidden",!s);}
  if(next.parentElement!==flow||flow.firstElementChild!==next)flow.insertBefore(next,flow.firstChild);
  /* The Wheel screen gets the same card only when there's something to do besides spinning

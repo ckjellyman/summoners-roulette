@@ -57,6 +57,10 @@ const LIST=[
 
  ["feedback","💬","Heard","Send written feedback.","Other"],
  ["rate","😃","Critic","Rate a game.","Other"],
+ ["built","💪","Built Different","Die 15+ times and still win.","Plays",true],
+ ["blind","🙈","Blind Faith","Play a 25+ minute game without placing a single ward.","Plays",true],
+ ["sabowin","😤","Sabotage Survivor","Win a game after a friend sabotaged you.","Games",true],
+ ["mafia1","🔪","Mafia Magnet","Get taken out on night 1 of Mafia three times.","Other",true],
  ["flash","🤍","Flashbanged","Get flashbanged in Super Light mode.","Other",true],
  ["all","🌟","Completionist","Unlock every other achievement.","Other",true]
 ];
@@ -108,6 +112,9 @@ function checkMatch(){
  if(p.wards>=30)unlock("wards30");
  if(p.pings>=25)unlock("pings25");
  if(p.omw>=10)unlock("omw10");
+ if(win&&p.d>=15)unlock("built");
+ if(min>=25&&p.wards===0)unlock("blind");
+ if(win){const hits=((API.state().shop||{}).hits)||{};if(Object.values(hits).some(h=>h&&h.to===me()&&h.round===r.n&&h.res==="applied"))unlock("sabowin");}
  /* 3 wins in a row: this game plus the session's earlier games */
  if(win){const games=(G.session&&G.session().games)||{};let n=0;
   for(let k=r.n;k>0;k--){const g=k===r.n?{win}:games[k];if(!g||!g.win)break;n++;}
@@ -122,6 +129,18 @@ function checkState(){
  const l=G.lockedFor(me())&&G.myLock&&G.myLock();
  if(l){if(l.kind==="skip")unlock("skip");else unlock("lock");if(l.kind==="jackpot")unlock("jackpot");if(l.kind==="top")unlock("mains");}
  checkMatch();
+ checkMafia();
+}
+/* 🔪 Taken out on night 1: the night 1 news is the second line of the Mafia log. Counted once per game. */
+function checkMafia(){
+ const mf=((API.state().hub)||{}).mf;if(!mf||!mf.s)return;
+ let s;try{s=JSON.parse(mf.s);}catch(e){return;}
+ if(!s||!s.roles||!s.roles[me()]||!s.log||!s.log[1])return;
+ const nm=(typeof playerNames!=="undefined"&&playerNames[me()])||me();
+ if(!s.log[1].startsWith("🌅 "+nm+" "))return;
+ const tag=JSON.stringify(s.roles),k="srMafia1:"+me();let seen=[];try{seen=JSON.parse(localStorage.getItem(k)||"[]");}catch(e){}
+ if(seen.includes(tag))return;seen=seen.concat([tag]).slice(-20);try{localStorage.setItem(k,JSON.stringify(seen));}catch(e){}
+ if(seen.length>=3)unlock("mafia1");
 }
 API.onChange(()=>setTimeout(checkState,300));setInterval(checkState,5000);setTimeout(checkState,1500);
 const spinBtn=document.getElementById("spinActiveWheel");if(spinBtn)spinBtn.addEventListener("click",()=>unlock("spin"));
