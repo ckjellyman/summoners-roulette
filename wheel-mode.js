@@ -8,6 +8,8 @@ const st=document.createElement("style");st.textContent=`.mode-pick{margin:0 aut
 .wm-seg{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0 4px}
 .wm-seg button{padding:7px 11px;border-radius:99px;border:1px solid #45566d;background:#101c2c;color:#c9c2b0;font:800 .85rem system-ui;cursor:pointer}
 .wm-seg button.on{border-color:#ffe08a;background:#3a2f12;color:#ffe08a;box-shadow:0 0 10px #ffd25a55}
+.mode-pick .wm-or{font:700 .7rem system-ui;color:#7f8aa0;margin:6px 0 4px;text-transform:uppercase;letter-spacing:.12em}
+.mode-pick [data-ownpick]{width:100%}
 .mode-pick .wm-d{font:600 .78rem system-ui;color:#c9c2b0}.mode-pick .wm-d b{color:#ffe08a}
 .built-wheel-area.role-wait{aspect-ratio:auto;height:52px;margin-bottom:0}
 .built-wheel-area.role-wait #activeWheelCanvas,.built-wheel-area.role-wait .built-wheel-pointer{display:none}
@@ -26,12 +28,22 @@ let open=false;
 const DESC={chaos:"Anything goes: lots of jackpots, rules and weird picks.",balanced:"A bit of everything.",picks:"More of your own and your friends' picks.",mains:"Spins your top champs instead of the Main Wheel.",custom:"Your own odds. Tap Custom again to change them."};
 function draw(){
  const m=wheelMode();
- const h='<div class="wm-k">🎚 Wheel odds</div><div class="wm-seg">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'</button>').join("")+'</div>'+
-  '<div class="wm-d">Using <b>'+WHEEL_MODES[m].name+'</b>: '+(DESC[m]||"")+(WHEEL_MODES[m].mains||m==="custom"?'':' Your choice '+pct(m)+'%.')+'</div>';
+ const h='<div class="wm-k">🎚 Which wheel?</div><div class="wm-seg">'+Object.keys(WHEEL_MODES).map(k=>'<button type="button" data-m="'+k+'" class="'+(k===m?'on':'')+'">'+WHEEL_MODES[k].name+'</button>').join("")+'</div>'+
+  '<div class="wm-d">Using <b>'+WHEEL_MODES[m].name+'</b>: '+(DESC[m]||"")+(WHEEL_MODES[m].mains||m==="custom"?'':' Your choice '+pct(m)+'%.')+'</div>'+
+  '<div class="wm-or">or</div><button type="button" class="btn secondary small" data-ownpick>🎨 Pick your own fun build (free, no spin)</button>';
  if(box._h!==h){box._h=h;box.innerHTML=h;}
 }
 /* Only on the Main Wheel, when you can still change it. */
-setInterval(()=>{box.classList.toggle("hidden",!(typeof currentStage!=="undefined"&&currentStage==="main"&&!currentWheelKind));},400);
+/* Shown before you've spun anything: on the Main Wheel, and with 🎯 Mains also while picking your role
+   or on your Mains wheel before spinning, so you can always switch back. */
+function canChange(){
+ if(typeof currentStage==="undefined"||busy)return false;
+ if(window.srGamble&&window.srGamble.lockedFor&&window.srGamble.lockedFor(currentPlayer))return false;
+ if(currentStage==="main"&&!currentWheelKind)return true;
+ if(currentStage==="role"&&pendingKind==="top")return true;
+ return currentWheelKind==="top"&&!spinButton.classList.contains("hidden")&&!spinButton.disabled;
+}
+setInterval(()=>{box.classList.toggle("hidden",!canChange());},400);
 function redrawWheel(){
  if(currentStage==="main"&&!currentWheelKind&&!busy){currentEntries=normalizeEntries(getMainEntries());drawWheel();}
 }
@@ -74,6 +86,7 @@ function editor(){
 }
 
 box.addEventListener("click",e=>{
+ if(e.target.closest("[data-ownpick]")){if(!busy&&window.srPickBuild)window.srPickBuild();return;}
  const b=e.target.closest("[data-m]");if(!b||busy)return;
  const k=b.dataset.m;
  if(k==="custom"){editor();return;}
