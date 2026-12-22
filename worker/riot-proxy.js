@@ -8,6 +8,8 @@
 //                              &back=N gives the game N before that (0-30), to recover older wheel games for stats.
 // /games?riotId=Name%23TAG&count=10 -> their last games of any mode (ranked, normals, ARAM, Mayhem, Arena):
 //                              queue, mode and everyone's K/D/A, for all-time stats. Each match is cached for a week.
+// /builds?riotId=Name%23TAG&start=0&count=10 -> one player's item order per game, going back up to 1000
+//                              games, for the "guess the next item" hub game.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -101,6 +103,45 @@ export default {
         res = out({ games }, 200, 300);
         if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
         return res;
+      }
+
+      if (url.pathname === "/builds") {
+        // One player's item order game by game, going back up to 1000 games (any mode). For the
+        // "guess the next item" hub game. Each match + timeline is cached for 30 days.
+        const count = Math.max(1, Math.min(10, Number(url.searchParams.get("count")) || 10));
+        const start = Math.max(0, Math.min(1000, Math.floor(Number(url.searchParams.get("start")) || 0)));
+        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}`)) || [];
+        const games = [];
+        for (const id of ids) {
+          const key = new Request("https://riot-proxy.cache/build/" + acc.puuid + "/" + id);
+          const c = await cache.match(key);
+          if (c) { games.push(await c.json()); continue; }
+          let m = null, tl = null;
+          try {
+            m = await riot(`${ACCOUNTS}/lol/match/v5/matches/${id}`);
+            if (m) tl = await riot(`${ACCOUNTS}/lol/match/v5/matches/${id}/timeline`);
+          } catch (e) { break; } // rate limited: send what we have
+          if (!m) continue;
+          const p = m.info.participants.find((x) => x.puuid === acc.puuid);
+          if (!p) continue;
+          const buys = [];
+          for (const f of (tl && tl.info && tl.info.frames) || []) for (const e of f.events || []) {
+            if (e.participantId !== p.participantId) continue;
+            if (e.type === "ITEM_PURCHASED") buys.push([e.itemId, Math.round(e.timestamp / 1000)]);
+            if (e.type === "ITEM_UNDO") { const i = buys.map((b) => b[0]).lastIndexOf(e.beforeId); if (i >= 0) buys.splice(i, 1); }
+          }
+          const g = {
+            matchId: m.metadata.matchId, end: m.info.gameEndTimestamp, seconds: m.info.gameDuration,
+            queue: m.info.queueId, mode: m.info.gameMode, champion: p.championName, role: p.teamPosition,
+            win: p.win, k: p.kills, d: p.deaths, a: p.assists,
+            items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5],
+            with: m.info.participants.filter((x) => x.teamId === p.teamId && x.puuid !== acc.puuid).map((x) => x.riotIdGameName + "#" + x.riotIdTagline),
+            buys,
+          };
+          ctx.waitUntil(cache.put(key, new Response(JSON.stringify(g), { headers: { "Cache-Control": "max-age=2592000" } })));
+          games.push(g);
+        }
+        return out({ start, games }, 200, 3600);
       }
 
       if (url.pathname === "/live") {
