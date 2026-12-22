@@ -594,7 +594,7 @@ function compactMatch(m){
   squad[id]={champion:p.champion||"",k:p.k,d:p.d,a:p.a,firstBlood:!!p.firstBlood,vision:p.vision==null?null:p.vision,multi:p.multi==null?(p.doubles>0?2:null):p.multi,
    pings:p.pings==null?null:p.pings,omw:p.omw==null?null:p.omw,spells:p.spells||null,buys:p.buys||null,
    role:p.role||"",cs:p.cs==null?null:p.cs,gold:p.gold==null?null:p.gold,dmg:p.dmg==null?null:p.dmg,wards:p.wards==null?null:p.wards,controlWards:p.controlWards==null?null:p.controlWards};}
- return {matchId:m.matchId,end:m.end||0,seconds:m.seconds||(m.minutes?m.minutes*60:null),win:!!m.win,surrender:m.surrender==null?null:!!m.surrender,team:m.team||{},squad};
+ return {matchId:m.matchId,queue:m.queue==null?null:m.queue,mode:m.mode||null,end:m.end||0,seconds:m.seconds||(m.minutes?m.minutes*60:null),win:!!m.win,surrender:m.surrender==null?null:!!m.surrender,team:m.team||{},squad};
 }
 async function fetchResults(){
  const R=window.srResults,r=round();if(!R)return;
@@ -608,7 +608,7 @@ async function fetchResults(){
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
   const picks={};for(const id in cm.squad){const c=gameCard(id);if(c&&c.lock)picks[id]={kind:c.lock.kind,pick:c.lock.pick,role:c.lock.role||"",rules:(c.steps||[]).filter(x=>/rule|bet|passed/i.test(x.wheel||"")).length};}
-  U({"round/match":cm,"round/auto":auto,["session/games/"+r.n]:{n:r.n,matchId:cm.matchId,end:cm.end,seconds:cm.seconds,win:cm.win,team:cm.team,squad:cm.squad,picks}});
+  U({"round/match":cm,"round/auto":auto,["session/games/"+r.n]:{n:r.n,matchId:cm.matchId,queue:cm.queue,mode:cm.mode,end:cm.end,seconds:cm.seconds,win:cm.win,team:cm.team,squad:cm.squad,picks}});
   riotState={key,status:"ok"};
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
  redraw(false);
