@@ -18,7 +18,7 @@ const BOARDS={
 /* "Looking to play" is only for group games. 2-player games just open a table. */
 const WAIT={sketch:"🎨 LoLSketch",poker:"♠️ Poker",imp:"🎭 Imposter",tv:"🧠 Trivia",bj:"🃏 Blackjack"};
 /* Leaderboard icons for every game that records wins. */
-const SCORE_ICON={chess:"♟️",checkers:"⛀",c4:"🔴",imp:"🎭",gw:"🕵️",tv:"🧠",ld:"🎲",cn:"🕵️‍♂️",uno:"🎴",bs:"⚓",rps:"✊",ab:"⚡",mf:"🐺",fd:"💨",sp:"📏"};
+const SCORE_ICON={chess:"♟️",checkers:"⛀",c4:"🔴",imp:"🎭",gw:"🕵️",tv:"🧠",ld:"🎲",cn:"🕵️‍♂️",uno:"🎴",bs:"⚓",rps:"✊",ab:"⚡",mf:"🐺",fd:"💨",sp:"📏",df:"🎭",sf:"🕵️",bp:"💣",jo:"🤝"};
 const OLD_MS=3*3600*1000;
 
 const css=`
@@ -136,6 +136,8 @@ function activities(id){
  const pks=((H.pk||{}).seats||{})[id];if(pks&&pks.chips!=null&&at("pk")){out.push({here:true,t:'♠️ Poker',s:pks.chips+' chips',b:btn('data-cards="pk"',(((H.pk||{}).seats||{})[me()])?'Open':'Sit down',!!(((H.pk||{}).seats||{})[me()]))});}
  if(window.hubMore)out.push(...window.hubMore.activities(id,at,btn,nm));
  if(window.hubSocial)out.push(...window.hubSocial.activities(id,at,btn));
+ if(window.hubDraw)out.push(...window.hubDraw.activities(id,at,btn));
+ if(window.hubWords)out.push(...window.hubWords.activities(id,at,btn));
  /* Has a game window open but isn't in that game (looking at the lobby, watching): still say where they are. */
  if(here&&!out.some(x=>x.here)){
   const tk=here.startsWith("t:")?(H.t||{})[here.slice(2)]:null;
@@ -198,6 +200,8 @@ function draw(){
   (window.srH2H?window.srH2H.cardHtml():'')+'</div>';
  h+='<div class="hub-sec">🎲 Dice, cards &amp; quick games</div><div class="hub-grid">'+(window.hubMore?window.hubMore.cardsHtml():'')+'</div>';
  h+='<div class="hub-sec">🗡️ Big group games</div><div class="hub-grid">'+(window.hubSocial?window.hubSocial.cardsHtml():'')+'</div>';
+ h+='<div class="hub-sec">🎨 Drawing games</div><div class="hub-grid">'+(window.hubDraw?window.hubDraw.cardsHtml():'')+'</div>';
+ h+='<div class="hub-sec">🔤 Word &amp; bluff games</div><div class="hub-grid">'+(window.hubWords?window.hubWords.cardsHtml():'')+'</div>';
  const SG=window.srSoloGamble,tk=SG?SG.tokens():0;
  const solo='<div class="hub-card"><h3>🎲 Solo gamble</h3><p>Bet gold or a reroll on a quick game of chance. You earn a token each time you lock in (up to 3).</p>'+
   '<div class="hub-row"><span>🎟 '+tk+' token'+(tk===1?'':'s')+'</span><button class="btn small" type="button" data-solo'+(tk?'':' disabled')+'>'+(tk?'Gamble':'No tokens yet')+'</button></div></div>';
@@ -225,8 +229,8 @@ sec.addEventListener("click",e=>{
 /* 🏆 Leaderboard: board game wins and hub coins. Nothing here is real gold. */
 /* 🏆 Session leaderboard: points across every hub game (each game worth a different amount),
    or one game at a time. Wins and coins reset with ↻ New Session. */
-const WEIGHT={chess:3,checkers:2,c4:1,imp:2,gw:2,tv:3,ld:2,cn:2,uno:2,bs:2,rps:1,ab:3,mf:3,fd:1,sp:2};
-const LB_TABS=[["all","🏆 All"],["chess","♟️"],["checkers","⛀"],["c4","🔴"],["imp","🎭"],["gw","🕵️"],["tv","🧠"],["ld","🎲"],["cn","🕵️‍♂️"],["uno","🎴"],["bs","⚓"],["rps","✊"],["ab","⚡"],["mf","🐺"],["fd","💨"],["sp","📏"],["coins","🪙"]];
+const WEIGHT={chess:3,checkers:2,c4:1,imp:2,gw:2,tv:3,ld:2,cn:2,uno:2,bs:2,rps:1,ab:3,mf:3,fd:1,sp:2,df:2,sf:2,bp:2,jo:1};
+const LB_TABS=[["all","🏆 All"],["chess","♟️"],["checkers","⛀"],["c4","🔴"],["imp","🎭"],["gw","🕵️"],["tv","🧠"],["ld","🎲"],["cn","🕵️‍♂️"],["uno","🎴"],["bs","⚓"],["rps","✊"],["ab","⚡"],["mf","🐺"],["fd","💨"],["sp","📏"],["df","🎭"],["sf","🕵️"],["bp","💣"],["jo","🤝"],["coins","🪙"]];
 let lbTab="all";
 function board(){
  const sc=hub().score||{},coins=hub().coins||{},C=window.hubCards;
@@ -240,7 +244,7 @@ function board(){
  const val=id=>lbTab==="all"?pts(id):lbTab==="coins"?net(id):((sc[id]||{})[lbTab]||0);
  const list=ids.filter(id=>lbTab==="all"||lbTab==="coins"?true:((sc[id]||{})[lbTab]||0)>0).sort((a,b)=>val(b)-val(a));
  let h=head+'<div class="hub-lbtabs">'+LB_TABS.map(([k,t])=>'<button type="button" class="hub-chip'+(lbTab===k?' on':'')+'" data-lb="'+k+'">'+t+'</button>').join("")+'</div>';
- h+='<p>'+(lbTab==="all"?'Points: ♟️ win 3 · ⛀ 2 · 🔴 1 · 🎭 2 · 🕵️ 2 · 🧠 3 · 🎲 2 · 🕵️‍♂️ 2 · 🎴 2 · ⚓ 2 · ✊ 1 · ⚡ 3 · 🐺 3 · 💨 1 · 📏 2 · 🪙 1 per 100 coins won (losses don\'t cost points).':lbTab==="coins"?'Coins won or lost at the card tables (refills count against you).':'Wins this session.')+'</p>';
+ h+='<p>'+(lbTab==="all"?'Points: ♟️ win 3 · ⛀ 2 · 🔴 1 · 🎭 2 · 🕵️ 2 · 🧠 3 · 🎲 2 · 🕵️‍♂️ 2 · 🎴 2 · ⚓ 2 · ✊ 1 · ⚡ 3 · 🐺 3 · 💨 1 · 📏 2 · 🎭 2 · 🕵️ 2 · 💣 2 · 🤝 1 (team) · 🪙 1 per 100 coins won (losses don\'t cost points).':lbTab==="coins"?'Coins won or lost at the card tables (refills count against you).':'Wins this session.')+'</p>';
  if(!list.length)h+='<p>No wins yet.</p>';
  h+='<div class="hub-lbrows">'+list.map((id,i)=>{
   const v=val(id),sub=lbTab==="all"?Object.keys(sc[id]||{}).filter(g=>sc[id][g]).map(g=>(SCORE_ICON[g]||g)+sc[id][g]).join(" ")+(net(id)?' 🪙'+(net(id)>0?'+':'')+net(id):''):lbTab==="coins"?'🪙 '+(C?C.coinsOf(id):0)+((coins[id]||{}).refills?' · '+coins[id].refills+' refill'+(coins[id].refills>1?'s':''):''):'';
@@ -326,7 +330,7 @@ const tableView=()=>ov&&view?"t:"+view:null;
 let hereSent;
 function syncHere(){
  if(!API.room())return;
- const g=(window.hubSocialView&&window.hubSocialView())||(window.hubMoreView&&window.hubMoreView())||(window.hubPartyView&&window.hubPartyView())||(window.hubCardsView&&window.hubCardsView())||tableView()||null;
+ const g=(window.hubDrawView&&window.hubDrawView())||(window.hubWordsView&&window.hubWordsView())||(window.hubSocialView&&window.hubSocialView())||(window.hubMoreView&&window.hubMoreView())||(window.hubPartyView&&window.hubPartyView())||(window.hubCardsView&&window.hubCardsView())||tableView()||null;
  const cur=((hub().here||{})[me()]||{}).g||null;
  if(g===cur&&hereSent!==undefined)return;
  hereSent=g;
