@@ -322,7 +322,9 @@ function share(found){
  if(!API.room())return;
  const l=roomLive();
  if(l&&l.gameId===found.data.gameId)return;
- API.write("live",{by:found.id,gameId:found.data.gameId,round:API.roundN(),ts:API.TS});
+ /* sq: which of us are in this match, so friends who didn't use the wheel get marked "No wheel" automatically. */
+ const sq=[...new Set((found.data.players||[]).map(p=>squadOf(p.riotId)).filter(Boolean))];
+ API.write("live",{by:found.id,gameId:found.data.gameId,round:API.roundN(),ts:API.TS,sq});
 }
 const announced=new Set();
 function announce(gameId,id,auto){
