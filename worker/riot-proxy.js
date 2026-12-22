@@ -6,6 +6,8 @@
 // /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
 //                              team objectives, surrender. Used to settle bets and check challenges.
 //                              &back=N gives the game N before that (0-30), to recover older wheel games for stats.
+// /games?riotId=Name%23TAG&count=10 -> their last games of any mode (ranked, normals, ARAM, Mayhem, Arena):
+//                              queue, mode and everyone's K/D/A, for all-time stats. Each match is cached for a week.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -68,6 +70,39 @@ export default {
       if (!acc) return out({ error: "Riot ID not found" }, 404);
       let res;
 
+      if (url.pathname === "/games") {
+        const count = Math.max(1, Math.min(15, Number(url.searchParams.get("count")) || 10));
+        const start = Math.max(0, Math.min(90, Math.floor(Number(url.searchParams.get("start")) || 0)));
+        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}`)) || [];
+        const games = [];
+        for (const id of ids) {
+          const key = new Request("https://riot-proxy.cache/game/" + id);
+          let g = null;
+          const c = await cache.match(key);
+          if (c) g = await c.json();
+          else {
+            let m = null;
+            try { m = await riot(`${ACCOUNTS}/lol/match/v5/matches/${id}`); } catch (e) { break; } // rate limited: send what we have
+            if (!m) continue;
+            g = {
+              matchId: m.metadata.matchId, end: m.info.gameEndTimestamp, seconds: m.info.gameDuration,
+              queue: m.info.queueId, mode: m.info.gameMode,
+              players: m.info.participants.map((p) => ({
+                riotId: p.riotIdGameName + "#" + p.riotIdTagline, team: p.teamId, champion: p.championName, role: p.teamPosition,
+                k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled + p.neutralMinionsKilled,
+                dmg: p.totalDamageDealtToChampions, vision: p.visionScore, win: p.win,
+                place: p.placement || null,
+              })),
+            };
+            ctx.waitUntil(cache.put(key, new Response(JSON.stringify(g), { headers: { "Cache-Control": "max-age=604800" } })));
+          }
+          games.push(g);
+        }
+        res = out({ games }, 200, 300);
+        if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+
       if (url.pathname === "/live") {
         const g = await riot(`${REGION}/lol/spectator/v5/active-games/by-summoner/${acc.puuid}`);
         if (!g) res = out({ inGame: false }, 200, 30);
@@ -111,7 +146,7 @@ export default {
 
           const pings = (p) => Object.keys(p).filter((k) => /Pings$/.test(k)).reduce((s, k) => s + (p[k] || 0), 0);
           res = out({
-            matchId: m.metadata.matchId, end: m.info.gameEndTimestamp,
+            matchId: m.metadata.matchId, end: m.info.gameEndTimestamp, queue: m.info.queueId, mode: m.info.gameMode,
             seconds: m.info.gameDuration, minutes: Math.round(m.info.gameDuration / 60),
             win: team.win, surrender: !!(me.gameEndedInSurrender || me.gameEndedInEarlySurrender),
             team: { kills: o.champion.kills, firstBlood: o.champion.first, dragons: o.dragon.kills, firstDragon: o.dragon.first,
