@@ -328,7 +328,7 @@ unskipBtn.onclick=()=>{
 const BACK_KINDS=["skip","team"],BACK_PHASES=["pick","bet"];
 function drawSkip(){
  const L=lockedFor(me()),l=L?card(me()).lock||{}:{},ph=wph();
- skipBtn.classList.toggle("hidden",!(!L&&!busy&&ph==="pick"));
+ skipBtn.classList.toggle("hidden",!(!L&&!busy&&["pick","bet"].includes(ph)));
  unskipBtn.classList.toggle("hidden",!(L&&BACK_KINDS.includes(l.kind)&&BACK_PHASES.includes(ph)));
 }
 

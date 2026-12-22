@@ -64,7 +64,13 @@ body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 .sr-line{flex:0 0 6px;height:2px;background:#34465e;margin-bottom:12px}
 .sr-ch{flex:none;display:flex;flex-direction:column;align-items:center;margin-left:4px;padding:3px 6px;border:1px solid #c8aa6e;border-radius:10px;background:#2a2212;color:#f1d99a;font:800 .6rem system-ui;cursor:pointer}
 .sr-ch{font-size:1.05rem}.sr-ch span{font-size:.58rem}
-.sr-who{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px;font:700 .72rem system-ui;color:#9fb0c4}
+.sr-who{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;align-items:center;margin-top:5px;font:700 .72rem system-ui;color:#9fb0c4}
+.sr-who::-webkit-scrollbar{display:none}
+.sr-who .sr-p{flex:none;font:700 .72rem system-ui;color:#c9d6e6;cursor:pointer;white-space:nowrap}
+.sr-p.me{border-style:dashed}.sr-p.man{border-color:#7fb4ff;color:#cfe2ff;background:#16243c}
+.sr-srow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #1b2a3d;text-align:left;font:600 .9rem system-ui;color:#e9f3ff}
+.sr-srow b{color:#f1d99a}.sr-srow span{text-align:right}
+.sr-sset{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .sr-who b{color:#f1d99a;margin-right:2px}
 .sr-p{padding:2px 7px;border-radius:99px;border:1px solid #34465e;background:#101c2c}
 .sr-p.mid{border-color:#c8aa6e;color:#f1d99a}
@@ -72,6 +78,12 @@ body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 .sr-p.pop{animation:srPop 1.2s ease-out 2}
 @keyframes srPop{0%{transform:scale(1);box-shadow:0 0 0 0 #4fd18b}40%{transform:scale(1.25);box-shadow:0 0 16px 4px #4fd18b}100%{transform:scale(1)}}
 .sr-auto{color:#ffd56a;font:700 .8rem system-ui}
+.sr-choose{margin:0 0 14px;padding:12px;border:2px solid #ffe08a;border-radius:14px;background:linear-gradient(160deg,#2c2412,#141a24)}
+.sr-choose .k{color:#0ac8b9;text-transform:uppercase;letter-spacing:.14em;font:900 .68rem system-ui;text-align:center;margin-bottom:8px}
+.sr-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sr-opts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid #45566d;border-radius:12px;background:#0f1b2c;color:#f0e6d2;cursor:pointer;text-align:center}
+.sr-opts button:first-child{border-color:#c8aa6e;background:#2a2212}
+.sr-opts i{font-style:normal;font-size:1.5rem}.sr-opts b{font:800 .82rem system-ui}.sr-opts small{color:#9fb0c4;font-size:.68rem;line-height:1.2}
 body.sr-tabbed .gb-betbanner{display:none!important}
 .sr-homeh{margin:16px 0 8px;font:800 1rem system-ui;color:#f1d99a}
 .sr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -150,12 +162,12 @@ function step(){
  const locked=G&&G.lockedFor(me()),lock=G&&G.myLock(),fun=lock&&lock.kind==="fun";
  const lockBtn=document.getElementById("lockIn"),spinB=document.getElementById("spinActiveWheel");
  const buildBtn='<button class="btn secondary" type="button" data-go="mine">📖 My build</button>';
- if(!room&&!soloOk)return {k:"Start here",t:"Playing with friends? Join their room first, so you all see each other's spins and can bet.",b:'<button class="btn big" type="button" data-go="join">👥 Join my friends</button>',alt:'Just me this time'};
+ if(!room&&!soloOk)return {k:"Start here",t:"Playing with friends? Join their room first, so you all see each other's spins and can bet.",b:'<button class="btn big" type="button" data-go="join">👥 Join my friends</button>',alt:'Just me this time',altGo:"solo"};
  if(typeof busy!=="undefined"&&busy)return {k:"Spinning",t:"🎡 Here it comes…",b:""};
  if(!locked&&lockBtn&&!lockBtn.classList.contains("hidden"))return {k:"Next step",t:"🔒 Happy with that? Lock it in so your friends see it."+(autoLeft()!=null?'<br><small class="sr-auto">Locks in by itself in '+autoLeft()+'s. Reroll before then to change it.</small>':''),b:'<button class="btn big" type="button" data-go="lock">🔒 Lock in</button>'+(currentWheelKind==="fun"?buildBtn:"")};
  if(!locked&&ph!=="play"){
   if(typeof currentStage!=="undefined"&&currentStage==="role")return {k:"Next step",t:"🧭 Pick the lane you're playing this game.",b:'<button class="btn big" type="button" data-go="wheel">🧭 Pick my lane</button>'};
-  if(spinB&&!spinB.classList.contains("hidden")&&!spinB.disabled)return {k:"Next step",t:"🎡 Spin the wheel to get your challenge for this game.",b:'<button class="btn big" type="button" data-go="spin">'+esc(spinB.textContent.trim()||"🎡 Spin")+'</button>'};
+  if(spinB&&!spinB.classList.contains("hidden")&&!spinB.disabled)return {k:"Next step",t:"🎡 Spin the wheel to get your challenge for this game.",b:'<button class="btn big" type="button" data-go="spin">'+esc(spinB.textContent.trim()||"🎡 Spin")+'</button>',alt:"⏭ Not using the wheel this game? Just play",altGo:"skip"};
   return {k:"Next step",t:"🎡 Your wheel is waiting.",b:'<button class="btn big" type="button" data-go="wheel">🎡 Go to the wheel</button>'};
  }
  if(ph==="bet"||ph==="pick"){
@@ -170,6 +182,20 @@ function step(){
  return null;
 }
 const next2=document.createElement("div");next2.className="sr-next sr-next2";
+/* 🧭 Start of a game on the Wheel: three clear ways to play it. */
+const choose=document.createElement("div");choose.className="sr-choose";
+function drawChoose(){
+ const s=step(),c=API&&API.room()?(API.state().current||{})[me()]:null;
+ const fresh=!(c&&c.round===API.roundN()&&(c.steps||[]).length);
+ const show=!!s&&/data-go="spin"/.test(s.b)&&fresh&&typeof currentStage!=="undefined"&&currentStage==="main";
+ const h=show?'<div class="k">How are you playing this game?</div><div class="sr-opts">'+
+  '<button type="button" data-go="spin"><i>🎡</i><b>Spin the wheel</b><small>Fun build, low mastery, a rule or the jackpot</small></button>'+
+  '<button type="button" data-go="pick"><i>🎨</i><b>Pick a fun build</b><small>Choose one yourself, free</small></button>'+
+  '<button type="button" data-go="skip"><i>⏭</i><b>Just play</b><small>No wheel. Still bet and play games</small></button></div>':"";
+ if(choose._h!==h){choose._h=h;choose.innerHTML=h;choose.classList.toggle("hidden",!show);}
+ const wh=flow.querySelector(".main-wheel-heading");
+ if(wh&&choose.nextElementSibling!==wh&&wh.previousElementSibling!==choose)wh.insertAdjacentElement("beforebegin",choose);
+}
 /* 🏁 The last game's results: a separate line under the next step, never in the way of the wheel. */
 const isOver=r=>!!r&&(r.phase==="settle"||r.phase==="done");
 function resLine(){
@@ -179,7 +205,7 @@ function resLine(){
 }
 function drawNext(){
  const s=step(),rl=resLine();
- const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="solo">'+s.alt+'</button>':''):"";
+ const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="'+s.altGo+'">'+s.alt+'</button>':''):"";
  if(next._h!==h){next._h=h;next.innerHTML=h;next.classList.toggle("hidden",!s);}
  if(next.parentElement!==flow||flow.firstElementChild!==next)flow.insertBefore(next,flow.firstChild);
  /* The Wheel screen gets the same card only when there's something to do besides spinning
@@ -201,27 +227,77 @@ function stepIdx(){
  if(lb&&!lb.classList.contains("hidden"))return 1;
  return 0;
 }
+/* ---------- 👥 Status: what everyone is doing, on every screen ----------
+   Worked out by itself (in game, locked in, no wheel, spinning, playing chess…), or set by hand from your own
+   chip: rooms/<CODE>/status/<id> = {s, ts}. A hand-set status lasts 45 minutes; being in a live game always wins. */
+const MANUAL={queue:["🔍","In queue"],champ:["🧭","Champ select"],brb:["🍕","BRB"],need:["🙋","Need one more"],done:["💤","Done for tonight"]};
+const MANUAL_MS=45*60000;
+const HUBG={imp:"🎭 Imposter",tv:"🧠 Trivia",bj:"🃏 Blackjack",pk:"♠️ Poker"};
+function hubGame(id){
+ const H=(API.state().hub)||{},g=((H.here||{})[id]||{}).g||"";if(!g)return "";
+ if(HUBG[g])return HUBG[g];if(g.startsWith("gw:"))return "🕵️ Guess Who";
+ if(g.startsWith("t:")){const t=(H.t||{})[g.slice(2)];const N={chess:"♟️ Chess",checkers:"⛀ Checkers",c4:"🔴 Connect 4"};return t&&N[t.g]?N[t.g]:"";}
+ return "";
+}
+function statusOf(id){
+ const st=API.state(),c=(st.current||{})[id],L=API.isLocked(c),lock=L&&c.lock||null,r=G?G.round():{};
+ const man=((st.status||{})[id])||null,manOk=man&&MANUAL[man.s]&&API.now()-(man.ts||0)<MANUAL_MS;
+ const spun=c&&c.round===API.roundN()&&(c.steps||[]).length;
+ if(r.phase==="play"&&L)return {ic:"⚔️",t:"In game"+(lock&&lock.kind!=="skip"?": "+lock.pick:""),cls:"on"};
+ if(manOk)return {ic:MANUAL[man.s][0],t:MANUAL[man.s][1],cls:"man"};
+ const hg=hubGame(id);
+ if(lock&&lock.kind==="skip")return {ic:"⏭",t:"No wheel this game"+(hg?" · playing "+hg:""),cls:"on"};
+ if(L)return {ic:"🔒",t:"Locked in"+(lock&&lock.pick?": "+lock.pick:"")+(hg?" · playing "+hg:""),cls:"on"};
+ if(hg)return {ic:hg.split(" ")[0],t:"Playing "+hg.replace(/^\S+ /,""),cls:"mid"};
+ if(spun)return {ic:"🎡",t:"Spinning",cls:"mid"};
+ return {ic:"⏳",t:"Hasn't picked yet",cls:""};
+}
+function whoHtml(){
+ if(!(API&&API.room()))return "";
+ const cur=API.state().current||{},ids=API.online().slice().sort((a,b)=>a===me()?-1:b===me()?1:0);
+ const n=ids.filter(id=>API.isLocked(cur[id])).length;
+ return '<div class="sr-who"><b>🔒 '+n+'/'+ids.length+'</b>'+ids.map(id=>{
+  const s=statusOf(id),L=API.isLocked(cur[id]);
+  const fresh=L&&!lockSeen[id];if(L)lockSeen[id]=1;else delete lockSeen[id];
+  return '<button type="button" data-who="'+id+'" class="sr-p '+s.cls+(fresh&&drawStepper.ready?' pop':'')+(id===me()?' me':'')+'">'+s.ic+' '+esc(playerNames[id]||id)+(id===me()?' ✎':'')+'</button>';}).join("")+'</div>';
+}
+window.srStatus=statusOf;
+/* Tap any chip: everyone's status in full, and buttons to set yours. */
+let sheet=null;
+function closeSheet(){if(sheet){sheet.remove();sheet=null;}}
+function openSheet(){
+ closeSheet();if(!(API&&API.room()))return;
+ const ids=API.online().slice().sort((a,b)=>a===me()?-1:b===me()?1:0),mine=((API.state().status||{})[me()])||null;
+ const manOk=mine&&MANUAL[mine.s]&&API.now()-(mine.ts||0)<MANUAL_MS;
+ sheet=document.createElement("div");sheet.className="mg-overlay sr-sheetov";
+ sheet.innerHTML='<div class="mg-card sr-sheet"><div class="mg-kicker">👥 Your room</div><h2 style="margin:6px 0 10px">What everyone\'s doing</h2>'+
+  ids.map(id=>{const s=statusOf(id);return '<div class="sr-srow"><b>'+esc(playerNames[id]||id)+(id===me()?' (you)':'')+'</b><span>'+s.ic+' '+esc(s.t)+'</span></div>';}).join("")+
+  '<h3 style="margin:16px 0 6px;font:800 .95rem system-ui;color:#f1d99a">📣 Tell everyone what you\'re doing</h3><div class="sr-sset">'+
+  Object.entries(MANUAL).map(([k,[ic,t]])=>'<button type="button" class="hub-chip'+(manOk&&mine.s===k?' on':'')+'" data-set="'+k+'">'+ic+' '+t+'</button>').join("")+
+  (manOk?'<button type="button" class="hub-chip" data-set="">✖ Clear</button>':'')+'</div><small style="color:#9fb0c4;display:block;margin-top:6px">Shows next to your name for 45 minutes. "In game" shows by itself when Riot sees your game.</small>'+
+  '<div class="mg-row" style="justify-content:center;margin-top:12px"><button class="btn secondary" type="button" data-x>Close</button></div></div>';
+ document.body.appendChild(sheet);
+ sheet.addEventListener("click",e=>{
+  if(e.target===sheet||e.target.closest("[data-x]")){closeSheet();return;}
+  const b=e.target.closest("[data-set]");if(!b)return;const k=b.dataset.set;
+  if(k){API.write("status/"+me(),{s:k,ts:API.TS});if(window.squadPost)window.squadPost(MANUAL[k][0]+" "+MANUAL[k][1],"📣 Status");}
+  else API.remove("status/"+me());
+  closeSheet();
+ });
+}
 const stepper=document.createElement("div");stepper.className="sr-stepper";
 document.body.insertBefore(stepper,document.body.firstChild);
 const lockSeen={};
 function drawStepper(){
  const i=stepIdx(),room=API&&API.room();
- let who="";
- if(room){
-  const cur=API.state().current||{},ids=API.online();
-  const n=ids.filter(id=>API.isLocked(cur[id])).length;
-  who='<div class="sr-who"><b>🔒 '+n+'/'+ids.length+' locked in</b>'+ids.map(id=>{
-   const c=cur[id],L=API.isLocked(c),spun=c&&c.round===API.roundN()&&(c.steps||[]).length;
-   const fresh=L&&!lockSeen[id];if(L)lockSeen[id]=1;else delete lockSeen[id];
-   return '<span class="sr-p '+(L?'on':spun?'mid':'')+(fresh&&drawStepper.ready?' pop':'')+'" title="'+esc(L&&c.lock?c.lock.pick:'')+'">'+(L?'🔒':spun?'🎡':'⏳')+' '+esc(playerNames[id]||id)+(id===me()?' (you)':'')+'</span>';}).join("")+'</div>';
- }
- if(tab!=="play"){const t=TABS.find(x=>x.k===tab)||TABS[0];const th='<div class="sr-title"><b>'+t.h+'</b><small>'+t.s+'</small></div>';if(stepper._h!==th){stepper._h=th;stepper.innerHTML=th;}return;}
+ const who=whoHtml();
+ if(tab!=="play"){const t=TABS.find(x=>x.k===tab)||TABS[0];const th='<div class="sr-title"><b>'+t.h+'</b>'+(who?'':'<small>'+t.s+'</small>')+'</div>'+who;if(stepper._h!==th){stepper._h=th;stepper.innerHTML=th;}drawStepper.ready=true;return;}
  const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+(k==="done"&&isOver(G&&G.round())?' ping':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
   '<button type="button" class="sr-ch" data-go="ch" title="Counters &amp; Duos">🧭<span>Counters</span></button></div>'+who;
  if(stepper._h!==h){stepper._h=h;stepper.innerHTML=h;}
  drawStepper.ready=true;
 }
-stepper.addEventListener("click",e=>{const s=e.target.closest("[data-step]");if(!s)return;const k=s.dataset.step;
+stepper.addEventListener("click",e=>{if(e.target.closest("[data-who]")){openSheet();return;}const s=e.target.closest("[data-step]");if(!s)return;const k=s.dataset.step;
  if(k==="spin"||k==="lock")setTab("play");else if(k==="champ"){const c=document.getElementById("champHelperOpen");if(c)c.click();}
  else if(k==="game"){if(window.srLive)window.srLive.open();}else setTab("bets");});
 
@@ -270,7 +346,7 @@ function badges(){
  set("bets",tab!=="bets"&&room&&((ph==="bet"&&G.lockedFor(me())&&!goldBet())||ph==="settle")?"!":"");
  set("home",tab!=="home"&&!room&&!soloOk?"!":"");
 }
-function draw(){autoLock();autoFreeBet();drawStepper();drawNext();drawHome();tag();drawBetsTop();drawBuilds();badges();}
+function draw(){autoLock();autoFreeBet();drawStepper();drawNext();drawChoose();drawHome();tag();drawBetsTop();drawBuilds();badges();}
 
 /* ---------- Buttons ---------- */
 document.addEventListener("click",e=>{
@@ -286,6 +362,7 @@ document.addEventListener("click",e=>{
  else if(go==="tut"){if(window.srIntro)window.srIntro.start();}
  else if(go==="set"){const t=document.querySelector(".th-btn");if(t){e.stopPropagation();t.click();}}
  else if(go==="wheel2"){const w=document.getElementById("flowNext");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});}
+ else if(go==="skip"||go==="unskip"){const b=document.getElementById(go==="skip"?"skipWheel":"unskipWheel");if(b)b.click();}
  else if(go==="solo"){soloOk=true;try{sessionStorage.setItem("srSoloOk","1");}catch(x){}draw();}
  else if(go==="lock"){setTab("play");const l=document.getElementById("lockIn");if(l)l.click();}
  else if(go==="spin"){setTab("play");const s=document.getElementById("spinActiveWheel");if(s){setTimeout(()=>{const w=document.querySelector(".built-wheel-area");if(w)w.scrollIntoView({behavior:"smooth",block:"center"});s.click();},80);}}
