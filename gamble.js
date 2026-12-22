@@ -339,6 +339,7 @@ function setTokens(n){try{localStorage.setItem(tokKey(),String(Math.max(0,Math.m
 const gambleBtn=document.createElement("button");gambleBtn.type="button";gambleBtn.className="btn secondary small hidden";gambleBtn.id="soloGamble";
 actions.insertBefore(gambleBtn,actions.firstChild);
 gambleBtn.onclick=()=>{if(!busy&&tokens()>0)openGamble();};
+window.srSoloGamble={tokens:()=>tokens(),open:()=>{if(tokens()>0)openGamble();}};
 
 /* Gold next to the rerolls counter. */
 const goldStatus=document.createElement("div");goldStatus.className="session-status";goldStatus.id="goldStatus";
@@ -923,7 +924,8 @@ function redraw(board){
  const t=tokens();
  gambleBtn.textContent="🎲 Solo gamble ("+t+")";
  /* Only before you spin: on the Main Wheel with nothing rolled yet. */
- gambleBtn.classList.toggle("hidden",!(t>0&&currentStage==="main"&&!busy&&!pending&&!lockedFor(me())&&$("#flowTitle").textContent==="Main Wheel"&&!$("#spinActiveWheel").classList.contains("hidden")));
+ /* The solo gamble lives on the Games screen now (window.srSoloGamble), not under the wheel. */
+ gambleBtn.classList.add("hidden");
  banBtn.classList.toggle("hidden",!banTarget());
  enforceLock();drawSkip();drawPanel();drawPotBar();
  if(board!==false&&inRoom())API.redraw();

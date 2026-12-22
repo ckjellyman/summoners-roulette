@@ -21,6 +21,14 @@ body.sr-tabbed .wrap{padding-top:2px}
 body.sr-tabbed .wrap>.panel:first-of-type{margin-top:4px}
 /* Stats, recap, feedback and the live game are tiles on Home: no second copy on the Wheel. */
 body.sr-tabbed #srMoreBtn,body.sr-tabbed .sr-more{display:none!important}
+/* The Shop is the 💰 button in the top bar now. */
+body.sr-tabbed .sr-betstop{display:none!important}
+/* The top bar already says Games: no second heading (or Hide button) on the hub. */
+body.sr-tabbed #pregameHub .hub-head{display:none!important}
+body.sr-tabbed #pregameHub .hub-body{margin-top:0}
+.sr-trow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sr-gold{flex:none;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border:1px solid #c8aa6e;border-radius:10px;background:#2a2212;color:#f1d99a;font:800 .85rem system-ui;cursor:pointer}
+.sr-gold span{font-size:.62rem;color:#e9d9a6}
 .sr-title{display:flex;flex-direction:column;justify-content:center;min-height:40px;padding:0 4px}
 .sr-title b{font:700 1.12rem Georgia,serif;color:#f0e6d2;line-height:1.2}
 .sr-title small{color:#9fb0c4;font:600 .74rem system-ui;margin-top:1px}
@@ -230,7 +238,7 @@ function stepIdx(){
 /* ---------- 👥 Status: what everyone is doing, on every screen ----------
    Worked out by itself (in game, locked in, no wheel, spinning, playing chess…), or set by hand from your own
    chip: rooms/<CODE>/status/<id> = {s, ts}. A hand-set status lasts 45 minutes; being in a live game always wins. */
-const MANUAL={queue:["🔍","In queue"],champ:["🧭","Champ select"],brb:["🍕","BRB"],need:["🙋","Need one more"],done:["💤","Done for tonight"]};
+const MANUAL={game:["🎮","Up for a game"],queue:["🔍","In queue"],champ:["🧭","Champ select"],brb:["🍕","BRB"],need:["🙋","Need one more"],done:["💤","Done for tonight"]};
 const MANUAL_MS=45*60000;
 const HUBG={imp:"🎭 Imposter",tv:"🧠 Trivia",bj:"🃏 Blackjack",pk:"♠️ Poker"};
 function hubGame(id){
@@ -291,7 +299,9 @@ const lockSeen={};
 function drawStepper(){
  const i=stepIdx(),room=API&&API.room();
  const who=whoHtml();
- if(tab!=="play"){const t=TABS.find(x=>x.k===tab)||TABS[0];const th='<div class="sr-title"><b>'+t.h+'</b>'+(who?'':'<small>'+t.s+'</small>')+'</div>'+who;if(stepper._h!==th){stepper._h=th;stepper.innerHTML=th;}drawStepper.ready=true;return;}
+ if(tab!=="play"){const t=TABS.find(x=>x.k===tab)||TABS[0];const gold=G?G.goldOf(me()):0;
+  /* 💰 Your gold, one tap from the Shop, on every screen but the Wheel (it's under the wheel there). */
+  const th='<div class="sr-trow"><div class="sr-title"><b>'+t.h+'</b>'+(who?'':'<small>'+t.s+'</small>')+'</div><button type="button" class="sr-gold" data-go="shop">💰 '+gold+' <span>🛒 Shop</span></button></div>'+who;if(stepper._h!==th){stepper._h=th;stepper.innerHTML=th;}drawStepper.ready=true;return;}
  const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+(k==="done"&&isOver(G&&G.round())?' ping':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
   '<button type="button" class="sr-ch" data-go="ch" title="Counters &amp; Duos">🧭<span>Counters</span></button></div>'+who;
  if(stepper._h!==h){stepper._h=h;stepper.innerHTML=h;}
