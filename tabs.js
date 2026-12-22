@@ -244,6 +244,7 @@ const HUBG={imp:"🎭 Imposter",tv:"🧠 Trivia",bj:"🃏 Blackjack",pk:"♠️ 
 function hubGame(id){
  const H=(API.state().hub)||{},g=((H.here||{})[id]||{}).g||"";if(!g)return "";
  if(HUBG[g])return HUBG[g];if(g.startsWith("gw:"))return "🕵️ Guess Who";
+ const ML=window.HUB_MORE_LABELS||{};if(ML[g.split(":")[0]])return ML[g.split(":")[0]];
  if(g.startsWith("t:")){const t=(H.t||{})[g.slice(2)];const N={chess:"♟️ Chess",checkers:"⛀ Checkers",c4:"🔴 Connect 4"};return t&&N[t.g]?N[t.g]:"";}
  return "";
 }
