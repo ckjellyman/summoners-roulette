@@ -75,6 +75,12 @@ const css=`
 .hr-idle{color:#a09b8c}
 .hr-here{border-left:3px solid #4fd18b;padding:3px 6px;background:#173a2855;border-radius:6px}
 .hr-dot{font-style:normal;color:#4fd18b;font-weight:800;font-size:.75rem;letter-spacing:.02em}
+.hub-nav{position:sticky;top:var(--sr-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:6px 0 0;background:#0a1220;scrollbar-width:none}
+.hub-nav::-webkit-scrollbar{display:none}
+.hub-nav button{flex:none;padding:7px 12px;border-radius:99px;border:1px solid #45566d;background:#101c2c;color:#c9c2b0;font:800 .8rem system-ui;cursor:pointer;white-space:nowrap}
+.hub-nav button.on{border-color:#c8aa6e;background:#2a2212;color:#f1d99a}
+.hub-nav button[data-nav="live"]{border-color:#ff8a3d;color:#ffb27a}
+.hub-cat[data-cat="live"] .hub-sec{color:#ff8a3d}
 .hub-sec{margin:16px 2px 8px;font:800 .75rem system-ui;letter-spacing:.08em;text-transform:uppercase;color:#0ac8b9}
 .hub-lb{margin-bottom:4px}
 .hub-lb .hub-lbrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:16px}
@@ -196,6 +202,7 @@ function draw(){
   });
   bh+='<button class="btn secondary small" data-new="'+g+'">+ New table</button></div>';
  }
+ h+='<div class="hub-nav"></div><div class="hub-pool">';
  h+='<div class="hub-sec">🎉 Party games</div><div class="hub-grid">'+(window.hubParty?window.hubParty.cardsHtml():'')+(window.srRumbleCard?window.srRumbleCard():'')+
   (window.srH2H?window.srH2H.cardHtml():'')+'</div>';
  h+='<div class="hub-sec">🎲 Dice, cards &amp; quick games</div><div class="hub-grid">'+(window.hubMore?window.hubMore.cardsHtml():'')+'</div>';
@@ -212,10 +219,37 @@ function draw(){
   '<a class="btn small" href="'+SKETCH+'" target="_blank" rel="noopener">Open LoLSketch ↗</a> <button class="btn secondary small" data-wait="sketch">'+(mine==="sketch"?"✅ I'm in":"I'm in")+'</button></div>'+
   '<div class="hub-card"><h3>🧗 Targon Climb</h3><p>A League browser game to play while you wait.</p><a class="btn small" href="https://targonclimb.com/" target="_blank" rel="noopener">Open Targon Climb ↗</a></div>'+
   '<div class="hub-card"><h3>🟩 LoLdle</h3><p>Guess the daily League champion.</p><a class="btn small" href="https://loldle.net/" target="_blank" rel="noopener">Open LoLdle ↗</a></div></div>';
- h+='</div>';
- if(sec._h!==h){sec._h=h;sec.innerHTML=h;}
+ h+='</div></div>';
+ if(sec._h!==h){sec._h=h;sec.innerHTML=h;organize();}
+}
+/* 🧭 Easy browsing: games regrouped by how you play them, section tabs at the top, and
+   anything with players in it pinned to 🔥 Playing now. Cards are matched by their title. */
+const CATS=[["party","🎉 Party (3+)",["Imposter","Codenames","Mafia","Spyfall","Telephone","Draw & Fake","Just One","Champion Spectrum"]],
+ ["quick","⚡ Quick, everyone",["Champion Trivia","Ability Rush","Flash Duel","Bomb Party","Reroll Rumble","Duels"]],
+ ["duo","🆚 2 players & board",["Guess Who","Sea Battle","Rock Paper","Chess","Checkers","Connect 4"]],
+ ["cards","🃏 Cards & dice",["Blackjack","Poker","Color Clash","Liar's Dice","Solo gamble"]],
+ ["sites","🔗 Other sites",["LoLSketch","Targon","LoLdle"]]];
+let navTab=(()=>{try{return localStorage.getItem("srHubTab")||"all";}catch(e){return "all";}})();
+function busyCard(c){
+ if(/Solo gamble|LoLSketch|Targon|LoLdle/.test((c.querySelector("h3")||{}).textContent||""))return false;
+ return [...c.querySelectorAll(".hub-row")].some(r=>{const t=((r.querySelector("span")||{}).textContent||"").trim();return t&&!/^Nobody yet|Empty table|^🎟/.test(t);});
+}
+function organize(){
+ const pool=sec.querySelector(".hub-pool"),nav=sec.querySelector(".hub-nav");if(!pool||!nav)return;
+ const cards=[...pool.querySelectorAll(".hub-card")],grids={},out=document.createElement("div");
+ const mk=(k,t)=>{const w=document.createElement("div");w.className="hub-cat";w.dataset.cat=k;w.innerHTML='<div class="hub-sec">'+t+'</div><div class="hub-grid"></div>';out.appendChild(w);grids[k]=w.querySelector(".hub-grid");};
+ mk("live","🔥 Playing now");CATS.forEach(([k,t])=>mk(k,t));mk("more","➕ More");
+ for(const c of cards){const t=(c.querySelector("h3")||{}).textContent||"";const cat=(CATS.find(([,,names])=>names.some(n=>t.includes(n)))||["more"])[0];
+  if(busyCard(c))grids.live.appendChild(c);else grids[cat].appendChild(c);}
+ pool.innerHTML="";pool.appendChild(out);
+ const tabs=[["all","🎮 All"]].concat(grids.live.children.length?[["live","🔥 Playing now ("+grids.live.children.length+")"]]:[]).concat(CATS.map(([k,t])=>[k,t]));
+ if(!tabs.some(([k])=>k===navTab))navTab="all";
+ const bar=document.querySelector(".sr-stepper");nav.style.top=(bar?bar.offsetHeight:0)+"px";
+ nav.innerHTML=tabs.map(([k,t])=>'<button type="button" data-nav="'+k+'" class="'+(k===navTab?'on':'')+'">'+t+'</button>').join("");
+ out.querySelectorAll(".hub-cat").forEach(w=>{const empty=!w.querySelector(".hub-card");w.style.display=empty||(navTab!=="all"&&w.dataset.cat!==navTab)?"none":"";});
 }
 sec.addEventListener("click",e=>{
+ const nv=e.target.closest("[data-nav]");if(nv){navTab=nv.dataset.nav;try{localStorage.setItem("srHubTab",navTab);}catch(x){}organize();const n=sec.querySelector(".hub-nav");if(n)n.scrollIntoView({block:"start",behavior:"smooth"});return;}
  const t=e.target.closest("[data-h],[data-wait],[data-new],[data-join],[data-open],[data-cards],[data-lb],[data-solo]");if(!t)return;
  if(t.hasAttribute("data-solo")){if(window.srSoloGamble)window.srSoloGamble.open();return;}
  if(t.dataset.lb){lbTab=t.dataset.lb;sec._h="";draw();return;}
