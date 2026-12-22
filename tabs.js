@@ -8,14 +8,22 @@ const API=window.squadAPI,G=window.srGamble;
 const me=()=>currentPlayer;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const TABS=[
- {k:"home",ic:"🏠",n:"Home",h:"",s:""},
+ {k:"home",ic:"🏠",n:"Home",h:"🏠 Summoner's Roulette",s:"Your room, what to do next, and your friends."},
  {k:"play",ic:"🎡",n:"Wheel",h:"🎡 Wheel",s:"Spin your challenge for this game, then lock it in."},
- {k:"bets",ic:"🎲",n:"Bets",h:"🎲 Bets & gold",s:"Bet on your game while you queue. Riot pays out automatically after the game."},
- {k:"games",ic:"🎮",n:"Games",h:"🎮 Games",s:"Something to play with your friends while you wait for the queue."},
- {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build guide, every fun build, and counters for champ select."}
+ {k:"bets",ic:"🎲",n:"Bets",h:"🎲 Bets & gold",s:"Bet on your game. Riot pays out after it ends."},
+ {k:"games",ic:"🎮",n:"Games",h:"🎮 Games",s:"Play with friends while you queue."},
+ {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build, every fun build, and counters."}
 ];
 const css=document.createElement("style");css.textContent=`
-body.sr-tabbed{padding-bottom:78px}
+body.sr-tabbed{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.sr-tabbed .hero,body.sr-tabbed .sr-head{display:none!important}
+body.sr-tabbed .wrap{padding-top:2px}
+body.sr-tabbed .wrap>.panel:first-of-type{margin-top:4px}
+/* Stats, recap, feedback and the live game are tiles on Home: no second copy on the Wheel. */
+body.sr-tabbed #srMoreBtn,body.sr-tabbed .sr-more{display:none!important}
+.sr-title{display:flex;flex-direction:column;justify-content:center;min-height:40px;padding:0 4px}
+.sr-title b{font:700 1.12rem Georgia,serif;color:#f0e6d2;line-height:1.2}
+.sr-title small{color:#9fb0c4;font:600 .74rem system-ui;margin-top:1px}
 ${TABS.map(t=>`body.sr-tabbed[data-tab="${t.k}"] [data-screen]:not([data-screen~="${t.k}"]){display:none!important}`).join("\n")}
 body.sr-tabbed #shopOpen,body.sr-tabbed #champHelperOpen{display:none!important}
 body.sr-tabbed[data-tab="bets"] .gb-betbanner{display:none!important}
@@ -26,7 +34,7 @@ body.sr-tabbed .in-card.top{bottom:auto}
 body.sr-tabbed .hero{margin-bottom:10px}
 body.sr-tabbed .hero h1{font-size:clamp(1.7rem,7vw,3rem)}
 body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
-.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828f2,#070d17fa);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
+.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828,#070d17);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
 .sr-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:12px;background:none;color:#9fb0c4;font:800 .72rem system-ui;cursor:pointer}
 .sr-tabbar button .i{font-size:1.35rem;line-height:1.1}
 .sr-tabbar button.on{background:#2a2212;color:#f1d99a;box-shadow:inset 0 0 0 1px #c8aa6e}
@@ -45,7 +53,7 @@ body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
 @keyframes srPing{50%{box-shadow:0 0 0 2px #ffd56a,0 0 2px #ffd56a}}
 .sr-next .row .btn.big{font-size:1.05rem;padding:13px 22px}
 .sr-next .alt{display:block;margin:8px auto 0;border:0;background:none;color:#9fb0c4;font:700 .85rem system-ui;text-decoration:underline;cursor:pointer}
-.sr-stepper{position:sticky;top:0;z-index:1045;margin:0 0 6px;padding:6px 52px 6px 6px;background:linear-gradient(180deg,#0b1421f8,#0b1421e8);border-bottom:1px solid #8e7547;box-shadow:0 6px 18px #0008}
+.sr-stepper{position:sticky;top:0;z-index:1045;margin:0 0 10px;padding:6px 60px 6px 8px;background:linear-gradient(180deg,#0e1828,#0b1421);border-bottom:1px solid #8e7547;box-shadow:0 6px 18px #0008}
 .sr-steps{display:flex;align-items:center;gap:2px}
 .sr-s{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px;border:0;border-radius:9px;background:none;color:#6f7f93;font:800 .62rem system-ui;cursor:pointer}
 .sr-s i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #34465e;background:#101c2c;font-size:.85rem}
@@ -114,12 +122,8 @@ function drawBetsTop(){
 /* ---------- Home: everything the site can do, one tap each ---------- */
 const home=document.createElement("div");home.className="sr-home";
 const TILES=[
- ["play","🎡","Spin the wheel","Your champ, fun build or rule for this game"],
- ["bets","🎲","Bets","Bet gold on your game. Riot pays out"],
  ["shop","🛒","Shop","Rerolls, sabotage, free build pick, cosmetics"],
- ["games","🎮","Games","Imposter, Rumble, chess, cards and more"],
  ["duel","⚔️","Duel a friend","Minigame duel or a head-to-head bet"],
- ["builds","📚","Builds","Your build guide and every fun build"],
  ["ch","🧭","Counters & Duos","Champ select help"],
  ["live","📺","Live game","Scout everyone in your game"],
  ["stats","📊","Stats","This session and all-time"],
@@ -130,7 +134,7 @@ const TILES=[
  ["set","⚙️","Settings","Who you are, sound and look"]
 ];
 function drawHome(){
- const h='<h3 class="sr-homeh">Everything you can do</h3><div class="sr-tiles">'+TILES.map(([k,ic,t,s])=>'<button type="button" class="sr-tile" data-go="'+k+'"><span class="i">'+ic+'</span><b>'+t+'</b><small>'+s+'</small></button>').join("")+'</div>';
+ const h='<h3 class="sr-homeh">More</h3><div class="sr-tiles">'+TILES.map(([k,ic,t,s])=>'<button type="button" class="sr-tile" data-go="'+k+'"><span class="i">'+ic+'</span><b>'+t+'</b><small>'+s+'</small></button>').join("")+'</div>';
  if(home._h!==h){home._h=h;home.innerHTML=h;}
  const anchor=flow.querySelector(".sq-feed")||flow.querySelector(".sq-hist")||flow.querySelector(".sq-board")||flow.querySelector(".sq-bar");
  if(anchor&&anchor.nextElementSibling!==home)anchor.insertAdjacentElement("afterend",home);
@@ -178,8 +182,9 @@ function drawNext(){
  const h=s?'<div class="k">'+s.k+'</div><div class="t">'+s.t+'</div><div class="row">'+s.b+'</div>'+rl+(s.alt?'<button class="alt" type="button" data-go="solo">'+s.alt+'</button>':''):"";
  if(next._h!==h){next._h=h;next.innerHTML=h;next.classList.toggle("hidden",!s);}
  if(next.parentElement!==flow||flow.firstElementChild!==next)flow.insertBefore(next,flow.firstChild);
- /* The Wheel screen gets the same card, but only for wheel steps (spin, lane, lock in). */
- const onWheel=!!s&&/data-go="(spin|wheel|lock)"/.test(s.b);
+ /* The Wheel screen gets the same card only when there's something to do besides spinning
+   (pick a lane, lock in), since the wheel and its Spin button are right there. */
+ const onWheel=!!s&&/data-go="(wheel|lock)"/.test(s.b);
  const h2=onWheel?h.replace('data-go="wheel"','data-go="wheel2"'):"";
  if(next2._h!==h2){next2._h=h2;next2.innerHTML=h2;next2.classList.toggle("hidden",!onWheel);}
  const wh=flow.querySelector(".main-wheel-heading");
@@ -210,6 +215,7 @@ function drawStepper(){
    const fresh=L&&!lockSeen[id];if(L)lockSeen[id]=1;else delete lockSeen[id];
    return '<span class="sr-p '+(L?'on':spun?'mid':'')+(fresh&&drawStepper.ready?' pop':'')+'" title="'+esc(L&&c.lock?c.lock.pick:'')+'">'+(L?'🔒':spun?'🎡':'⏳')+' '+esc(playerNames[id]||id)+(id===me()?' (you)':'')+'</span>';}).join("")+'</div>';
  }
+ if(tab!=="play"){const t=TABS.find(x=>x.k===tab)||TABS[0];const th='<div class="sr-title"><b>'+t.h+'</b><small>'+t.s+'</small></div>';if(stepper._h!==th){stepper._h=th;stepper.innerHTML=th;}return;}
  const h='<div class="sr-steps">'+STEPS.map(([k,ic,n],j)=>'<button type="button" class="sr-s '+(j<i?'done':j===i?'now':'')+(k==="done"&&isOver(G&&G.round())?' ping':'')+'" data-step="'+k+'"><i>'+(j<i?'✓':ic)+'</i><span>'+n+'</span></button>').join('<span class="sr-line '+'"></span>')+
   '<button type="button" class="sr-ch" data-go="ch" title="Counters &amp; Duos">🧭<span>Counters</span></button></div>'+who;
  if(stepper._h!==h){stepper._h=h;stepper.innerHTML=h;}
