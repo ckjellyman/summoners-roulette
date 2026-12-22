@@ -401,8 +401,22 @@ function openBets(){
  U({"round/n":r.n,"round/phase":"bet","round/preds":p.preds,"round/specs":p.specs,"round/opened":TS});
  if(window.squadPost)window.squadPost("Bets are open until the game goes live!","🎲 Bets");
 }
+/* Friends in the live match who never used the wheel: lock them in as ⏭ No wheel, so they show
+   In game and count toward the lock-in total. Anyone who spun but hasn't locked is left alone. */
+function autoSkip(){
+ const l=liveNow();if(!l||!Array.isArray(l.sq))return;
+ const u={};
+ for(const id of l.sq){
+  if(lockedFor(id))continue;
+  const c=card(id);if(c&&c.round===API.roundN()&&(c.steps||[]).length)continue;
+  u["current/"+id+"/locked"]=true;u["current/"+id+"/lockedRound"]=wheelN();
+  u["current/"+id+"/lock"]={kind:"skip",pick:"Skipping the wheel",role:"",auto:true};
+ }
+ if(Object.keys(u).length){U(u);if(window.squadPost)window.squadPost("📺 marked "+l.sq.filter(id=>u["current/"+id+"/locked"]).map(nameOf).join(", ")+" as no wheel this game (they're in the live game)","🤖 Auto");}
+}
 function tick(){
  const r=round();
+ if((r.phase==="bet"||r.phase==="play")&&isHost())autoSkip();
  if(r.phase==="pick"&&isHost()){
   /* Bets open as soon as anyone locks in, and stay open until the game goes live. */
   if(lockedIds().length)openBets();
