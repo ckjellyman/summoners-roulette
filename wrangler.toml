@@ -1,0 +1,7 @@
+# Cloudflare deploys the Riot worker from this repo (Workers Builds, connected to GitHub).
+# Every merge to main redeploys it. The Riot key is NOT here: it stays in the worker's
+# settings in Cloudflare as the secret RIOT_KEY, which deploys keep.
+name = "riot-proxy"
+main = "worker/riot-proxy.js"
+compatibility_date = "2025-01-01"
+workers_dev = true

@@ -10,6 +10,8 @@
 //                              queue, mode and everyone's K/D/A, for all-time stats. Each match is cached for a week.
 // /builds?riotId=Name%23TAG&start=0&count=10 -> one player's item order per game, going back up to 1000
 //                              games, for the "guess the next item" hub game.
+// /tft?riotId=Name%23TAG&count=10&start=0 -> their TFT games (Double Up and the rest): placement, damage to players,
+//                              level, augments, traits and units. Only fetched when someone taps 🔄 Refresh.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -101,6 +103,42 @@ export default {
           games.push(g);
         }
         res = out({ games }, 200, 300);
+        if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+
+      if (url.pathname === "/tft") {
+        // TFT games (Double Up, ranked, normal...): placement, damage to players, level, board, augments.
+        // Only called when someone taps 🔄 Refresh on the TFT tab. Each match is cached for a month.
+        const count = Math.max(1, Math.min(20, Number(url.searchParams.get("count")) || 10));
+        const start = Math.max(0, Math.min(200, Math.floor(Number(url.searchParams.get("start")) || 0)));
+        const ids = (await riot(`${ACCOUNTS}/tft/match/v1/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}`)) || [];
+        const games = [];
+        for (const id of ids) {
+          const key = new Request("https://riot-proxy.cache/tft/" + id);
+          let g = null;
+          const c = await cache.match(key);
+          if (c) g = await c.json();
+          else {
+            let m = null;
+            try { m = await riot(`${ACCOUNTS}/tft/match/v1/matches/${id}`); } catch (e) { break; } // rate limited: send what we have
+            if (!m) continue;
+            g = {
+              matchId: m.metadata.match_id, end: m.info.game_datetime, seconds: Math.round(m.info.game_length || 0),
+              queue: m.info.queue_id, set: m.info.tft_set_number, type: m.info.tft_game_type || "",
+              players: m.info.participants.map((p) => ({
+                riotId: (p.riotIdGameName || "") + "#" + (p.riotIdTagline || ""), place: p.placement, level: p.level,
+                gold: p.gold_left, round: p.last_round, elim: p.players_eliminated, dmg: p.total_damage_to_players,
+                partner: p.partner_group_id || null, augments: p.augments || [],
+                traits: (p.traits || []).filter((t) => t.tier_current > 0).map((t) => [t.name, t.num_units, t.style]),
+                units: (p.units || []).map((u) => [u.character_id, u.tier, u.itemNames || []]),
+              })),
+            };
+            ctx.waitUntil(cache.put(key, new Response(JSON.stringify(g), { headers: { "Cache-Control": "max-age=2592000" } })));
+          }
+          games.push(g);
+        }
+        res = out({ games }, 200, 120);
         if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
         return res;
       }
