@@ -254,7 +254,13 @@ function statusOf(id){
  const spun=c&&c.round===API.roundN()&&(c.steps||[]).length;
  if(r.phase==="play"&&L)return {ic:"⚔️",t:"In game"+(lock&&lock.kind!=="skip"?": "+lock.pick:""),cls:"on"};
  if(manOk)return {ic:MANUAL[man.s][0],t:MANUAL[man.s][1],cls:"man"};
- const hg=hubGame(id);
+ let hg=hubGame(id);const lb=window.srLobbyOf?window.srLobbyOf(id):null;
+ if(lb&&(!hg||hg===lb.label)){
+  const lt=lb.running?"playing "+lb.label:lb.label+" lobby ("+lb.n+"/"+lb.min+"+)";
+  if(lock&&lock.kind==="skip")return {ic:"⏭",t:"No wheel this game · "+lt,cls:"on"};
+  if(L)return {ic:"🔒",t:"Locked in"+(lock&&lock.pick?": "+lock.pick:"")+" · "+lt,cls:"on"};
+  return lb.running?{ic:lb.label.split(" ")[0],t:"Playing "+lb.label.replace(/^\S+ /,""),cls:"mid"}:{ic:"🙋",t:"Waiting in the "+lb.label.replace(/^\S+ /,"")+" lobby ("+lb.n+"/"+lb.min+"+)",cls:"mid"};
+ }
  if(lock&&lock.kind==="skip")return {ic:"⏭",t:"No wheel this game"+(hg?" · playing "+hg:""),cls:"on"};
  if(L)return {ic:"🔒",t:"Locked in"+(lock&&lock.pick?": "+lock.pick:"")+(hg?" · playing "+hg:""),cls:"on"};
  if(hg)return {ic:hg.split(" ")[0],t:"Playing "+hg.replace(/^\S+ /,""),cls:"mid"};
@@ -284,6 +290,7 @@ function openSheet(){
   '<h3 style="margin:16px 0 6px;font:800 .95rem system-ui;color:#f1d99a">📣 Tell everyone what you\'re doing</h3><div class="sr-sset">'+
   Object.entries(MANUAL).map(([k,[ic,t]])=>'<button type="button" class="hub-chip'+(manOk&&mine.s===k?' on':'')+'" data-set="'+k+'">'+ic+' '+t+'</button>').join("")+
   (manOk?'<button type="button" class="hub-chip" data-set="">✖ Clear</button>':'')+'</div><small style="color:#9fb0c4;display:block;margin-top:6px">Shows next to your name for 45 minutes. "In game" shows by itself when Riot sees your game.</small>'+
+  (window.srLobbiesHtml?window.srLobbiesHtml():'')+
   '<div class="mg-row" style="justify-content:center;margin-top:12px"><button class="btn secondary" type="button" data-x>Close</button></div></div>';
  document.body.appendChild(sheet);
  sheet.addEventListener("click",e=>{
