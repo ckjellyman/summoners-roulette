@@ -53,6 +53,7 @@ const css=`
 .flow-actions #wheelBuild{order:-1;width:340px;max-width:100%;margin:0 max(0px,calc((100% - 340px)/2));font-size:1rem;padding:12px 16px}
 .flow-actions #backToMain,.flow-actions #unskipWheel{order:1}.flow-actions #useReroll{order:2}.flow-actions #spinAgain{order:3}
 .flow-actions #skipWheel,.flow-actions #champBanned,.flow-actions #soloGamble{order:9;font-size:.72rem;padding:6px 10px;opacity:.85}
+.gb-manual{margin:10px 0}.gb-manual summary{cursor:pointer;color:#9fb0c4;font-weight:700;padding:6px 0}
 .gb-betbanner{position:fixed;top:0;left:0;right:54px;z-index:1045;padding:12px 14px;border:0;border-bottom-right-radius:14px;border-bottom:2px solid #f1d99a;background:linear-gradient(180deg,#e7c77d,#b8904a);color:#1a1206;font:800 1rem system-ui;cursor:pointer;box-shadow:0 6px 18px #000a;animation:chPulse 1.6s ease-in-out 3}
 .gb-betbanner small{font-weight:700;opacity:.8}
 .gb-lockbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}.gb-lockbtns .btn{margin:0}
@@ -448,7 +449,8 @@ function drawBetBanner(){
  if(show){const t='🎲 <b>Bets are open!</b> Tap to place yours <small>· they lock when the game goes live</small>';if(betBanner._h!==t){betBanner._h=t;betBanner.innerHTML=t;}}
 }
 function betsOpened(){
- API.toast("🎲 <b>Bets are open!</b> Bet any time until the game goes live.",5000);if(window.wheelChime)window.wheelChime();
+ /* nudges.js shows the banner when it's loaded; this is the fallback. */
+ if(!window.srNotify)API.toast("🎲 <b>Bets are open!</b> Bet any time until the game goes live.",5000);if(window.wheelChime)window.wheelChime();
 }
 const myBets=()=>((round().bets||{})[me()])||{};
 function escrow(b){return ["p0","p1"].reduce((s,k)=>s+((b[k]&&b[k].amt)||0),0);}
@@ -849,7 +851,14 @@ function panelHtml(){
   if(r.phase==="bet")h+='<div class="gb-actions"><button class="btn" data-act="place" type="button">💰 Save my bets</button></div>';
   h+='<p class="gb-tally">🤖 Everything is automatic: bets lock when Riot sees the game start, and pay out when it ends.</p>';
  }else if(r.phase==="settle"){
-  h+=host?'<p>How did it go? Tap the result of each bet.</p>'+riotLine(r)+outcomeBlock(r):'<p>⏳ Waiting for <b>'+esc(nameOf(leader()))+'</b> to settle the bets…</p>';
+  /* Riot settles bets by itself. The leader only steps in when Riot can't answer, so the by-hand panel stays folded until then. */
+  const st=riotState.key===(API.room()||"solo")+":"+r.n?riotState:{},a=r.auto||{};
+  if(r.match&&a.win!=null)h+='<p>✅ <b>Riot has the result.</b> Settling the bets now…</p>';
+  else if(host&&(r.match||st.status==="err"))h+='<p>🤔 <b>Riot couldn\'t answer everything.</b> Tap what you know, then Settle.</p>'+riotLine(r)+outcomeBlock(r);
+  else{
+   h+='<p>⏳ <b>Riot is checking the game.</b> Bets settle and pay out by themselves, usually a few minutes after the game. Nobody needs to do anything.</p>';
+   if(host)h+='<details class="gb-manual"><summary>Riot stuck? Settle by hand</summary>'+riotLine(r)+outcomeBlock(r)+'</details>';
+  }
  }else if(r.phase==="done"){
   h+=freeBlock(b,r)+betBlock("p0",r.preds[0],b,r)+betBlock("p1",r.preds[1],b,r);
   if(windowOpen()){
