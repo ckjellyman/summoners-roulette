@@ -11,17 +11,20 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const nameOf=id=>(typeof playerNames!=="undefined"&&playerNames[id])||id;
 const low=s=>String(s||"").toLowerCase();
 /* "TFT13_Augment_CyberneticBulk" → "Cybernetic Bulk", "TFT13_Jinx" → "Jinx" */
-const pretty=s=>String(s||"").replace(/^TFT\d+_?(Augment_|Item_)?/i,"").replace(/^Set\d+_?/i,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").trim();
+/* Riot's names look like "TFT13_Jinx", "DA_OceanSong19", "DA_18_Slayer": drop the prefixes and set numbers. */
+const pretty=s=>String(s||"").replace(/^(TFT\d*|DA|Set\d+)_/i,"").replace(/^(Augment|Item)_/i,"").replace(/^\d+_/,"").replace(/\d+$/,"").replace(/_/g," ").replace(/([a-z])([A-Z][a-z])/g,"$1 $2").replace(/\s+/g," ").trim();
+/* A champion's own one-unit trait isn't a real comp trait. */
+const realTrait=t=>!/unique/i.test(t[0]);
 const ord=n=>n+(n===1?"st":n===2?"nd":n===3?"rd":"th");
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"–";
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 
 const sec=document.createElement("section");sec.className="panel sr-tft";sec.dataset.screen="tft";
 const wrap=document.querySelector(".wrap");if(!wrap)return;const foot=wrap.querySelector(".footer");if(foot)foot.insertAdjacentElement("beforebegin",sec);else wrap.appendChild(sec);
-const body=document.createElement("div"),meta=document.createElement("div");meta.className="tf-meta";sec.append(body,meta);
+const body=document.createElement("div"),meta=document.createElement("div");meta.className="tf-meta";sec.append(meta,body);
 /* The meta page is put in once, the first time the tab opens, so refreshing stats never reloads it. */
 function drawMeta(){if(meta._on)return;meta._on=true;
- meta.innerHTML='<h3>📈 The meta (TFT Academy)</h3><p class="tf-note">For the tier list fans. If it doesn\'t show below, open it here:</p>'+
+ meta.innerHTML='<h3 style="margin-top:4px">📈 The meta (TFT Academy)</h3><p class="tf-note">For the tier list fans. If it doesn\'t show below, open it here:</p>'+
   '<a class="btn small" href="'+META+'" target="_blank" rel="noopener">Open TFT Academy ↗</a><iframe src="'+META+'" loading="lazy" title="TFT Academy tier list"></iframe>';}
 const st=document.createElement("style");st.textContent=`
 .sr-tft h3{margin:16px 0 8px;font:800 1rem system-ui;color:#f1d99a}
@@ -41,7 +44,7 @@ const st=document.createElement("style");st.textContent=`
 .tf-note{color:#9fb0c4;font:600 .8rem system-ui}`;
 document.head.appendChild(st);
 
-let games=null,busy=false,msg="",shown=12;
+let games=null,busy=false,msg="",shown=12,open=false;
 async function load(){
  try{const r=await fetch(STORE+".json");const d=r.ok?await r.json():null;games=Object.values(d||{}).sort((a,b)=>(b.end||0)-(a.end||0));}
  catch(e){games=games||[];msg="Couldn't load saved games.";}
@@ -78,11 +81,11 @@ async function refresh(){
 const teamPlace=g=>{const ps=Object.values(g.us).map(p=>p.place);return g.duo?Math.ceil(Math.min(...ps)/2):Math.min(...ps);};
 function top(list,n){const c={};list.forEach(x=>{c[x]=(c[x]||0)+1;});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n);}
 function carries(p){return (p.units||[]).slice().sort((a,b)=>(b[2]||[]).length-(a[2]||[]).length||b[1]-a[1]).slice(0,2).map(u=>pretty(u[0])+(u[1]>1?" "+"⭐".repeat(Math.min(3,u[1])):""));}
-function bigTraits(p){return (p.traits||[]).slice().sort((a,b)=>(b[2]||0)-(a[2]||0)||b[1]-a[1]).slice(0,2).map(t=>t[1]+" "+pretty(t[0]));}
+function bigTraits(p){return (p.traits||[]).filter(realTrait).sort((a,b)=>(b[2]||0)-(a[2]||0)||b[1]-a[1]).slice(0,2).map(t=>t[1]+" "+pretty(t[0]));}
 /* own: show each person's own placement (solo games only: in Double Up the 1-8 split inside a team isn't real). */
 function playerCard(id,list,own){
  const ps=list.map(g=>g.us[id]).filter(Boolean);if(!ps.length)return "";
- const dmg=ps.map(p=>p.dmg||0),aug=top(ps.flatMap(p=>p.augments||[]),3),tr=top(ps.flatMap(p=>(p.traits||[]).filter(t=>(t[2]||0)>=2).map(t=>t[0])),3);
+ const dmg=ps.map(p=>p.dmg||0),aug=top(ps.flatMap(p=>p.augments||[]),3),tr=top(ps.flatMap(p=>(p.traits||[]).filter(t=>realTrait(t)&&(t[2]||0)>=2).map(t=>t[0])),3);
  /* Riot sends 0 damage and 0 knockouts for everyone now, so those only show if they ever come back. */
  const hasDmg=dmg.some(x=>x>0),ko=ps.reduce((s,p)=>s+(p.elim||0),0),pl=ps.map(p=>p.place||0);
  return '<div class="tf-card"><b>'+esc(nameOf(id))+'</b>'+
@@ -99,8 +102,11 @@ function gameRow(g){
    '<br><small>'+esc(bigTraits(p).join(" · "))+(carries(p).length?' — '+esc(carries(p).join(", ")):'')+'</small></div>').join("")+'</div>';
 }
 function draw(){
- let h='<div class="tf-top"><div><h3 style="margin:0">🐧 Double Up</h3><small>'+esc(nameOf(DUO[0]))+' &amp; '+esc(nameOf(DUO[1]))+'</small></div>'+
-  '<button class="btn small" type="button" data-tft="refresh"'+(busy?' disabled':'')+'>'+(busy?'⏳ Pulling…':'🔄 Refresh')+'</button></div>'+(msg?'<p class="tf-note">'+esc(msg)+'</p>':'');
+ let h='<div class="tf-top" style="margin-top:14px;padding-top:12px;border-top:1px solid #22344b"><div><h3 style="margin:0">🐧 Our Double Up stats</h3><small>'+esc(nameOf(DUO[0]))+' &amp; '+esc(nameOf(DUO[1]))+'</small></div>'+
+  '<button class="btn secondary small" type="button" data-tft="toggle">'+(open?'Hide ▲':'Show stats ▼')+'</button></div>';
+ /* Folded up by default so the meta is what you see first. */
+ if(!open){if(body._h!==h){body._h=h;body.innerHTML=h;}return;}
+ h+='<div class="tf-top" style="margin-top:8px"><span></span><button class="btn small" type="button" data-tft="refresh"'+(busy?' disabled':'')+'>'+(busy?'⏳ Pulling…':'🔄 Refresh')+'</button></div>'+(msg?'<p class="tf-note">'+esc(msg)+'</p>':'');
  if(games===null)h+='<p class="tf-note">Loading…</p>';
  else if(!games.length)h+='<p class="tf-note">No games saved yet. Tap 🔄 Refresh after you play.</p>';
  else{
@@ -113,7 +119,7 @@ function draw(){
  }
  if(body._h!==h){body._h=h;body.innerHTML=h;}
 }
-sec.addEventListener("click",e=>{const b=e.target.closest("[data-tft]");if(!b)return;if(b.dataset.tft==="refresh")refresh();if(b.dataset.tft==="more"){shown+=12;draw();}});
+sec.addEventListener("click",e=>{const b=e.target.closest("[data-tft]");if(!b)return;if(b.dataset.tft==="refresh")refresh();if(b.dataset.tft==="more"){shown+=12;draw();}if(b.dataset.tft==="toggle"){open=!open;draw();}});
 /* Load the saved games (and the meta page) the first time the tab is opened. */
 let loaded=false;
 new MutationObserver(()=>{if(document.body.dataset.tab==="tft"){drawMeta();if(!loaded){loaded=true;load();}else draw();}}).observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
