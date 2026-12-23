@@ -57,12 +57,12 @@ function compact(g,ids){
 async function refresh(){
  const L=window.srLive;if(busy||!L||!L.proxy)return;
  busy=true;msg="Pulling your games from Riot…";draw();
- let added=0,worker=true;const have=new Set((games||[]).map(g=>g.matchId));
+ let added=0,worker=true,denied=false;const have=new Set((games||[]).map(g=>g.matchId));
  for(const id of DUO){
   const rid=L.riotIds[id];if(!rid)continue;
   let d;
   try{const r=await fetch(L.proxy+"/tft?riotId="+encodeURIComponent(rid)+"&count=20");d=await r.json();
-   if(d&&/Unknown path/i.test(d.error||"")){worker=false;break;}if(!r.ok||d.error)continue;}catch(e){continue;}
+   if(d&&/Unknown path/i.test(d.error||"")){worker=false;break;}if(d&&/40[13]/.test(d.error||"")){denied=true;break;}if(!r.ok||d.error)continue;}catch(e){continue;}
   for(const g of d.games||[]){
    if(!g||have.has(g.matchId))continue;
    const rec=compact(g,L.riotIds);if(!Object.keys(rec.us).length)continue;
@@ -70,7 +70,7 @@ async function refresh(){
   }
  }
  busy=false;
- msg=!worker?"The Riot worker needs its TFT update. Redeploy it from a computer, then tap Refresh again.":added?"Added "+added+" new game"+(added===1?"":"s")+".":"No new games.";
+ msg=denied?"Riot didn't allow the key to read TFT. Add a TFT key in Cloudflare (worker → Settings → Variables and Secrets → TFT_KEY), then tap Refresh.":!worker?"The Riot worker needs its TFT update. Redeploy it from a computer, then tap Refresh again.":added?"Added "+added+" new game"+(added===1?"":"s")+".":"No new games.";
  await load();
 }
 
