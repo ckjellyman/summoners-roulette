@@ -1,6 +1,7 @@
 // riot-proxy: the Cloudflare Worker that keeps the Riot API key secret and hands the website only game data.
 // Paste this into the worker's code editor in Cloudflare and Deploy. The key is NOT in here:
-// it lives in the worker's settings as a secret named RIOT_KEY.
+// it lives in the worker's settings as a secret named RIOT_KEY (League). TFT uses a second secret,
+// TFT_KEY, if it's there (Riot approves TFT separately), else RIOT_KEY.
 //
 // /live?riotId=Name%23TAG   -> the game that player is in right now (10 players, champs, ranks)
 // /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
@@ -29,8 +30,10 @@ export default {
     const cache = caches.default, hit = await cache.match(req.url);
     if (hit) { const r = new Response(hit.body, hit); r.headers.set("Access-Control-Allow-Origin", cors["Access-Control-Allow-Origin"]); return r; }
 
-    const riot = async (u) => {
-      const r = await fetch(u, { headers: { "X-Riot-Token": env.RIOT_KEY } });
+    // Two keys: RIOT_KEY for League, TFT_KEY for TFT (Riot approves each game separately).
+    // Without TFT_KEY, TFT uses RIOT_KEY.
+    const riot = async (u, token) => {
+      const r = await fetch(u, { headers: { "X-Riot-Token": token || env.RIOT_KEY } });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error("Riot said " + r.status);
       return r.json();
@@ -112,7 +115,11 @@ export default {
         // Only called when someone taps 🔄 Refresh on the TFT tab. Each match is cached for a month.
         const count = Math.max(1, Math.min(20, Number(url.searchParams.get("count")) || 10));
         const start = Math.max(0, Math.min(200, Math.floor(Number(url.searchParams.get("start")) || 0)));
-        const ids = (await riot(`${ACCOUNTS}/tft/match/v1/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}`)) || [];
+        // Each key gets its own version of a player's ID, so look them up again with the TFT key.
+        const tk = env.TFT_KEY || env.RIOT_KEY;
+        const tacc = tk === env.RIOT_KEY ? acc : await riot(`${ACCOUNTS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`, tk);
+        if (!tacc) return out({ error: "Riot ID not found" }, 404);
+        const ids = (await riot(`${ACCOUNTS}/tft/match/v1/matches/by-puuid/${tacc.puuid}/ids?start=${start}&count=${count}`, tk)) || [];
         const games = [];
         for (const id of ids) {
           const key = new Request("https://riot-proxy.cache/tft/" + id);
@@ -121,7 +128,7 @@ export default {
           if (c) g = await c.json();
           else {
             let m = null;
-            try { m = await riot(`${ACCOUNTS}/tft/match/v1/matches/${id}`); } catch (e) { break; } // rate limited: send what we have
+            try { m = await riot(`${ACCOUNTS}/tft/match/v1/matches/${id}`, tk); } catch (e) { break; } // rate limited: send what we have
             if (!m) continue;
             g = {
               matchId: m.metadata.match_id, end: m.info.game_datetime, seconds: Math.round(m.info.game_length || 0),
