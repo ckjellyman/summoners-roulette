@@ -73,6 +73,8 @@ function draw(){const snd=window.srSound;
  (open?'<div class="th-menu" role="menu">'+
   (typeof playerNames!=="undefined"?'<h4>👤 You are</h4><div class="th-who">'+Object.keys(playerNames).map(id=>'<button type="button" data-who="'+id+'" class="'+(id===currentPlayer?'on':'')+'">'+playerNames[id]+'</button>').join("")+'</div><hr>':'')+
   (snd?'<h4>🔊 Wheel sound</h4>'+Object.keys(snd.list).map(k=>'<button type="button" data-s="'+k+'" class="'+(k===snd.get()?'on':'')+'">'+snd.list[k]+'</button>').join("")+'<hr>':'')+
+  (function(){let off=false;try{off=localStorage.getItem("srNudges")==="off";}catch(e){}
+   return '<h4>🔔 Bet &amp; shop reminders</h4><button type="button" data-nd="on" class="'+(off?'':'on')+'">On</button><button type="button" data-nd="off" class="'+(off?'on':'')+'">Off (results still show)</button><hr>';})()+
   '<h4>🎨 Look</h4>'+Object.keys(THEMES).map(k=>'<button type="button" data-t="'+k+'" class="'+(k===theme?'on':'')+'">'+THEMES[k]+'</button>').join("")+
   '<hr>'+(window.srIntro?'<button type="button" data-tut="1">📖 Tutorial</button>':'')+(window.srAch?'<button type="button" data-ach="1">🏆 Achievements <small style="color:#a09b8c">'+window.srAch.count().join("/")+'</small></button>':'')+'</div>':'');
  if(theme!=="dark")fixTree(box);}
@@ -80,6 +82,7 @@ box.addEventListener("click",e=>{e.stopPropagation();
  if(e.target.closest("[data-tut]")){open=false;draw();window.scrollTo({top:0});window.srIntro.start();return;}
  if(e.target.closest("[data-ach]")){open=false;draw();window.srAch.open();return;}
  const w=e.target.closest("[data-who]");if(w){if(w.dataset.who!==currentPlayer&&window.srBecomeWho)window.srBecomeWho(w.dataset.who);open=false;draw();return;}
+ const nd=e.target.closest("[data-nd]");if(nd){try{localStorage.setItem("srNudges",nd.dataset.nd);}catch(x){}draw();return;}
  const s=e.target.closest("[data-s]");if(s){window.srSound.set(s.dataset.s);draw();return;}
  const b=e.target.closest("[data-t]");
  if(!b){if(e.target.closest(".th-btn")){open=!open;draw();}return;}

@@ -36,7 +36,7 @@ body.sr-tabbed #pregameHub .hub-body{margin-top:0}
 ${TABS.map(t=>`body.sr-tabbed[data-tab="${t.k}"] [data-screen]:not([data-screen~="${t.k}"]){display:none!important}`).join("\n")}
 body.sr-tabbed #shopOpen,body.sr-tabbed #champHelperOpen{display:none!important}
 body.sr-tabbed[data-tab="bets"] .gb-betbanner{display:none!important}
-body.sr-tabbed .sq-toasts{bottom:88px}
+body.sr-tabbed .sq-toasts{bottom:calc(88px + var(--sr-al,0px))}
 body.sr-tabbed .fb-bar{bottom:84px}
 body.sr-tabbed .in-card{bottom:88px}
 body.sr-tabbed .in-card.top{bottom:auto}
@@ -348,7 +348,7 @@ function autoFreeBet(){
  const b=((r.bets||{})[me()])||{};autoBet[r.n]=1;
  if(b.win)return;
  API.update({["round/bets/"+me()+"/win"]:"yes"});
- API.toast("🆓 Your free bet is in: we win ✅. Change it in 🎲 Bets.",4500);
+ if(!window.srNotify)API.toast("🆓 Your free bet is in: we win ✅. Change it in 🎲 Bets.",4500);
 }
 
 /* ---------- Tab bar ---------- */
@@ -412,9 +412,8 @@ function watch(){
   if(now.room&&now.room!==prev.room){setTab("home");}
   /* A new game (bets ready) only pulls you to the wheel if you haven't locked in for it yet. */
   else if(now.n>prev.n){if(!now.locked){setTab("play");if(API)API.toast("🎡 New game! Spin your wheel.");}}
-  else if(now.locked&&!prev.locked&&room&&now.ph==="bet"&&!goldBet()){setTimeout(()=>{if(tab==="play"){setTab("bets");}},1400);}
-  /* Game over: show the results once, but never pull you off a wheel you're spinning. */
-  else if(now.ph==="settle"&&prev.ph!=="settle"&&prev.ph){if(!(typeof busy!=="undefined"&&busy)){setTab("bets");if(API)API.toast("🏁 Results are in. The wheel is open for the next game whenever you're ready.",5000);}}
+  /* Bets opening and the game ending don't move you anymore: nudges.js tells you with a banner instead,
+     so nobody gets pulled off their build or Counters & Duos. */
  }
  prev=now;
 }
