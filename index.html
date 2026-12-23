@@ -658,7 +658,7 @@ const itemAliases={
  whisperingcirclet:"Whispering Circlet",protoplasm:"Protoplasm",duskanddawn:"Dusk and Dawn",
  cyclosword:"Voltaic Cyclosword",voltaiccyclosword:"Voltaic Cyclosword",
  bastionbreaker:"Bastionbreaker",flickerblade:"Navori Flickerblade",navori:"Navori Flickerblade",
- blackcleaver:"The Black Cleaver",heartsteel:"Heartsteel",cull3:"Cull",cullx3:"Cull",cull:"Cull"
+ heartsteel:"Heartsteel",cull3:"Cull",cullx3:"Cull",cull:"Cull"
 };
 async function loadRiotAssets(){
  try{
@@ -684,7 +684,9 @@ loadRiotAssets();
 function itemAsset(name){
  const wanted=itemAliases[normalizeAssetName(name)]||name;
  const entries=Object.values(riotAssets.items);
- let item=entries.find(x=>normalizeAssetName(x.name)===normalizeAssetName(wanted));
+ /* Prefer the normal Summoner's Rift item: other modes keep old copies with old pictures (e.g. The Black Cleaver). */
+ const same=entries.filter(x=>normalizeAssetName(x.name)===normalizeAssetName(wanted));
+ let item=same.find(x=>x.maps&&x.maps["11"]&&x.gold&&x.gold.purchasable)||same[0];
  if(!item||!item.image||!item.image.full)return null;
  return {url:ddragonRoot+riotAssets.version+"/img/item/"+item.image.full,name:item.name};
 }

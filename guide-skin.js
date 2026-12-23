@@ -153,7 +153,8 @@ async function skillCol(d){
 function notesCol(d){
  const t=typeof d[8]==="string"?d[8].trim():"";
  let lines=t.length>3?t.split(t.includes("\n")?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
- const kt=KEYSTONE_TIPS[d[2]];
+ /* Only cooldown keystones worth playing around get a reminder; jungle and bot are always fighting anyway. */
+ const kt=(d[2]==="Electrocute"&&/^mid/i.test(String(typeof activeGuideLane!=="undefined"?activeGuideLane:"")))||d[2]==="Arcane Comet"?KEYSTONE_TIPS[d[2]]:"";
  /* Generic keystone reminder unless the build's own tips already talk about it. */
  const kn=String(d[2]).toLowerCase(),abbr={"press the attack":"pta","hail of blades":"hob"}[kn];
  if(kt&&!lines.some(x=>{const l=x.toLowerCase();return l.includes(kn)||(abbr&&new RegExp('\\b'+abbr+'\\b').test(l));}))lines.push(d[2]+": "+kt);
@@ -167,14 +168,14 @@ function notesCol(d){
 }
 /* One-line reminder of what each keystone wants you to do, added to every build's notes. */
 const KEYSTONE_TIPS={
- "Electrocute":"hit a champion with 3 separate attacks or abilities within 3 seconds for a burst of extra damage. Plan your combo around it",
+ "Electrocute":"3 separate hits on a champion within 3 seconds. Trade when it's up",
  "Press the Attack":"3 auto attacks in a row on a champion makes them take extra damage, so commit to the trade once it procs",
  "Lethal Tempo":"attack speed stacks up as you hit champions. It's made for longer fights, not quick pokes",
  "Conqueror":"stacks up during long fights and heals you at full stacks. Stay in the fight",
  "Fleet Footwork":"your energized auto heals you and gives a burst of move speed. Use it to win trades and escape",
  "Dark Harvest":"finishing off low-health champions gives permanent bonus damage. Go for low targets",
  "Hail of Blades":"your first 3 auto attacks on a champion are super fast. Open the fight with them",
- "Arcane Comet":"hitting a champion with an ability calls a comet. Poke with your longest-range skill",
+ "Arcane Comet":"poke with your longest-range spell when it's up",
  "Summon Aery":"damaging enemies or shielding allies sends Aery. Poke often in lane",
  "Deathfire Touch":"your ability damage burns enemies over time. Keep hitting abilities on them",
  "Stormraider's Surge":"dealing a big chunk of a champion's health quickly gives a burst of move speed. Use it to chase or escape",
@@ -189,40 +190,9 @@ const KEYSTONE_TIPS={
    Only the ones in the build's rune page are shown, as one "Rune reminders" line. */
 const RUNE_TIPS={
  "Manaflow Band":"hit a champion with a spell every 15s for permanent mana",
- "Bone Plating":"blocks damage from the next 3 hits after you take a hit, then has a long cooldown. Trade when it's up, back off when it's used",
- "Gathering Storm":"free AP/AD every 10 minutes, so you get stronger the longer the game goes",
- "Scorch":"your first spell hit on a champion every 10s burns them. Poke with it early",
- "Shield Bash":"after you get a shield, your next auto hits harder. Shield, then auto",
- "Sudden Impact":"after a dash, blink or stealth your next hits get bonus penetration. Dash in, then hit",
- "Cheap Shot":"bonus true damage on champions you've slowed or stunned",
- "Demolish":"stand near an enemy tower for 3 seconds and your next auto hits it hard",
- "Overgrowth":"minions and monsters dying near you give permanent health. Stay near the wave",
- "Magical Footwear":"free boots at 12 minutes (sooner with takedowns). Don't buy boots",
- "Biscuit Delivery":"you get biscuits early. Eat them for health and mana",
- "Legend: Haste":"stacks from takedowns and last hits, so last-hit well",
- "Legend: Alacrity":"stacks attack speed from takedowns and last hits, so last-hit well",
- "Legend: Bloodline":"stacks lifesteal from takedowns and last hits, so last-hit well",
- "Treasure Hunter":"bonus gold the first time you get a takedown on each champion. Spread your kills",
- "Ultimate Hunter":"each new champion takedown lowers your ult cooldown for good",
- "Grisly Mementos":"takedowns give permanent stacks, so every kill or assist counts",
- "Triumph":"takedowns heal you and give gold. Stay in fights for the reset",
- "Second Wind":"regen after a champion hurts you. Good against poke",
- "Taste of Blood":"heal when you damage a champion, every 20s",
- "Absolute Focus":"bonus damage while you're above 70% health. Don't take free poke",
- "Font of Life":"slowing or stunning an enemy lets your allies heal by hitting them",
- "Nimbus Cloak":"using a summoner spell gives a burst of move speed",
- "Last Stand":"more damage when you're low. Don't panic and leave at half health",
- "Coup de Grace":"more damage to low-health champions. Save your burst to finish",
- "Cut Down":"more damage to champions with more max health than you",
- "Presence of Mind":"takedowns restore mana",
- "Revitalize":"your heals and shields are stronger, even more on low-health targets",
- "Unflinching":"tenacity and slow resist, more when you're low",
- "Cash Back":"get some gold back when you finish legendary items",
- "Triple Tonic":"free elixirs as you level. Drink them",
- "Approach Velocity":"move faster toward slowed or stunned enemies",
- "Celerity":"bonus move speed, and move speed buffs are stronger",
- "Waterwalking":"move speed and stats in the river. Fight there",
- "Transcendence":"ability haste, and at level 11 takedowns lower your basic cooldowns"
+ "Scorch":"first spell hit on a champion every 10s burns them",
+ "Sudden Impact":"any dash, even onto a minion (like Talon Q), makes your next hit on a champion deal bonus damage. Dash, then hit them with something else",
+ "Magical Footwear":"free boots at 12 minutes. Don't buy boots"
 };
 function runeReminders(d){
  const r=((window.SR_BUILDS||{}).runes||{})[d[0]];if(!r)return "";
