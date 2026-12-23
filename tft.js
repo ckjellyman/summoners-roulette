@@ -51,7 +51,7 @@ async function load(){
 function compact(g,ids){
  const us={};
  for(const id of DUO){const p=g.players.find(x=>low(x.riotId)===low(ids[id]));if(p)us[id]={place:p.place,dmg:p.dmg,level:p.level,elim:p.elim,round:p.round,gold:p.gold,partner:p.partner,augments:p.augments,traits:p.traits,units:p.units};}
- const a=us[DUO[0]],b=us[DUO[1]],duo=!!(a&&b&&a.partner&&a.partner===b.partner);
+ const a=us[DUO[0]],b=us[DUO[1]],duo=!!(a&&b&&((a.partner&&a.partner===b.partner)||(!a.partner&&g.queue===DOUBLE_UP)));
  return {matchId:g.matchId,end:g.end,seconds:g.seconds,queue:g.queue,set:g.set,type:g.type,us,duo};
 }
 async function refresh(){
@@ -74,23 +74,27 @@ async function refresh(){
  await load();
 }
 
-const teamPlace=g=>{const ps=Object.values(g.us).map(p=>p.place);if(g.queue===DOUBLE_UP||g.duo)return Math.max(...ps)<=4?Math.min(...ps):Math.ceil(Math.min(...ps)/2);return Math.min(...ps);};
+/* Riot ranks Double Up players 1-8; a team's place is its better player's, halved (1-2 → 1st … 7-8 → 4th). */
+const teamPlace=g=>{const ps=Object.values(g.us).map(p=>p.place);return g.duo?Math.ceil(Math.min(...ps)/2):Math.min(...ps);};
 function top(list,n){const c={};list.forEach(x=>{c[x]=(c[x]||0)+1;});return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n);}
 function carries(p){return (p.units||[]).slice().sort((a,b)=>(b[2]||[]).length-(a[2]||[]).length||b[1]-a[1]).slice(0,2).map(u=>pretty(u[0])+(u[1]>1?" "+"⭐".repeat(Math.min(3,u[1])):""));}
 function bigTraits(p){return (p.traits||[]).slice().sort((a,b)=>(b[2]||0)-(a[2]||0)||b[1]-a[1]).slice(0,2).map(t=>t[1]+" "+pretty(t[0]));}
 function playerCard(id,list){
  const ps=list.map(g=>g.us[id]).filter(Boolean);if(!ps.length)return "";
  const dmg=ps.map(p=>p.dmg||0),aug=top(ps.flatMap(p=>p.augments||[]),3),tr=top(ps.flatMap(p=>(p.traits||[]).filter(t=>(t[2]||0)>=2).map(t=>t[0])),3);
+ /* Riot sends 0 damage and 0 knockouts for everyone now, so those only show if they ever come back. */
+ const hasDmg=dmg.some(x=>x>0),ko=ps.reduce((s,p)=>s+(p.elim||0),0),pl=ps.map(p=>p.place||0);
  return '<div class="tf-card"><b>'+esc(nameOf(id))+'</b>'+
-  '<p>💥 <b>'+Math.round(avg(dmg))+'</b> damage to players a game · best <b>'+Math.max(...dmg)+'</b></p>'+
-  '<p>⬆️ Level '+avg(ps.map(p=>p.level||0)).toFixed(1)+' · ☠️ '+ps.reduce((s,p)=>s+(p.elim||0),0)+' knockouts</p>'+
+  (hasDmg?'<p>💥 <b>'+Math.round(avg(dmg))+'</b> damage to players a game · best <b>'+Math.max(...dmg)+'</b></p>':'')+
+  '<p>🎯 Own placement '+avg(pl).toFixed(1)+' avg · best '+ord(Math.min(...pl))+'</p>'+
+  '<p>⬆️ Level '+avg(ps.map(p=>p.level||0)).toFixed(1)+(ko?' · ☠️ '+ko+' knockouts':'')+'</p>'+
   (tr.length?'<p>🧩 '+tr.map(([t,n])=>esc(pretty(t))+' ×'+n).join(", ")+'</p>':'')+
   (aug.length?'<p>✨ '+aug.map(([t,n])=>esc(pretty(t))+(n>1?' ×'+n:'')).join(", ")+'</p>':'')+'</div>';
 }
 function gameRow(g){
  const tp=teamPlace(g),dt=g.end?new Date(g.end).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"";
  return '<div class="tf-g'+(tp===1?' win':'')+'"><div class="h"><b>'+(tp===1?'🏆 ':'')+ord(tp)+(g.duo?' as a team':'')+'</b><small>'+esc(QN[g.queue]||"TFT")+' · '+dt+(g.seconds?' · '+Math.round(g.seconds/60)+'m':'')+'</small></div>'+
-  Object.entries(g.us).map(([id,p])=>'<div class="tf-p"><b>'+esc(nameOf(id))+'</b> '+(g.duo?'':ord(p.place)+' · ')+'💥 '+(p.dmg||0)+' · Lv '+(p.level||"?")+
+  Object.entries(g.us).map(([id,p])=>'<div class="tf-p"><b>'+esc(nameOf(id))+'</b> '+ord(p.place)+' · '+(p.dmg?'💥 '+p.dmg+' · ':'')+'Lv '+(p.level||"?")+
    '<br><small>'+esc(bigTraits(p).join(" · "))+(carries(p).length?' — '+esc(carries(p).join(", ")):'')+'</small></div>').join("")+'</div>';
 }
 function draw(){
