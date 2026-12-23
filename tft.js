@@ -21,10 +21,10 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 
 const sec=document.createElement("section");sec.className="panel sr-tft";sec.dataset.screen="tft";
 const wrap=document.querySelector(".wrap");if(!wrap)return;const foot=wrap.querySelector(".footer");if(foot)foot.insertAdjacentElement("beforebegin",sec);else wrap.appendChild(sec);
-const body=document.createElement("div"),meta=document.createElement("div");meta.className="tf-meta";sec.append(meta,body);
+const body=document.createElement("div"),meta=document.createElement("div");meta.className="tf-meta";sec.append(body,meta);
 /* The meta page is put in once, the first time the tab opens, so refreshing stats never reloads it. */
 function drawMeta(){if(meta._on)return;meta._on=true;
- meta.innerHTML='<h3 style="margin-top:4px">📈 The meta (TFT Academy)</h3><p class="tf-note">For the tier list fans. If it doesn\'t show below, open it here:</p>'+
+ meta.innerHTML='<h3 style="margin-top:14px;padding-top:12px;border-top:1px solid #22344b">📈 The meta (TFT Academy)</h3><p class="tf-note">For the tier list fans. If it doesn\'t show below, open it here:</p>'+
   '<a class="btn small" href="'+META+'" target="_blank" rel="noopener">Open TFT Academy ↗</a><iframe src="'+META+'" loading="lazy" title="TFT Academy tier list"></iframe>';}
 const st=document.createElement("style");st.textContent=`
 .sr-tft h3{margin:16px 0 8px;font:800 1rem system-ui;color:#f1d99a}
@@ -102,7 +102,7 @@ function gameRow(g){
    '<br><small>'+esc(bigTraits(p).join(" · "))+(carries(p).length?' — '+esc(carries(p).join(", ")):'')+'</small></div>').join("")+'</div>';
 }
 function draw(){
- let h='<div class="tf-top" style="margin-top:14px;padding-top:12px;border-top:1px solid #22344b"><div><h3 style="margin:0">🐧 Our Double Up stats</h3><small>'+esc(nameOf(DUO[0]))+' &amp; '+esc(nameOf(DUO[1]))+'</small></div>'+
+ let h='<div class="tf-top"><div><h3 style="margin:0">🐧 Our Double Up stats</h3><small>'+esc(nameOf(DUO[0]))+' &amp; '+esc(nameOf(DUO[1]))+'</small></div>'+
   '<button class="btn secondary small" type="button" data-tft="toggle">'+(open?'Hide ▲':'Show stats ▼')+'</button></div>';
  /* Folded up by default so the meta is what you see first. */
  if(!open){if(body._h!==h){body._h=h;body.innerHTML=h;}return;}
