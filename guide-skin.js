@@ -59,6 +59,7 @@ const css=`
 .gs-sk .gs-tile{width:58px;height:58px}
 .gs-sk .gs-ph{font-size:1.2rem}
 .gs-ar{color:#f0e6d2;font-style:normal;font-size:1.3rem;margin-top:64px}
+.gs-help{margin:12px auto 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;text-align:center;color:#c9c2b0;font-weight:700}.gs-help small{color:#a09b8c;font-weight:600}.gs-help textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #8e7547;background:#0b1421;color:#f0e6d2;padding:8px;font:500 .95rem system-ui}
 .gs-tips{width:100%;box-sizing:border-box;text-align:left}.gs-tips summary{cursor:pointer;font-weight:800;color:#f1d99a}.gs-tips summary small{color:#a09b8c;font-weight:600}.gs-tips h4{margin:10px 0 4px}
 .gs-notes{margin:0;padding-left:18px;font-size:.92rem;line-height:1.35;color:#eef1f6;text-align:left}
 .gs-notes li{margin:5px 0}
@@ -231,6 +232,26 @@ function riotTips(name){
  return '<details class="gs-panel gs-tips"><summary>💡 Riot\'s tips for '+esc(c.name)+' <small>(the champion played normally)</small></summary>'+
   (t.ally.length?'<h4>Playing '+esc(c.name)+'</h4>'+ul(t.ally):'')+(t.enemy.length?'<h4>What enemies try against '+esc(c.name)+'</h4>'+ul(t.enemy):'')+'</details>';
 }
+/* 🆘 Guide needs help: friends flag a guide that doesn't explain its build, with an optional note.
+   Saved to rooms/<stats room>/guideflags so the flags can be read back and the guides fixed. */
+const FLAG_DB="https://summoner-s-roulette-default-rtdb.firebaseio.com/rooms/"+(window.SR_STATS_ROOM||"ST0S")+"/guideflags.json";
+const flagged=t=>{try{return localStorage.getItem("srFlag:"+t)==="1";}catch(e){return false;}};
+function helpBtn(d){
+ return '<div class="gs-help">'+(flagged(d[0])?'<span>✅ You flagged this guide. Thanks!</span>':
+  '<button type="button" class="btn secondary small" data-guidehelp="'+esc(d[0])+'" data-champ="'+esc(d[1])+'">🆘 Guide needs help</button><small>Doesn\'t explain the build? Tap it.</small>')+'</div>';
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-guidehelp]");if(!b)return;
+ const box=b.parentNode,title=b.dataset.guidehelp,champ=b.dataset.champ;
+ box.innerHTML='<textarea rows="2" maxlength="300" placeholder="What\'s missing or wrong? (optional)"></textarea><button type="button" class="btn small">Send</button>';
+ const ta=box.querySelector("textarea");ta.focus();
+ box.querySelector("button").onclick=()=>{
+  const who=typeof currentPlayer!=="undefined"?currentPlayer:"";
+  fetch(FLAG_DB,{method:"POST",body:JSON.stringify({build:title,champ,by:who,note:ta.value.trim().slice(0,300),ts:Date.now()})}).catch(()=>{});
+  try{localStorage.setItem("srFlag:"+title,"1");}catch(x){}
+  box.innerHTML='<span>✅ Sent. Thanks! This guide gets fixed next.</span>';
+ };
+});
 window.renderBuildCard=async function(d){
  const splash=await randomSplash(d[1]);
  const lane=roleNames[activeGuideLane]||"";
@@ -240,7 +261,7 @@ window.renderBuildCard=async function(d){
   '<div class="gs-inner">'+
   '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3></header>'+
   itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+runePanel(d)+
-  (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+riotTips(d[1])+
+  (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+riotTips(d[1])+helpBtn(d)+
   '</div></div>';
 };
 })();
