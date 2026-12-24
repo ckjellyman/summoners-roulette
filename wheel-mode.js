@@ -12,7 +12,7 @@ const st=document.createElement("style");st.textContent=`.mode-pick{margin:0 aut
 .mode-pick [data-ownpick]{width:100%}
 .mode-pick .wm-d{font:600 .78rem system-ui;color:#c9c2b0}.mode-pick .wm-d b{color:#ffe08a}
 .built-wheel-area.role-wait{aspect-ratio:auto;height:52px;margin-bottom:0}
-.built-wheel-area.role-wait #activeWheelCanvas,.built-wheel-area.role-wait .built-wheel-pointer{display:none}
+.built-wheel-area.role-wait #activeWheelCanvas,.built-wheel-area.role-wait .built-wheel-pointer,.built-wheel-area.role-wait .win-glow{display:none}
 .wm-rows{display:grid;gap:8px;margin:6px 0 12px;text-align:left}
 .wm-row{display:grid;grid-template-columns:1fr 64px 46px;gap:8px;align-items:center}
 .wm-row label{font-weight:700;font-size:.9rem}
