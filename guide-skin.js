@@ -243,14 +243,21 @@ function helpBtn(d){
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-guidehelp]");if(!b)return;
  const box=b.parentNode,title=b.dataset.guidehelp,champ=b.dataset.champ;
- box.innerHTML='<textarea rows="2" maxlength="300" placeholder="What\'s missing or wrong? (optional)"></textarea><button type="button" class="btn small">Send</button>';
- const ta=box.querySelector("textarea");ta.focus();
- box.querySelector("button").onclick=()=>{
+ const send=(reason,note)=>{
   const who=typeof currentPlayer!=="undefined"?currentPlayer:"";
-  fetch(FLAG_DB,{method:"POST",body:JSON.stringify({build:title,champ,by:who,note:ta.value.trim().slice(0,300),ts:Date.now()})}).catch(()=>{});
+  fetch(FLAG_DB,{method:"POST",body:JSON.stringify({build:title,champ,by:who,reason,note:(note||"").trim().slice(0,300),ts:Date.now()})}).catch(()=>{});
   try{localStorage.setItem("srFlag:"+title,"1");}catch(x){}
   box.innerHTML='<span>✅ Sent. Thanks! This guide gets fixed next.</span>';
  };
+ box.innerHTML='<small style="width:100%">What\'s wrong with it?</small>'+
+  [["explain","😕 Bad explanation"],["combos","🎯 Needs combos"],["items","🧱 Bad items"],["other","✏️ Other"]]
+  .map(r=>'<button type="button" class="btn secondary small" data-why="'+r[0]+'">'+r[1]+'</button>').join("");
+ box.querySelectorAll("[data-why]").forEach(x=>x.onclick=()=>{
+  if(x.dataset.why!=="other")return send(x.dataset.why);
+  box.innerHTML='<textarea rows="2" maxlength="300" placeholder="Tell us what\'s wrong"></textarea><button type="button" class="btn small">Send</button>';
+  const ta=box.querySelector("textarea");ta.focus();
+  box.querySelector("button").onclick=()=>send("other",ta.value);
+ });
 });
 window.renderBuildCard=async function(d){
  const splash=await randomSplash(d[1]);
