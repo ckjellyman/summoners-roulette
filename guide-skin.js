@@ -240,6 +240,7 @@ function helpBtn(d){
  return '<div class="gs-help">'+(flagged(d[0])?'<span>✅ You flagged this guide. Thanks!</span>':
   '<button type="button" class="btn secondary small" data-guidehelp="'+esc(d[0])+'" data-champ="'+esc(d[1])+'">🆘 Guide needs help</button><small>Doesn\'t explain the build? Tap it.</small>')+'</div>';
 }
+window.srGuideHelpBtn=helpBtn;
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-guidehelp]");if(!b)return;
  const box=b.parentNode,title=b.dataset.guidehelp,champ=b.dataset.champ;
@@ -252,11 +253,14 @@ document.addEventListener("click",e=>{
  box.innerHTML='<small style="width:100%">What\'s wrong with it?</small>'+
   [["explain","😕 Bad explanation"],["combos","🎯 Needs combos"],["items","🧱 Bad items"],["other","✏️ Other"]]
   .map(r=>'<button type="button" class="btn secondary small" data-why="'+r[0]+'">'+r[1]+'</button>').join("");
+ /* Bad items and Other open a text box (Bad items asks which ones; its box is optional). */
+ const ASK={items:["Which items are bad? (optional)",false],other:["Tell us what\'s wrong",true]};
  box.querySelectorAll("[data-why]").forEach(x=>x.onclick=()=>{
-  if(x.dataset.why!=="other")return send(x.dataset.why);
-  box.innerHTML='<textarea rows="2" maxlength="300" placeholder="Tell us what\'s wrong"></textarea><button type="button" class="btn small">Send</button>';
+  const why=x.dataset.why,ask=ASK[why];
+  if(!ask)return send(why);
+  box.innerHTML='<textarea rows="2" maxlength="300" placeholder="'+ask[0]+'"></textarea><button type="button" class="btn small">Send</button>';
   const ta=box.querySelector("textarea");ta.focus();
-  box.querySelector("button").onclick=()=>send("other",ta.value);
+  box.querySelector("button").onclick=()=>{if(ask[1]&&!ta.value.trim())return ta.focus();send(why,ta.value);};
  });
 });
 window.renderBuildCard=async function(d){
