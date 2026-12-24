@@ -46,6 +46,7 @@ const css=`
 .fb-bar{position:fixed;left:50%;bottom:12px;z-index:1050;width:min(94vw,420px);transform:translateX(-50%);padding:10px 12px 6px;background:linear-gradient(155deg,#17243a,#09111e);border:1px solid #c8aa6e;border-radius:14px;box-shadow:0 10px 30px #000c;color:#f0e6d2;animation:fbUp .3s ease-out}
 .fb-bar.out{opacity:0;transform:translate(-50%,20px);transition:.25s}
 @keyframes fbUp{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translateX(-50%)}}
+.fb-guide{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff1a;text-align:center;color:#c9c2b0}.fb-guide .gs-help{margin:4px auto 0}.fb-guide .gs-help>small{display:none}
 .fb-bar-top{display:flex;align-items:center;gap:8px;font-size:.92rem}.fb-bar-top b:first-child{flex:0 1 auto}
 .fb-bar-x{margin-left:auto;border:none;background:none;color:#a09b8c;font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px}
 .fb-bar .fb-faces{margin:6px 0 4px}.fb-bar .fb-faces button{font-size:1.5rem;padding:4px 0}
@@ -90,13 +91,25 @@ window.openRating=function(){
  const paid=paidThisSession();
  bar=document.createElement("div");bar.className="fb-bar";
  bar.innerHTML='<div class="fb-bar-top"><b>🏁 How did that game feel?</b>'+(paid?'':' <span class="gb-gold">+'+REWARD+' gold</span>')+'<button type="button" class="fb-bar-x" aria-label="Skip">×</button></div>'+
-  '<div class="fb-faces">'+FACES.map((f,i)=>'<button type="button" data-r="'+(i+1)+'" title="'+(i+1)+'/10">'+f+'<small>'+(i+1)+'</small></button>').join("")+'</div>';
+  '<div class="fb-faces">'+FACES.map((f,i)=>'<button type="button" data-r="'+(i+1)+'" title="'+(i+1)+'/10">'+f+'<small>'+(i+1)+'</small></button>').join("")+'</div>'+guideFlagRow();
  document.body.appendChild(bar);
  const me_=bar,hide=()=>{if(me_.isConnected){me_.classList.add("out");setTimeout(()=>me_.remove(),250);}if(bar===me_)bar=null;};
  bar.querySelector(".fb-bar-x").onclick=hide;
+ /* Flagging the guide keeps the bar open (no auto-hide while they type). */
+ const fl=bar.querySelector("[data-guidehelp]");if(fl)fl.addEventListener("click",()=>clearTimeout(t));
  bar.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{hide();send(+b.dataset.r,"");});
- setTimeout(hide,45000);
+ const t=setTimeout(hide,45000);
 };
+/* If you played a fun build this game, the bar also offers the guide's 🆘 button. */
+function guideFlagRow(){
+ const L=G&&G.myLock&&G.myLock(),B=window.SR_BUILDS;
+ if(!L||L.kind!=="fun"||!B||!window.srGuideHelpBtn)return "";
+ let list=(B.lanes[L.role]||{})[L.pick];
+ if(!list)for(const lane of Object.values(B.lanes))if(lane[L.pick]){list=lane[L.pick];break;}
+ if(!list||!list.length)return "";
+ const d=list.length===1?list[0]:[L.pick,list[0][1]];
+ return '<div class="fb-guide"><small>Played <b>'+esc(d[0])+'</b>?</small>'+window.srGuideHelpBtn(d)+'</div>';
+}
 /* 💬 Feedback button: just ideas, bugs and complaints. */
 window.openFeedback=function(){
  const c=modal('<div class="mg-kicker">Feedback</div><h2>Got something to say?</h2>'+
