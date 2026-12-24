@@ -59,6 +59,7 @@ const css=`
 .gs-sk .gs-tile{width:58px;height:58px}
 .gs-sk .gs-ph{font-size:1.2rem}
 .gs-ar{color:#f0e6d2;font-style:normal;font-size:1.3rem;margin-top:64px}
+.gs-tips{width:100%;box-sizing:border-box;text-align:left}.gs-tips summary{cursor:pointer;font-weight:800;color:#f1d99a}.gs-tips summary small{color:#a09b8c;font-weight:600}.gs-tips h4{margin:10px 0 4px}
 .gs-notes{margin:0;padding-left:18px;font-size:.92rem;line-height:1.35;color:#eef1f6;text-align:left}
 .gs-notes li{margin:5px 0}
 .gs-notes b{color:#f1d99a}
@@ -202,7 +203,7 @@ function runeReminders(d){
 /* Background: a random skin's splash art for the champion. Splash images live at an
    unversioned Data Dragon path (cdn/img/champion/splash/<Id>_<skinNum>.jpg). */
 const SPLASH="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/";
-const skinCache={};
+const skinCache={},tipCache={};
 function champFor(name){
  return Object.values(riotAssets.champions||{}).find(x=>normalizeAssetName(x.name)===normalizeAssetName(name));
 }
@@ -212,12 +213,23 @@ async function randomSplash(name){
  if(!skinCache[c.id]){
   try{
    const j=await fetch(ddragonRoot+riotAssets.version+"/data/en_US/champion/"+c.id+".json").then(r=>r.json());
-   skinCache[c.id]=(j.data?.[c.id]?.skins||[]).map(s=>s.num);
+   const cd=j.data?.[c.id]||{};
+   skinCache[c.id]=(cd.skins||[]).map(s=>s.num);
+   tipCache[c.id]={ally:cd.allytips||[],enemy:cd.enemytips||[]};
   }catch(e){skinCache[c.id]=[0];}
  }
  const nums=skinCache[c.id].length?skinCache[c.id]:[0];
  const n=nums[Math.floor(Math.random()*nums.length)];
  return {url:SPLASH+c.id+"_"+n+".jpg",fallback:SPLASH+c.id+"_0.jpg"};
+}
+/* Riot's official tips for the champion (played normally), folded up so the guide stays short.
+   Newer champions have none, and then nothing shows. */
+function riotTips(name){
+ const c=champFor(name),t=c&&tipCache[c.id];
+ if(!t||(!t.ally.length&&!t.enemy.length))return "";
+ const ul=a=>'<ul class="gs-notes">'+a.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+ return '<details class="gs-panel gs-tips"><summary>💡 Riot\'s tips for '+esc(c.name)+' <small>(the champion played normally)</small></summary>'+
+  (t.ally.length?'<h4>Playing '+esc(c.name)+'</h4>'+ul(t.ally):'')+(t.enemy.length?'<h4>What enemies try against '+esc(c.name)+'</h4>'+ul(t.enemy):'')+'</details>';
 }
 window.renderBuildCard=async function(d){
  const splash=await randomSplash(d[1]);
@@ -228,7 +240,7 @@ window.renderBuildCard=async function(d){
   '<div class="gs-inner">'+
   '<header class="gs-head"><h3 class="gs-title">'+esc(d[0])+(lane?' ('+esc(lane)+')':'')+'</h3></header>'+
   itemPanel("Start items",startItems(d))+itemPanel("Core items",d[4])+itemPanel("Situational items",d[5])+runePanel(d)+
-  (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+
+  (cols.length?'<section class="gs-panel gs-bottom" style="--cols:'+cols.length+'">'+cols.join("")+'</section>':'')+riotTips(d[1])+
   '</div></div>';
 };
 })();
