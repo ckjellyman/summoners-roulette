@@ -178,6 +178,8 @@ function showGlow(){
  x.fillStyle="rgba(255,240,190,.32)";x.fill();
  x.lineWidth=7;x.strokeStyle="#ffe08a";x.shadowColor="#ffd25a";x.shadowBlur=28;x.stroke();x.stroke();
  setTimeout(()=>glowEls.forEach(e=>e.classList.add("fade")),2600);
+ /* Then take the glow away for good, so it never lingers over a resized wheel. */
+ const mine=glowEls.slice();setTimeout(()=>mine.forEach(e=>e.remove()),3400);
  setTimeout(clearGlow,3300);
 }
 canvas.addEventListener("transitionend",e=>{if(e.propertyName==="transform"&&typeof busy!=="undefined"&&busy)showGlow();});
