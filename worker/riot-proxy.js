@@ -14,6 +14,7 @@
 // /tft?riotId=Name%23TAG&count=10&start=0 -> their TFT games (Double Up and the rest): placement, damage to players,
 //                              level, augments, traits and units. Only fetched when someone taps 🔄 Refresh.
 // /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, plus TFT ranked and Double Up if the TFT key works.
+// /ids?puuid=...&startTime=... and /m?id=... -> this season's ranked games, for the Rnkd tab's season stats.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -72,6 +73,36 @@ export default {
         ctx.waitUntil(cache.put(req.url, res.clone()));
         return res;
       }
+      // Season stats for the Rnkd tab, built up a few games at a time (the site saves them, so each game is fetched once).
+      // /ids?puuid=...&startTime=<unix seconds>&start=N -> up to 100 ranked match IDs (Solo/Duo + Flex), newest first.
+      // /m?id=NA1_123 -> one match, everyone's champion, win and K/D/A (same cached summary as /history).
+      if (url.pathname === "/ids") {
+        const puuid = url.searchParams.get("puuid") || "";
+        if (!/^[\w-]{20,100}$/.test(puuid)) return out({ error: "Use ?puuid=..." }, 400);
+        const startTime = Math.max(0, Math.floor(Number(url.searchParams.get("startTime")) || 0));
+        const start = Math.max(0, Math.min(900, Math.floor(Number(url.searchParams.get("start")) || 0)));
+        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${puuid}/ids?type=ranked&startTime=${startTime}&start=${start}&count=100`)) || [];
+        const res = out({ ids }, 200, 600);
+        ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+      if (url.pathname === "/m") {
+        const id = url.searchParams.get("id") || "";
+        if (!/^[A-Z0-9]{2,5}_\d{5,15}$/.test(id)) return out({ error: "Use ?id=NA1_..." }, 400);
+        const key = new Request("https://riot-proxy.cache/match/" + id);
+        const c = await cache.match(key);
+        if (c) return out(await c.json(), 200, 604800);
+        const m = await riot(`${ACCOUNTS}/lol/match/v5/matches/${id}`);
+        if (!m) return out({ error: "Match not found" }, 404);
+        const sum = { queue: m.info.queueId, end: m.info.gameEndTimestamp, min: Math.round(m.info.gameDuration / 60), p: {} };
+        for (const p of m.info.participants) sum.p[p.puuid] = {
+          champId: p.championId, pos: p.teamPosition, win: p.win, k: p.kills, d: p.deaths, a: p.assists,
+          vision: p.visionScore, wards: p.wardsPlaced,
+          early: p.challenges && p.challenges.takedownsFirstXMinutes != null ? p.challenges.takedownsFirstXMinutes : null,
+        };
+        ctx.waitUntil(cache.put(key, new Response(JSON.stringify(sum), { headers: { "Cache-Control": "max-age=604800" } })));
+        return out(sum, 200, 604800);
+      }
       const [name, tag] = (url.searchParams.get("riotId") || "").split("#");
       if (!name || !tag) return out({ error: "Use ?riotId=Name%23TAG" }, 400);
       const acc = await riot(`${ACCOUNTS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
@@ -128,7 +159,7 @@ export default {
           if (tacc) tft = (await riot(`${REGION}/tft/league/v1/by-puuid/${tacc.puuid}`, tk)) || [];
         } catch (e) { tftErr = String(e.message || e); }
         res = out({
-          solo: pick(lol, "RANKED_SOLO_5x5"), flex: pick(lol, "RANKED_FLEX_SR"),
+          puuid: acc.puuid, solo: pick(lol, "RANKED_SOLO_5x5"), flex: pick(lol, "RANKED_FLEX_SR"),
           tft: tft && pick(tft, "RANKED_TFT"), doubleUp: tft && pick(tft, "RANKED_TFT_DOUBLE_UP"),
           tftOk: !!tft, tftErr,
         }, 200, 600);
