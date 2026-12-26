@@ -13,6 +13,7 @@
 //                              games, for the "guess the next item" hub game.
 // /tft?riotId=Name%23TAG&count=10&start=0 -> their TFT games (Double Up and the rest): placement, damage to players,
 //                              level, augments, traits and units. Only fetched when someone taps 🔄 Refresh.
+// /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, plus TFT ranked and Double Up if the TFT key works.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -106,6 +107,29 @@ export default {
           games.push(g);
         }
         res = out({ games }, 200, 300);
+        if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+
+      if (url.pathname === "/ranked") {
+        // League ranked (Solo/Duo and Flex) with RIOT_KEY, plus TFT ranked and Double Up with TFT_KEY when it works.
+        // TFT is best effort: an expired or missing TFT key just leaves those out. Cached 10 minutes.
+        const pick = (list, q) => {
+          const e = (list || []).find((r) => r.queueType === q);
+          return e ? { tier: e.tier || e.ratedTier, div: e.rank || "", lp: e.leaguePoints ?? e.ratedRating ?? 0, wins: e.wins || 0, losses: e.losses || 0 } : null;
+        };
+        const lol = (await riot(`${REGION}/lol/league/v4/entries/by-puuid/${acc.puuid}`)) || [];
+        let tft = null, tftErr = null;
+        try {
+          const tk = env.TFT_KEY || env.RIOT_KEY;
+          const tacc = tk === env.RIOT_KEY ? acc : await riot(`${ACCOUNTS}/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`, tk);
+          if (tacc) tft = (await riot(`${REGION}/tft/league/v1/by-puuid/${tacc.puuid}`, tk)) || [];
+        } catch (e) { tftErr = String(e.message || e); }
+        res = out({
+          solo: pick(lol, "RANKED_SOLO_5x5"), flex: pick(lol, "RANKED_FLEX_SR"),
+          tft: tft && pick(tft, "RANKED_TFT"), doubleUp: tft && pick(tft, "RANKED_TFT_DOUBLE_UP"),
+          tftOk: !!tft, tftErr,
+        }, 200, 600);
         if (res.ok) ctx.waitUntil(cache.put(req.url, res.clone()));
         return res;
       }

@@ -13,7 +13,8 @@ const TABS=[
  {k:"bets",ic:"🎲",n:"Bets",h:"🎲 Bets & gold",s:"Bet on your game. Riot pays out after it ends."},
  {k:"games",ic:"🎮",n:"Games",h:"🎮 Games",s:"Play with friends while you queue."},
  {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build, every fun build, and counters."},
- {k:"tft",ic:"🐧",n:"TFT",h:"🐧 TFT",s:"Double Up stats, and the meta for anyone who likes tier lists."}
+ {k:"tft",ic:"🐧",n:"TFT",h:"🐧 TFT",s:"Double Up stats, and the meta for anyone who likes tier lists."},
+ {k:"rnkd",ic:"🏆",n:"Rnkd",h:"🏆 Ranked",s:"Everyone's ranks: Solo/Duo, Flex and TFT."}
 ];
 const css=document.createElement("style");css.textContent=`
 body.sr-tabbed{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -43,10 +44,10 @@ body.sr-tabbed .in-card.top{bottom:auto}
 body.sr-tabbed .hero{margin-bottom:10px}
 body.sr-tabbed .hero h1{font-size:clamp(1.7rem,7vw,3rem)}
 body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
-.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr) 40px;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828,#070d17);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
+.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr) 40px 40px;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828,#070d17);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
 .sr-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:12px;background:none;color:#9fb0c4;font:800 .72rem system-ui;cursor:pointer}
 .sr-tabbar button .i{font-size:1.35rem;line-height:1.1}
-.sr-tabbar button[data-tab="tft"]{font-size:.6rem;padding:6px 0;opacity:.75}.sr-tabbar button[data-tab="tft"] .i{font-size:1rem}
+.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"]){font-size:.6rem;padding:6px 0;opacity:.75}.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"]) .i{font-size:1rem}
 .sr-tabbar button.on{background:#2a2212;color:#f1d99a;box-shadow:inset 0 0 0 1px #c8aa6e}
 .sr-tabbar .bd{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e0504f;color:#fff;font:900 .65rem/16px system-ui;animation:livePulse 1.4s infinite}
 .sr-head{margin:0 0 10px;padding:14px 16px;border:1px solid #8e7547;border-radius:14px;background:linear-gradient(160deg,#1c1a12f0,#0b1421f5)}
@@ -121,7 +122,7 @@ function tag(){
 }
 
 /* ---------- Screen heading, Bets top card, Builds screen ---------- */
-const head=document.createElement("div");head.className="sr-head";head.dataset.screen="play bets games builds tft";wrap.insertBefore(head,wrap.firstChild);
+const head=document.createElement("div");head.className="sr-head";head.dataset.screen="play bets games builds tft rnkd";wrap.insertBefore(head,wrap.firstChild);
 const betsTop=document.createElement("div");betsTop.className="sr-betstop";
 const builds=document.createElement("section");builds.className="panel sr-builds";builds.dataset.screen="builds";
 if(hub)hub.insertAdjacentElement("afterend",builds);else wrap.appendChild(builds);
