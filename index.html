@@ -32,6 +32,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .notice{color:#c5c0b4;border-left:3px solid #c8aa6e;background:#071723;border-radius:0;padding:10px 13px}
 .pill{color:#f0e6d2;background:#173746;border:1px solid #c8aa6e;border-radius:2px}
 .footer{color:#c8aa6e;font-weight:900;letter-spacing:.2em;font-size:.85rem;padding-top:12px}
+.sr-tip{letter-spacing:.02em;font-weight:700;text-align:center;cursor:pointer;user-select:none;opacity:.85}
 
 
 /* Soft Hextech glow on interactive controls */
@@ -266,7 +267,18 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
   </div>
 </section>
 
-<div class="footer">FUCK ADAM x2</div>
+<div class="footer sr-tip" id="srTip" role="button" tabindex="0" title="Tap for another tip"></div>
+<script>
+/* A loading-screen tip or a short motivational line. One per visit (tap it for another), never on a timer. */
+(function(){
+ const T=["Wards win games. Buy a Control Ward.", "Dragon spawns at 5:00. Be there at 4:30.", "Check the minimap every few seconds.", "Last-hit with autos. Save your mana.", "Dead players do zero damage.", "Don't chase Singed.", "Recall with gold, not with regret.", "Back off when your jungler is topside.", "Their Flash is down? Go.", "Push before you recall.", "Never fight in their fog.", "Mute early. Win later.", "Grubs first, Herald later.", "Baron is worth more than one kill.", "Shut down gold is real gold.", "Stand behind your minions.", "A missed skillshot is a free trade.", "Track their jungler's start.", "Teleport bot wins games.", "One more wave beats one more kill.", "Group after first tower falls.", "Clear vision before objectives.", "Ping before you die, not after.", "Ghost is fun. Flash is safe.", "Buy boots. Seriously.", "You miss 100% of the hooks you don't throw.", "Off-meta is just meta that hasn't happened yet.", "Every pro started at level 1.", "Bad build? Good story.", "Lose lane, win game.", "Play to win, not to flame.", "Next game is a fresh start.", "Trust the wheel.", "Confidence is free. So is surrendering.", "You're one good teamfight away.", "Tilted? Take a walk.", "Have fun. It's a game.", "Stay calm. Farm on.", "It's never too late to buy Zhonya's.", "The wheel has spoken. Respect it."];
+ const el=document.getElementById("srTip");let i=Math.floor(Math.random()*T.length);
+ const show=()=>{el.textContent="💡 "+T[i];};
+ const next=()=>{i=(i+1+Math.floor(Math.random()*(T.length-1)))%T.length;show();};
+ el.addEventListener("click",next);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();next();}});
+ show();
+})();
+</script>
 </div>
 <div class="surprise-overlay hidden" id="surprisePopup" role="dialog" aria-modal="true" aria-labelledby="surpriseMessage">
  <div class="surprise-card">
