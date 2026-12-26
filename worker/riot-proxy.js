@@ -7,7 +7,7 @@
 // /match?riotId=Name%23TAG  -> their last finished game: K/D/A, vision, pings, items bought and when,
 //                              team objectives, surrender. Used to settle bets and check challenges.
 //                              &back=N gives the game N before that (0-30), to recover older wheel games for stats.
-// /games?riotId=Name%23TAG&count=10 -> their last games of any mode (ranked, normals, ARAM, Mayhem, Arena):
+// /games?riotId=Name%23TAG&count=10[&type=ranked] -> their last games of any mode (ranked, normals, ARAM, Mayhem, Arena):
 //                              queue, mode and everyone's K/D/A, for all-time stats. Each match is cached for a week.
 // /builds?riotId=Name%23TAG&start=0&count=10 -> one player's item order per game, going back up to 1000
 //                              games, for the "guess the next item" hub game.
@@ -81,7 +81,9 @@ export default {
       if (url.pathname === "/games") {
         const count = Math.max(1, Math.min(15, Number(url.searchParams.get("count")) || 10));
         const start = Math.max(0, Math.min(90, Math.floor(Number(url.searchParams.get("start")) || 0)));
-        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}`)) || [];
+        // &type=ranked keeps only ranked games (Solo/Duo and Flex), for the Rnkd tab's champion stats.
+        const type = url.searchParams.get("type") === "ranked" ? "&type=ranked" : "";
+        const ids = (await riot(`${ACCOUNTS}/lol/match/v5/matches/by-puuid/${acc.puuid}/ids?start=${start}&count=${count}${type}`)) || [];
         const games = [];
         for (const id of ids) {
           const key = new Request("https://riot-proxy.cache/game/" + id);
