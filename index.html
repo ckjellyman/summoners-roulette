@@ -32,7 +32,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
 .notice{color:#c5c0b4;border-left:3px solid #c8aa6e;background:#071723;border-radius:0;padding:10px 13px}
 .pill{color:#f0e6d2;background:#173746;border:1px solid #c8aa6e;border-radius:2px}
 .footer{color:#c8aa6e;font-weight:900;letter-spacing:.2em;font-size:.85rem;padding-top:12px}
-.sr-tip{letter-spacing:.02em;font-weight:700;text-align:center;cursor:pointer;user-select:none;opacity:.85}
+.sr-tip{letter-spacing:.02em;font-weight:700;text-align:center;opacity:.85}
 
 
 /* Soft Hextech glow on interactive controls */
@@ -267,19 +267,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#16445a 0%,#0a1d2b 38%,#010a
   </div>
 </section>
 
-<div class="footer sr-tip" id="srTip" role="button" tabindex="0" title="Tap for another tip"></div>
+<div class="footer sr-tip" id="srTip"></div>
 <script>
-/* A dumb tip, a motivational line, or a weird (true) fact. A new one per visit and per tab switch (tap it for another), never on a timer. */
+/* A dumb tip, a motivational line, or a weird (true) fact. A new one per visit, and on a tab switch once the line has been up 3 minutes. Never on a timer. */
 (function(){
  const T=["💡 Lose lane, win game.", "💡 Bad build? Good story.", "💡 Trust the wheel.", "💡 The wheel has spoken.", "💡 Next game is yours.", "💡 Mute and vibe.", "💡 Have fun. It's a game.", "💡 Tilted? Take a walk.", "💡 Stay calm. Farm on.", "💡 Off-meta is a lifestyle.", "💡 Every pro was level 1.", "💡 One fight from a comeback.", "💡 Dead players do zero damage.", "💡 Buy boots. Seriously.", "💡 Play to win, not to flame.", "💡 Ping less. Win more.", "💡 You got this.", "🤯 Pig orgasms last 30 minutes.", "🤯 Octopuses have three hearts.", "🤯 Wombat poop is cube-shaped.", "🤯 Shrimp hearts are in their heads.", "🤯 Koalas have fingerprints.", "🤯 Honey never spoils.", "🤯 Bananas are berries.", "🤯 Sea otters hold hands asleep.", "🤯 Most duck penises are corkscrews.", "🤯 Butterflies taste with their feet.", "🤯 Male seahorses give birth.", "🤯 Some turtles breathe via butt.", "🤯 Rats laugh when tickled.", "🤯 Narwhal tusks are teeth.", "🤯 Goats have rectangular pupils.", "🤯 Crows hold grudges.", "🤯 A Venus day outlasts its year.", "🤯 Oxford is older than the Aztecs.", "🎯 Dying is just a fast recall.", "🎯 Missed a skillshot? It was a warning.", "🎯 If you died, it was lag.", "🎯 Blame the jungler. Always.", "🎯 Emote first. Fight second.", "🎯 Flash into a wall. Assert dominance.", "🎯 Never trust a Shaco box.", "🎯 Hug the wall. It loves you.", "🎯 Feeding? Call it scaling.", "🎯 Pretend you're AFK. They'll dive.", "🎯 Recall in their face. Mind games.", "🎯 Smite the cannon. Respect it.", "🎯 Ward their raptors. Haunt them.", "🎯 Sell your boots. Feel alive.", "🎯 Never chase a Singed.", "🎯 Bushes are free real estate.", "🎯 Teemo is watching. Always.", "🎯 The tower is your friend. Mostly.", "🎯 Your minions believe in you.", "🎯 Afraid? Buy a Zhonya's.", "🎯 Can't lose lane if you roam.", "🎯 Baron at 20 minutes? Bold.", "🎯 Pings are love letters.", "🎯 Steal their blue. Leave a ward.", "🎯 Walk it off. Literally.", "🎯 Lost the fight? Won the vibe.", "🎯 Q is for Quite missed.", "🎯 Trust your gut. Not your jungler.", "🎯 That minion? Probably Neeko.", "🎯 That ward? Probably Neeko.", "🎯 Your jungler? Could be Neeko.", "🎯 Trust no one. Especially Neeko."];
  const el=document.getElementById("srTip");let i=Math.floor(Math.random()*T.length);
- const show=()=>{el.textContent=T[i];};
+ let since=Date.now();
+ const show=()=>{el.textContent=T[i];since=Date.now();};
  const next=()=>{i=(i+1+Math.floor(Math.random()*(T.length-1)))%T.length;show();};
- el.addEventListener("click",next);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();next();}});
  show();
- /* A new line each time you switch tabs. */
+ /* Switching tabs brings a new line, but only after this one has been up 3 minutes. */
  let tab=document.body.dataset.tab;
- new MutationObserver(()=>{if(document.body.dataset.tab!==tab){tab=document.body.dataset.tab;next();}}).observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
+ new MutationObserver(()=>{if(document.body.dataset.tab!==tab){tab=document.body.dataset.tab;if(Date.now()-since>=180000)next();}}).observe(document.body,{attributes:true,attributeFilter:["data-tab"]});
 })();
 </script>
 </div>
