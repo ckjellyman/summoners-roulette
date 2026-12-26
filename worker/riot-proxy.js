@@ -13,7 +13,7 @@
 //                              games, for the "guess the next item" hub game.
 // /tft?riotId=Name%23TAG&count=10&start=0 -> their TFT games (Double Up and the rest): placement, damage to players,
 //                              level, augments, traits and units. Only fetched when someone taps 🔄 Refresh.
-// /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, top 3 mastery champions, plus TFT ranked and Double Up if the TFT key works.
+// /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, plus TFT ranked and Double Up if the TFT key works.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -121,7 +121,6 @@ export default {
           return e ? { tier: e.tier || e.ratedTier, div: e.rank || "", lp: e.leaguePoints ?? e.ratedRating ?? 0, wins: e.wins || 0, losses: e.losses || 0 } : null;
         };
         const lol = (await riot(`${REGION}/lol/league/v4/entries/by-puuid/${acc.puuid}`)) || [];
-        const top = (await riot(`${REGION}/lol/champion-mastery/v4/champion-masteries/by-puuid/${acc.puuid}/top?count=3`)) || [];
         let tft = null, tftErr = null;
         try {
           const tk = env.TFT_KEY || env.RIOT_KEY;
@@ -130,7 +129,6 @@ export default {
         } catch (e) { tftErr = String(e.message || e); }
         res = out({
           solo: pick(lol, "RANKED_SOLO_5x5"), flex: pick(lol, "RANKED_FLEX_SR"),
-          mastery: top.map((m) => ({ id: m.championId, level: m.championLevel, points: m.championPoints })),
           tft: tft && pick(tft, "RANKED_TFT"), doubleUp: tft && pick(tft, "RANKED_TFT_DOUBLE_UP"),
           tftOk: !!tft, tftErr,
         }, 200, 600);
