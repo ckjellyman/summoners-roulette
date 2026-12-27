@@ -61,10 +61,12 @@ function blockReason(){
 function buy(type){
  if(blockReason()||!WHEELS[type])return;
  if(G.goldOf(me())<PRICE){API.toast("Not enough gold");return;}
- const list=WHEELS[type].list,idx=Math.floor(Math.random()*list.length),s=list[idx];
+ /* Never the same result as the last few team wheels of this type in this room. */
+ const list=WHEELS[type].list,recent=(((API.state().teamLast||{})[type])||[]).filter(i=>i<list.length);
+ const pool=list.map((x,i)=>i).filter(i=>!recent.includes(i)),idx=(pool.length?pool:list.map((x,i)=>i))[Math.floor(Math.random()*(pool.length||list.length))],s=list[idx];
  const sub=s.sub?s.sub[Math.floor(Math.random()*s.sub.length)]:null;
  G.addGold(-PRICE,WHEELS[type].title+" wheel");
- API.update({"round/team":{type,idx,sub,by:me(),n:round().n,ts:API.TS}});
+ API.update({"round/team":{type,idx,sub,by:me(),n:round().n,ts:API.TS},["teamLast/"+type]:[idx].concat(recent.filter(i=>i!==idx)).slice(0,4)});
  if(window.squadPost)window.squadPost("bought the "+WHEELS[type].icon+" "+WHEELS[type].title+" wheel for everyone!","🛒 Shop");
 }
 
@@ -145,7 +147,10 @@ function overlay(t,animate){
 /* ---------- Everyone skips their wheel and locks in on the team result ---------- */
 function lockMe(t){
  const n=round().n,id=me(),c=((API.state().current||{})[id])||{};
- if(c.locked&&c.lockedRound===n&&c.lock&&(c.lock.kind==="team"||c.lock.kind==="skip"))return;
+ /* Already locked in on anything this game (the team pick, skipping, or your own pick after going back
+    to the Main Wheel): never overwrite it. Team wheels can only be bought before anyone locks in, so a
+    different lock means you chose to leave the team wheel. */
+ if(c.locked&&c.lockedRound===n&&c.lock)return;
  /* Went back to the Main Wheel (↩ under the wheel): you're off the team wheel this game. */
  if((round().teamOut||{})[id])return;
  if(G.clearPending)G.clearPending();
