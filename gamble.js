@@ -620,7 +620,7 @@ async function fetchResults(){
  riotState={key,status:"loading"};redraw(false);
  const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
  try{
-  const lv=liveNow(),m=await R.fetchMatch(ids,lv?lv.ts:r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  const lv=liveNow(),m=await R.fetchMatch(ids,lv?lv.ts-2*60000:r.opened?r.opened-2*60000:Date.now()-3*3600000);
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
@@ -630,18 +630,20 @@ async function fetchResults(){
  }catch(e){riotState={key,status:"err",msg:e.message||"Couldn't reach Riot"};}
  redraw(false);
 }
-/* 🤖 Hands-free cash-out. During the game the host checks Riot every 90 seconds (from 12 minutes in).
-   As soon as the game shows up it moves to settling, and if Riot answered every bet it settles itself. */
+/* 🤖 Hands-free cash-out. Once your live game has been found, the host checks Riot every 90 seconds
+   (from 3 minutes into it). As soon as the game shows up it moves to settling, and if Riot answered every
+   bet it settles itself. Without a live game it never ends the game by itself (that would drop everyone's
+   lock-ins): use 🏁 Game over instead. */
 let pollAt=0,polling=false;
 async function autoPoll(){
  const r=round();if(!["bet","play"].includes(r.phase)||!isHost()||polling||!window.srResults)return;
  /* Seen live: start checking 3 minutes in (remakes). Otherwise wait 12 minutes after bets opened. */
- const lv=liveNow(),started=lv?lv.ts:(r.closed||r.opened||0);
- if(!started||now()-started<(lv?3:12)*60000||Date.now()-pollAt<90000)return;
+ const lv=liveNow();if(!lv||!lv.ts)return;
+ if(now()-lv.ts<3*60000||Date.now()-pollAt<90000)return;
  pollAt=Date.now();polling=true;
  try{
   const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
-  await window.srResults.fetchMatch(ids,lv?lv.ts:r.opened?r.opened-5*60000:Date.now()-3*3600000);
+  await window.srResults.fetchMatch(ids,lv.ts-2*60000);
   if(["bet","play"].includes(round().phase)){endGame();if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
  }catch(e){}
  polling=false;
@@ -828,7 +830,7 @@ function leadBar(r,host,on){
  const b=[],wait=on.filter(id=>!lockedFor(id));
  if(r.phase==="pick"&&lockedIds().length&&inRoom()&&wait.length)b.push('<button class="btn small" data-act="open" type="button">🎲 Open bets now</button>');
  if(r.phase==="bet")b.push('<button class="btn secondary small" data-act="close" type="button">▶ Lock bets now</button>');
- if(r.phase==="play")b.push('<button class="btn secondary small" data-act="over" type="button">🏁 Game over (if Riot is slow)</button>');
+ if(["bet","play"].includes(r.phase))b.push('<button class="btn secondary small" data-act="over" type="button">🏁 Game over'+(r.phase==="play"?' (if Riot is slow)':'')+'</button>');
  if(r.phase==="done")b.push('<button class="btn small" data-act="next" type="button">▶ Next game now</button>');
  if(["pick","bet","play"].includes(r.phase)&&(lockedIds().length||r.phase!=="pick"))b.push('<button class="btn secondary small" data-act="dodge" type="button">🚪 Lobby dodged</button>');
  b.push('<button class="btn secondary small" data-act="newsession" type="button">↻ New Session</button>');
