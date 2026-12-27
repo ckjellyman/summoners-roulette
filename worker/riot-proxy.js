@@ -15,6 +15,7 @@
 //                              level, augments, traits and units. Only fetched when someone taps 🔄 Refresh.
 // /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, plus TFT ranked and Double Up if the TFT key works.
 // /ids?puuid=...&startTime=... and /m?id=... -> this season's ranked games, for the Rnkd tab's season stats.
+// /wow?region=&realm=&name= and /wow?affixes=1 -> Raider.IO (World of Warcraft) for the WoW tab. No key needed.
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -70,6 +71,32 @@ export default {
           if (p) games.push({ queue: sum.queue, end: sum.end, min: sum.min, ...p });
         }
         const res = out({ games }, 200, 1800);
+        ctx.waitUntil(cache.put(req.url, res.clone()));
+        return res;
+      }
+      // ⚔️ WoW tab: Raider.IO's public API (no key needed). Only two lookups are allowed through.
+      // /wow?region=us&realm=area-52&name=Bob -> one character (gear, M+ score and runs, raid progress). Cached 30 minutes.
+      // /wow?affixes=1&region=us                -> this week's Mythic+ affixes. Cached 6 hours.
+      if (url.pathname === "/wow") {
+        const region = ["us", "eu", "kr", "tw"].includes(url.searchParams.get("region")) ? url.searchParams.get("region") : "us";
+        let api, age;
+        if (url.searchParams.get("affixes")) {
+          api = `https://raider.io/api/v1/mythic-plus/affixes?region=${region}&locale=en`; age = 21600;
+        } else {
+          const realm = (url.searchParams.get("realm") || "").slice(0, 40), name = (url.searchParams.get("name") || "").slice(0, 24);
+          if (!realm || !name) return out({ error: "Use ?realm=...&name=..." }, 400);
+          api = `https://raider.io/api/v1/characters/profile?region=${region}&realm=${encodeURIComponent(realm)}&name=${encodeURIComponent(name)}` +
+            "&fields=gear,mythic_plus_scores_by_season:current,raid_progression,mythic_plus_best_runs,mythic_plus_recent_runs";
+          age = 1800;
+        }
+        const r = await fetch(api, { headers: { "User-Agent": "summoners-roulette" } });
+        const body = await r.text();
+        if (!r.ok) {
+          let msg = "Raider.IO said " + r.status;
+          try { msg = JSON.parse(body).message || msg; } catch (e) {}
+          return out({ error: msg }, r.status === 400 || r.status === 404 ? 404 : 502);
+        }
+        const res = new Response(body, { headers: { ...cors, "Cache-Control": "max-age=" + age } });
         ctx.waitUntil(cache.put(req.url, res.clone()));
         return res;
       }
