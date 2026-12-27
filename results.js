@@ -1,7 +1,7 @@
 (function(){
 /* Results from Riot: after a game, the worker's /match gives the finished game. This file turns it
    into what the site needs:
-   - fetchMatch(): finds the game the squad just played (it must have ended after bets opened)
+   - fetchMatch(): finds the game the squad just played (it must have started after bets opened)
    - evalSpec():   answers a bet (true / false, or null when Riot can't tell)
    - challenges(): a player's challenges for the game (their locked champion or build, plus every
      rule on their card), each one checked automatically where Riot has the data, else "ask". */
@@ -22,14 +22,17 @@ async function getMatch(riotId){
  if(!r.ok||d.error)throw new Error(d.error||("Server said "+r.status));
  return d;
 }
-/* Try each player in order until one has a game that ended after `since`. */
+/* Try each player in order until one has a game that started after `since`. */
 async function fetchMatch(ids,since){
  let lastErr=null,old=false;
  for(const id of ids){
   const rid=riotIds()[id];if(!rid)continue;
   try{
    const m=await getMatch(rid);
-   if(since&&m.end&&m.end<since){old=true;continue;}
+   /* The game has to have STARTED after `since` (bets opening, or the live game we saw), so a game that
+      was already over or underway before everyone locked in never counts as this one. */
+   const start=m.end&&m.seconds?m.end-m.seconds*1000:m.end;
+   if(since&&start&&start<since){old=true;continue;}
    m.squad=squadOf(m);
    return m;
   }catch(e){lastErr=e;}
