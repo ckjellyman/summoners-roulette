@@ -604,6 +604,8 @@ function potWheel(ids,w,total){
    The leader checks it and taps Settle. The match is saved in the round so everyone's K/D/A and
    challenges fill in by themselves. */
 const CHAL_GOLD=75;
+/* Riot games already saved for an earlier game of this session: never counted as this one. */
+const usedMatches=()=>{const n=round().n;return Object.values((S().session||{}).games||{}).filter(g=>g&&g.n!==n&&g.matchId).map(g=>g.matchId);};
 let riotState={};
 function compactMatch(m){
  const squad={};
@@ -620,7 +622,7 @@ async function fetchResults(){
  riotState={key,status:"loading"};redraw(false);
  const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
  try{
-  const lv=liveNow(),m=await R.fetchMatch(ids,lv?lv.ts-2*60000:r.opened?r.opened-2*60000:Date.now()-3*3600000);
+  const lv=liveNow(),m=await R.fetchMatch(ids,lv?lv.ts-2*60000:r.opened?r.opened-2*60000:Date.now()-3*3600000,usedMatches());
   const cm=compactMatch(m),specs=round().specs||[],auto={win:cm.win};
   ["p0","p1"].forEach((k,i)=>{const v=R.evalSpec(specs[i],cm);auto[k]=v==null?null:v;});
   /* Keep every game of the session for 📊 Session stats. */
@@ -643,7 +645,7 @@ async function autoPoll(){
  pollAt=Date.now();polling=true;
  try{
   const ids=[me()].concat(lockedIds().filter(id=>id!==me()));
-  await window.srResults.fetchMatch(ids,lv.ts-2*60000);
+  await window.srResults.fetchMatch(ids,lv.ts-2*60000,usedMatches());
   if(["bet","play"].includes(round().phase)){endGame();if(window.squadPost)window.squadPost("Riot has the game. Settling bets…","🤖 Auto");await fetchResults();}
  }catch(e){}
  polling=false;

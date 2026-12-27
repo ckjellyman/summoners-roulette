@@ -16,6 +16,7 @@
 // /ranked?riotId=Name%23TAG -> Solo/Duo and Flex rank, plus TFT ranked and Double Up if the TFT key works.
 // /ids?puuid=...&startTime=... and /m?id=... -> this season's ranked games, for the Rnkd tab's season stats.
 // /wow?region=&realm=&name= and /wow?affixes=1 -> Raider.IO (World of Warcraft) for the WoW tab. No key needed.
+// /wow?game=forever&region=&realm=normal|pvp|rp&name= -> the same, for WoW: Forever (forever.raiderio.com).
 // /history?puuid=...&count=8 -> one player's last few games (small summary), for the live card's tags.
 //                              At most 9 Riot calls (fewer when games are already cached), cached for 30 minutes.
 const SITE = "https://ckjellyman.github.io"; // only our site may use this
@@ -80,7 +81,14 @@ export default {
       if (url.pathname === "/wow") {
         const region = ["us", "eu", "kr", "tw"].includes(url.searchParams.get("region")) ? url.searchParams.get("region") : "us";
         let api, age;
-        if (url.searchParams.get("affixes")) {
+        const forever = url.searchParams.get("game") === "forever";
+        if (forever) {
+          const realm = ["normal", "pvp", "rp"].includes(url.searchParams.get("realm")) ? url.searchParams.get("realm") : "normal";
+          const name = (url.searchParams.get("name") || "").slice(0, 24);
+          if (!name) return out({ error: "Use ?name=..." }, 400);
+          api = `https://forever.raiderio.com/api/v1/characters/profile?region=${region}&realm=${realm}&name=${encodeURIComponent(name)}&fields=gear,raid_progression,guild`;
+          age = 1800;
+        } else if (url.searchParams.get("affixes")) {
           api = `https://raider.io/api/v1/mythic-plus/affixes?region=${region}&locale=en`; age = 21600;
         } else {
           const realm = (url.searchParams.get("realm") || "").slice(0, 40), name = (url.searchParams.get("name") || "").slice(0, 24);

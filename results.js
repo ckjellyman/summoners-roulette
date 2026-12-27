@@ -23,7 +23,8 @@ async function getMatch(riotId){
  return d;
 }
 /* Try each player in order until one has a game that started after `since`. */
-async function fetchMatch(ids,since){
+/* used: match IDs already saved for an earlier game this session; those never count again. */
+async function fetchMatch(ids,since,used){
  let lastErr=null,old=false;
  for(const id of ids){
   const rid=riotIds()[id];if(!rid)continue;
@@ -33,6 +34,7 @@ async function fetchMatch(ids,since){
       was already over or underway before everyone locked in never counts as this one. */
    const start=m.end&&m.seconds?m.end-m.seconds*1000:m.end;
    if(since&&start&&start<since){old=true;continue;}
+   if(used&&m.matchId&&used.includes(m.matchId)){old=true;continue;}
    m.squad=squadOf(m);
    return m;
   }catch(e){lastErr=e;}
