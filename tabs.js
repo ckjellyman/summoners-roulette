@@ -15,7 +15,7 @@ const TABS=[
  {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build, every fun build, and counters."},
  {k:"tft",ic:"🐧",n:"TFT",h:"🐧 TFT",s:"Double Up stats, and the meta for anyone who likes tier lists."},
  {k:"rnkd",ic:"🏆",n:"Rnkd",h:"🏆 Ranked",s:"Everyone's ranks: Solo/Duo, Flex and TFT."},
- {k:"wow",ic:"⚔️",n:"WoW",h:"⚔️ WoW",s:"Characters, Mythic+ and raids, from Raider.IO."}
+ {k:"wow",ic:"⚔️",n:"WoW",h:"⚔️ WoW: Forever",s:"Your Forever characters, from Raider.IO."}
 ];
 const css=document.createElement("style");css.textContent=`
 body.sr-tabbed{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
