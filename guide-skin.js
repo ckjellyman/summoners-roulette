@@ -11,7 +11,7 @@ const css=`
  radial-gradient(ellipse at 50% 30%,rgba(6,6,14,.15),rgba(6,6,14,.55) 70%),
  linear-gradient(180deg,rgba(6,6,14,.25),rgba(6,6,14,.45) 45%,rgba(6,6,14,.8))}
 .gs-inner{position:relative;z-index:1;padding:34px 18px 22px;display:grid;gap:16px;justify-items:center}
-.gs-head{text-align:center;margin-bottom:4px}
+.gs-head{text-align:center;margin-bottom:4px;padding-top:38px}
 .gs-title{margin:0;font:700 clamp(2rem,7vw,3.4rem)/1.05 ${TITLE};text-align:center;
  background:linear-gradient(180deg,#fbe7b0 0%,#e2bd6b 45%,#b98a3e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 6px rgba(0,0,0,.9)) drop-shadow(0 0 18px rgba(0,0,0,.6))}
