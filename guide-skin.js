@@ -192,7 +192,6 @@ const KEYSTONE_TIPS={
 /* Short reminders for runes you have to play around (stacks, cooldowns, conditions).
    Only the ones in the build's rune page are shown, as one "Rune reminders" line. */
 const RUNE_TIPS={
- "Manaflow Band":"hit a champion with a spell every 15s for permanent mana",
  "Scorch":"first spell hit on a champion every 10s burns them",
  "Sudden Impact":"any dash, even onto a minion (like Talon Q), makes your next hit on a champion deal bonus damage. Dash, then hit them with something else",
  "Magical Footwear":"free boots at 12 minutes. Don't buy boots"
