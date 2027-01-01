@@ -258,6 +258,9 @@ adc:{
   ],
   "Lethality Caitlyn":[
    ["Lethality Caitlyn", "Caitlyn", "First Strike", "Q → W → E", ["Hubris", "The Collector"], ["Voltaic Cyclosword", "Axiom Arc", "Edge of Night", "Hexoptics C44", "Lord Dominik's Regards"], "", "Sorcery", "The build: Your damage comes from Q: lethality makes every Q chunk them, so poke with it all game. Traps and net still set up headshots, which hit hard once you're ahead. R finishes anyone low."]
+  ],
+  "W Max Heimer":[
+   ["W Max Heimer", "Heimerdinger", "Arcane Comet", "W → Q → E", ["Luden's Echo", "Shadowflame", "Rabadon's Deathcap"], ["Void Staff", "Zhonya's Hourglass", "Rylai's Crystal Scepter", "Liandry's Torment"], "", "Precision", "The build: Heimer as a burst mage bot. Max W: your rockets are the damage, and Luden's, Shadowflame and Rabadon's make every volley chunk them. Put turrets (Q) down before a fight, stun with E, then fire W. R makes your next spell huge, so R + W is your big burst."]
   ]
 },
 support:{
@@ -449,7 +452,8 @@ starters:{
   "Comet Malphite":["World Atlas", "Health Potion"],
   "Teemo":["World Atlas", "Health Potion"],
   "Jax":["World Atlas", "Health Potion"],
-  "AP Rakan":["Doran's Ring", "Health Potion"]
+  "AP Rakan":["Doran's Ring", "Health Potion"],
+  "W Max Heimer":["Doran's Ring", "Health Potion"]
 },
 /* Full rune pages: keystone + 3 primary runes, 2 secondary runes, 3 stat shards (rows: offense, flex, defense).
    Primary runes and shards: lolalytics "Most Common Build" for each champion with that build's keystone (all ranks).
@@ -573,6 +577,7 @@ runes:{
   "Comet Malphite":{"primary": ["Arcane Comet", "Axiom Arcanist", "Transcendence", "Gathering Storm"], "secondary": ["Sudden Impact", "Ultimate Hunter"], "shards": ["ability haste", "move speed", "health"]},
   "Teemo":{"primary": ["Summon Aery", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
   "Jax":{"primary": ["Hail of Blades", "Sudden Impact", "Deep Ward", "Relentless Hunter"], "secondary": ["Triumph", "Coup de Grace"], "shards": ["adaptive force", "move speed", "health"]},
-  "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]}
+  "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]}
 }
 };
