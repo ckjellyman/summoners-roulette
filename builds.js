@@ -225,6 +225,9 @@ adc:{
   "Any Mage Bot":[
    ["Any Mage Bot","Mage","Arcane Comet","Champion-dependent",["Pick a mage of your choice"],[],"","Domination","The build: Pick any mage you like. Arcane Comet rewards poke, so poke from range and follow your support's engage."]
   ],
+  "Any Melee Bot":[
+   ["Any Melee Bot", "Melee", "Conqueror", "Champion-dependent", ["Pick a melee champion of your choice"], [], "", "Resolve", "The build: Pick any melee champion you like and play them bot. You can't poke from range, so take short trades with your support and go all in when they engage. Once you have your first item, jump on their ADC."]
+  ],
   "Yasuo":[
    ["Yasuo","Yasuo","Lethal Tempo","Q → E → W",["Stormrazor","Immortal Shieldbow","Infinity Edge"],["Guardian Angel","Bloodthirster","Lord Dominik's Regards","Death's Dance","Kraken Slayer","Blade of the Ruined King"],"","Resolve","The build: Your passive doubles crit chance, so Stormrazor and Infinity Edge get you to 100% crit with fewer items."]
   ],
@@ -258,6 +261,9 @@ adc:{
   ],
   "Lethality Caitlyn":[
    ["Lethality Caitlyn", "Caitlyn", "First Strike", "Q → W → E", ["Hubris", "The Collector"], ["Voltaic Cyclosword", "Axiom Arc", "Edge of Night", "Hexoptics C44", "Lord Dominik's Regards"], "", "Sorcery", "The build: Your damage comes from Q: lethality makes every Q chunk them, so poke with it all game. Traps and net still set up headshots, which hit hard once you're ahead. R finishes anyone low."]
+  ],
+  "W Max Heimer":[
+   ["W Max Heimer", "Heimerdinger", "Arcane Comet", "W → Q → E", ["Luden's Echo", "Shadowflame", "Rabadon's Deathcap"], ["Void Staff", "Zhonya's Hourglass", "Rylai's Crystal Scepter", "Liandry's Torment"], "", "Precision", "The build: Heimer as a burst mage bot. Max W: your rockets are the damage, and Luden's, Shadowflame and Rabadon's make every volley chunk them. Put turrets (Q) down before a fight, stun with E, then fire W. R makes your next spell huge, so R + W is your big burst."]
   ]
 },
 support:{
@@ -405,6 +411,7 @@ starters:{
   "Chinese AP Kai'Sa":["Doran's Bow","Health Potion"],
   "AP-ish Kalista":["Doran's Bow","Health Potion"],
   "Any Mage Bot":["Doran's Ring","Health Potion"],
+  "Any Melee Bot":["Doran's Blade", "Health Potion"],
   "Yasuo":["Doran's Bow","Health Potion"],
   "AD Twisted Fate":["Doran's Bow","Health Potion"],
   "Lethality Ashe":["Doran's Blade","Health Potion"],
@@ -449,7 +456,8 @@ starters:{
   "Comet Malphite":["World Atlas", "Health Potion"],
   "Teemo":["World Atlas", "Health Potion"],
   "Jax":["World Atlas", "Health Potion"],
-  "AP Rakan":["Doran's Ring", "Health Potion"]
+  "AP Rakan":["Doran's Ring", "Health Potion"],
+  "W Max Heimer":["Doran's Ring", "Health Potion"]
 },
 /* Full rune pages: keystone + 3 primary runes, 2 secondary runes, 3 stat shards (rows: offense, flex, defense).
    Primary runes and shards: lolalytics "Most Common Build" for each champion with that build's keystone (all ranks).
@@ -529,6 +537,7 @@ runes:{
   "Chinese AP Kai'Sa":{"primary":["Lethal Tempo","Presence of Mind","Legend: Bloodline","Coup de Grace"],"secondary":["Biscuit Delivery","Magical Footwear"],"shards":["attack speed","adaptive force","health scaling"]},
   "AP-ish Kalista":{"primary":["Lethal Tempo","Triumph","Legend: Alacrity","Last Stand"],"secondary":["Cash Back","Triple Tonic"],"shards":["attack speed","adaptive force","health"]},
   "Any Mage Bot":{"primary":["Arcane Comet","Manaflow Band","Transcendence","Scorch"],"secondary":["Cheap Shot","Ultimate Hunter"],"shards":["adaptive force","adaptive force","health scaling"]},
+  "Any Melee Bot":{"primary": ["Conqueror", "Triumph", "Legend: Alacrity", "Last Stand"], "secondary": ["Second Wind", "Bone Plating"], "shards": ["attack speed", "adaptive force", "health scaling"]},
   "Yasuo":{"primary":["Lethal Tempo","Absorb Life","Legend: Alacrity","Last Stand"],"secondary":["Second Wind","Overgrowth"],"shards":["attack speed","adaptive force","health scaling"]},
   "AD Twisted Fate":{"primary":["Lethal Tempo","Triumph","Legend: Alacrity","Last Stand"],"secondary":["Cash Back","Cosmic Insight"],"shards":["attack speed","adaptive force","health"]},
   "Lethality Ashe":{"primary":["Deathfire Touch","Manaflow Band","Transcendence","Scorch"],"secondary":["Presence of Mind","Legend: Haste"],"shards":["adaptive force","adaptive force","health scaling"]},
@@ -573,6 +582,7 @@ runes:{
   "Comet Malphite":{"primary": ["Arcane Comet", "Axiom Arcanist", "Transcendence", "Gathering Storm"], "secondary": ["Sudden Impact", "Ultimate Hunter"], "shards": ["ability haste", "move speed", "health"]},
   "Teemo":{"primary": ["Summon Aery", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
   "Jax":{"primary": ["Hail of Blades", "Sudden Impact", "Deep Ward", "Relentless Hunter"], "secondary": ["Triumph", "Coup de Grace"], "shards": ["adaptive force", "move speed", "health"]},
-  "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]}
+  "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]}
 }
 };
