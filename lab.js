@@ -49,7 +49,7 @@ const treeOf=name=>(A().runes||[]).find(t=>t.name===name)||null;
 let labs={},loaded=false,busy=false;
 const baseNames=new Set();for(const l in B.lanes)for(const t in B.lanes[l])baseNames.add(norm(t));
 function toBuild(b){
- const notes=["How it works: "+b.about,b.combo?"Combo: "+b.combo:"",b.tip?"Tip: "+b.tip:"","Made in the Build Lab by "+nameOf(b.by)].filter(Boolean).join("\n");
+ const notes=["The build: "+b.about,b.combo?"Combo: "+b.combo:"",b.tip?"Tip: "+b.tip:"","Made in the Build Lab by "+nameOf(b.by)].filter(Boolean).join("\n");
  return [b.title,b.champ,b.runes.primary[0],b.skill||"",b.core||[],b.sit||[],"",b.runes.secTree,notes];
 }
 function register(){

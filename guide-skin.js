@@ -154,7 +154,8 @@ async function skillCol(d){
 }
 function notesCol(d){
  const t=typeof d[8]==="string"?d[8].trim():"";
- let lines=t.length>3?t.split(t.includes("\n")?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
+ /* One line per note. "The build:" is a whole paragraph, so it is never split into sentences. */
+ let lines=t.length>3?t.split(t.includes("\n")||/^The build:/.test(t)?/\n+/:/\n+|\.\s+/).map(x=>x.replace(/\.$/,"").trim()).filter(Boolean):[];
  /* Only cooldown keystones worth playing around get a reminder; jungle and bot are always fighting anyway. */
  const kt=(d[2]==="Electrocute"&&/^mid/i.test(String(typeof activeGuideLane!=="undefined"?activeGuideLane:"")))||d[2]==="Arcane Comet"?KEYSTONE_TIPS[d[2]]:"";
  /* Generic keystone reminder unless the build's own tips already talk about it. */
