@@ -193,8 +193,7 @@ const KEYSTONE_TIPS={
    Only the ones in the build's rune page are shown, as one "Rune reminders" line. */
 const RUNE_TIPS={
  "Scorch":"first spell hit on a champion every 10s burns them",
- "Sudden Impact":"any dash, even onto a minion (like Talon Q), makes your next hit on a champion deal bonus damage. Dash, then hit them with something else",
- "Magical Footwear":"free boots at 12 minutes. Don't buy boots"
+ "Sudden Impact":"any dash, even onto a minion (like Talon Q), makes your next hit on a champion deal bonus damage. Dash, then hit them with something else"
 };
 function runeReminders(d){
  const r=((window.SR_BUILDS||{}).runes||{})[d[0]];if(!r)return "";
