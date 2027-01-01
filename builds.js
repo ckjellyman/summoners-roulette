@@ -225,6 +225,9 @@ adc:{
   "Any Mage Bot":[
    ["Any Mage Bot","Mage","Arcane Comet","Champion-dependent",["Pick a mage of your choice"],[],"","Domination","The build: Pick any mage you like. Arcane Comet rewards poke, so poke from range and follow your support's engage."]
   ],
+  "Any Melee Bot":[
+   ["Any Melee Bot", "Melee", "Conqueror", "Champion-dependent", ["Pick a melee champion of your choice"], [], "", "Resolve", "The build: Pick any melee champion you like and play them bot. You can't poke from range, so take short trades with your support and go all in when they engage. Once you have your first item, jump on their ADC."]
+  ],
   "Yasuo":[
    ["Yasuo","Yasuo","Lethal Tempo","Q → E → W",["Stormrazor","Immortal Shieldbow","Infinity Edge"],["Guardian Angel","Bloodthirster","Lord Dominik's Regards","Death's Dance","Kraken Slayer","Blade of the Ruined King"],"","Resolve","The build: Your passive doubles crit chance, so Stormrazor and Infinity Edge get you to 100% crit with fewer items."]
   ],
@@ -408,6 +411,7 @@ starters:{
   "Chinese AP Kai'Sa":["Doran's Bow","Health Potion"],
   "AP-ish Kalista":["Doran's Bow","Health Potion"],
   "Any Mage Bot":["Doran's Ring","Health Potion"],
+  "Any Melee Bot":["Doran's Blade", "Health Potion"],
   "Yasuo":["Doran's Bow","Health Potion"],
   "AD Twisted Fate":["Doran's Bow","Health Potion"],
   "Lethality Ashe":["Doran's Blade","Health Potion"],
@@ -533,6 +537,7 @@ runes:{
   "Chinese AP Kai'Sa":{"primary":["Lethal Tempo","Presence of Mind","Legend: Bloodline","Coup de Grace"],"secondary":["Biscuit Delivery","Magical Footwear"],"shards":["attack speed","adaptive force","health scaling"]},
   "AP-ish Kalista":{"primary":["Lethal Tempo","Triumph","Legend: Alacrity","Last Stand"],"secondary":["Cash Back","Triple Tonic"],"shards":["attack speed","adaptive force","health"]},
   "Any Mage Bot":{"primary":["Arcane Comet","Manaflow Band","Transcendence","Scorch"],"secondary":["Cheap Shot","Ultimate Hunter"],"shards":["adaptive force","adaptive force","health scaling"]},
+  "Any Melee Bot":{"primary": ["Conqueror", "Triumph", "Legend: Alacrity", "Last Stand"], "secondary": ["Second Wind", "Bone Plating"], "shards": ["attack speed", "adaptive force", "health scaling"]},
   "Yasuo":{"primary":["Lethal Tempo","Absorb Life","Legend: Alacrity","Last Stand"],"secondary":["Second Wind","Overgrowth"],"shards":["attack speed","adaptive force","health scaling"]},
   "AD Twisted Fate":{"primary":["Lethal Tempo","Triumph","Legend: Alacrity","Last Stand"],"secondary":["Cash Back","Cosmic Insight"],"shards":["attack speed","adaptive force","health"]},
   "Lethality Ashe":{"primary":["Deathfire Touch","Manaflow Band","Transcendence","Scorch"],"secondary":["Presence of Mind","Legend: Haste"],"shards":["adaptive force","adaptive force","health scaling"]},
