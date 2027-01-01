@@ -222,6 +222,19 @@ lockBtn.onclick=()=>{
  lastSnap={pick:lock.pick,snap};
  undoToast(lock,snap);
 };
+/* Lock in on a pick made somewhere else (🧪 Build Lab's "Play it this game"). Same rules as 🔒 Lock In:
+   only before the game starts and only if you aren't locked in yet. */
+function lockAs(lock){
+ if(busy||lockedFor(me())||!["pick","bet"].includes(wph()))return false;
+ const id=me();
+ if(!inRoom()&&!(loc.current[id]&&loc.current[id].steps))loc.current[id]={steps:[]};
+ clearPending();
+ U({["current/"+id+"/locked"]:true,["current/"+id+"/lockedRound"]:wheelN(),["current/"+id+"/lock"]:lock});
+ if(window.squadPost)window.squadPost("🔒 locked in: "+lock.pick,KIND_LABEL[lock.kind]);
+ if(window.wheelChime)window.wheelChime();
+ tick();
+ return true;
+}
 let lastSnap=null;
 /* ↶ Undo a Lock In: a few seconds to take back a misclick, as long as nobody has bet yet. */
 const UNDO_BTNS=["#spinActiveWheel","#useReroll","#backToMain","#spinAgain","#flowNext"];
@@ -1082,7 +1095,7 @@ function openRecap(){
 {const st=document.createElement("style");st.textContent=".rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0;text-align:center}.rc-tile{background:#0f1c2c;border:1px solid #2f4258;border-radius:10px;padding:10px 8px}.rc-ic{font-size:1.5rem}.rc-t{color:#c8aa6e;font:800 .68rem system-ui;letter-spacing:.06em;text-transform:uppercase;margin:2px 0 4px}.rc-who{font-weight:800;font-size:1.05rem;color:#f0e6d2}.rc-v{color:#c9c2b0;font-size:.82rem}.rc-v small{color:#8f8a7c}.gb-undo{display:flex;align-items:center;gap:10px}.gb-undo .btn{margin:0}.gb-statrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}";document.head.appendChild(st);}
 const recapBtn=document.createElement("button");recapBtn.type="button";recapBtn.id="recapOpen";recapBtn.className="btn secondary small";recapBtn.textContent="🏆 Recap";recapBtn.onclick=openRecap;
 statsBtn.insertAdjacentElement("afterend",recapBtn);
-window.srGamble={hasBet:()=>Object.keys(myBets()).length>0,lockOf:id=>(card(id)||{}).lock||null,myLock:()=>(card(me())||{}).lock||null,session:()=>S().session||{},saveRating:v=>U({["session/ratings/"+round().n+"/"+me()]:v}),lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
+window.srGamble={hasBet:()=>Object.keys(myBets()).length>0,lockOf:id=>(card(id)||{}).lock||null,myLock:()=>(card(me())||{}).lock||null,session:()=>S().session||{},saveRating:v=>U({["session/ratings/"+round().n+"/"+me()]:v}),lockedFor,goldOf,addGold,BET_CAP,redraw,clearPending,lockAs,canLock:()=>!busy&&!lockedFor(me())&&["pick","bet"].includes(wph()),round,fetchResults,addToken:()=>{setTokens(tokens()+1);return true;}};
 
 /* ---------- Solo gamble ---------- */
 const SOLO_GAMES=[["blackjack","🃏 Blackjack"],["plinko","🔻 Plinko"],["roulette","🎡 Roulette"],["highlow","🂠 High card / Low card"],["coin","🪙 Coin flip"],["crash","🚀 Crash"],["mines","🍄 Mines"],["slots","🎰 Slots"],["scratch","🎫 Scratch card"]];
