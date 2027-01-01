@@ -338,6 +338,9 @@ support:{
   ],
   "Jax":[
    ["Jax", "Jax", "Hail of Blades", "E → W → Q", ["Trinity Force", "Mercury's Treads", "Zeke's Convergence"], ["Zhonya's Hourglass", "Hextech Gunblade", "Sundered Sky"], "", "Precision", "The build: A fighting support. E blocks their autos and then stuns, so Q onto their ADC and hit them fast with Hail of Blades. Trinity Force gives your hits burst, and Mercury's stops you getting locked down."]
+  ],
+  "AP Graves":[
+   ["AP Graves", "Graves", "Arcane Comet", "W → E → Q", ["Luden's Echo", "Horizon Focus"], ["Hextech Gunblade", "Cryptbloom", "Stormsurge", "Shadowflame", "Rabadon's Deathcap", "Rylai's Crystal Scepter", "Morellonomicon"], "", "Inspiration", "The build: Illegal Graves. His only magic damage is W, so the whole build is W: max it and throw the smoke on them every time it's up. It slows them and blocks their vision, Comet and Luden's add burst, and Horizon Focus makes hits from long range hurt more."]
   ]
 }
 },
@@ -457,7 +460,8 @@ starters:{
   "Teemo":["World Atlas", "Health Potion"],
   "Jax":["World Atlas", "Health Potion"],
   "AP Rakan":["Doran's Ring", "Health Potion"],
-  "W Max Heimer":["Doran's Ring", "Health Potion"]
+  "W Max Heimer":["Doran's Ring", "Health Potion"],
+  "AP Graves":["World Atlas", "Health Potion"]
 },
 /* Full rune pages: keystone + 3 primary runes, 2 secondary runes, 3 stat shards (rows: offense, flex, defense).
    Primary runes and shards: lolalytics "Most Common Build" for each champion with that build's keystone (all ranks).
@@ -583,6 +587,7 @@ runes:{
   "Teemo":{"primary": ["Summon Aery", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
   "Jax":{"primary": ["Hail of Blades", "Sudden Impact", "Deep Ward", "Relentless Hunter"], "secondary": ["Triumph", "Coup de Grace"], "shards": ["adaptive force", "move speed", "health"]},
   "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
-  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]}
+  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]},
+  "AP Graves":{"primary": ["Arcane Comet", "Nimbus Cloak", "Transcendence", "Gathering Storm"], "secondary": ["Magical Footwear", "Triple Tonic"], "shards": ["attack speed", "adaptive force", "health scaling"]}
 }
 };
