@@ -73,6 +73,9 @@ top:{
   ],
   "Normal Vayne":[
    ["Normal Vayne","Vayne","Deathfire Touch","E → Q → W",["Trinity Force","Rylai's Crystal Scepter","Manamune"],["Terminus","Tiamat","Titanic Hydra","Randuin's Omen","Iceborn Gauntlet","Hextech Rocketbelt"],"Tear","Domination","The build: Slow poke with Q, and shove off any engage by spamming E. Once Rylai's is done your Q slows and you play like a mosquito. Don't level W until level 13.\nChampion: Weak early and hates CC. Short trades with Q → auto using the brushes. Level 6 invisibility is a big spike"]
+  ],
+  "E Max Graves":[
+   ["E Max Graves", "Graves", "Fleet Footwork", "E → Q → W", ["Bloodthirster", "Sundered Sky", "Ravenous Hydra"], ["Black Cleaver", "Lord Dominik's Regards", "Immortal Shieldbow", "Infinity Edge", "Guardian Angel", "Maw of Malmortius"], "", "Resolve", "The build: Graves as a tanky duelist. Max E: every dash gives stacking armor and reloads a shot, so dash every trade. Bloodthirster and Ravenous Hydra heal you off all those pellets."]
   ]
 },
 jungle:{
@@ -125,6 +128,18 @@ jungle:{
   ],
   "Lethality Sion":[
    ["Lethality Sion","Sion","Stormraider's Surge","Q → W → E",["Youmuu's Ghostblade","Axiom Arc","The Collector","Lord Dominik's Regards"],["Heartsteel","Edge of Night","Infinity Edge","Voltaic Cyclosword"],"","Inspiration","The build: Q and R scale with AD, and lethality turns a fully charged Q into a one-shot on squishies."]
+  ],
+  "Tank Shaco":[
+   ["Tank Shaco", "Shaco", "Press the Attack", "W → E → Q", ["Heartsteel", "Gluttonous Greaves", "Hollow Radiance"], ["Unending Despair", "Overlord's Bloodmail", "Dead Man's Plate", "Randuin's Omen", "Thornmail", "Warmog's Armor", "Rabadon's Deathcap"], "", "Resolve", "The build: Shaco as a tank. Heartsteel and Hollow Radiance make you huge and burn everyone near you, and boxes fear anyone who walks by while you brawl. Q blinks you into fights, so you're an annoying frontline they can't catch."]
+  ],
+  "Tanky Nocturne":[
+   ["Tanky Nocturne", "Nocturne", "Conqueror", "Q → E → W", ["Heartsteel", "Gluttonous Greaves", "Kaenic Rookern"], ["Stridebreaker", "Eclipse"], "", "Domination", "The build: The same Nocturne dive, but with Heartsteel. R onto their carry and you're a giant they can't kill: E fears them, W's spell shield blocks their answer, and Heartsteel grows every fight."]
+  ],
+  "AP Shyvana":[
+   ["AP Shyvana", "Shyvana", "Dark Harvest", "E → W → Q", ["Nashor's Tooth OR Hextech Gunblade", "Shadowflame", "Rabadon's Deathcap"], ["Stormsurge", "Liandry's Torment", "Riftmaker", "Void Staff", "Zhonya's Hourglass"], "", "Sorcery", "The build: Your E fireball and W explosion are the damage, and Dark Harvest adds burst on anyone low. In dragon form E leaves a fire trail and W's explosion heals you. Poke with E, then R in."]
+  ],
+  "AP Nunu":[
+   ["AP Nunu", "Nunu & Willump", "Dark Harvest", "Q → E → W", ["Hextech Rocketbelt", "Liandry's Torment"], ["Rabadon's Deathcap", "Zhonya's Hourglass", "Shadowflame", "Void Staff"], "", "Sorcery", "The build: Roll in with W, land E's snowballs and root, then R for a giant explosion. Max Q: with AP the bite hits hard and heals you, so you win fights up close. Rocketbelt gets you in range."]
   ]
 },
 mid:{
@@ -189,6 +204,9 @@ mid:{
   "Lethality / AP Wukong":[
    ["Lethality / AD Wukong","Wukong","Electrocute","E → Q → W",["Profane Hydra","Voltaic Cyclosword","Bastionbreaker"],["The Collector","Lord Dominik's Regards","Edge of Night","Infinity Edge","Youmuu's Ghostblade","Axiom Arc","Hubris"],"","Precision","The build: Q, your autos and R scale with AD, so lethality makes all of them hurt. E scales with AP, not AD, so here E is just your dash and attack speed."],
    ["AP Wukong","Wukong","Electrocute","E → W → Q",["Luden's Echo OR Hextech Gunblade OR Lich Bane","Ionian Boots of Lucidity"],["Dusk and Dawn","Rabadon's Deathcap","Stormsurge","Hextech Gunblade","Lich Bane","Cosmic Drive","Hextech Rocketbelt","Cryptbloom"],"","Precision","The build: Burst build. Dash in with E, then Q and R, and let Electrocute and Sudden Impact add the burst. Short on mana? Take Presence of Mind, or Sorcery for Manaflow Band and Transcendence."]
+  ],
+  "AP Rakan":[
+   ["AP Rakan", "Rakan", "Electrocute", "W → Q → E", ["Malignance OR Luden's Echo", "Stormsurge"], ["Imperial Mandate", "Shadowflame", "Lich Bane", "Rabadon's Deathcap", "Zhonya's Hourglass", "Banshee's Veil"], "", "Sorcery", "The build: W dashes in and knocks up, R charms everyone you touch, and with AP both hit hard. Dash in with W, R through them, then E back to a teammate to get out."]
   ]
 },
 adc:{
@@ -231,6 +249,15 @@ adc:{
   ],
   "AD Kennen":[
    ["AD Kennen","Kennen","Lethal Tempo","W → Q → E",["Yun Tal Wildarrows","Runaan's Hurricane","Infinity Edge"],["Immortal Shieldbow","Lord Dominik's Regards","Guardian Angel","Bloodthirster","Phantom Dancer","Hexoptics C44"],"","Inspiration","The build: W's passive hits extra every 5th auto, and crit and attack speed make that happen a lot."]
+  ],
+  "AP Tristana":[
+   ["AP Tristana", "Tristana", "Electrocute", "E → W → Q", ["Hextech Gunblade", "Nashor's Tooth"], ["Lich Bane", "Dusk and Dawn", "Stormsurge", "Statikk Shiv", "Shadowflame", "Zhonya's Hourglass", "Rabadon's Deathcap"], "", "Sorcery", "The build: Your damage is E's bomb, W's jump and R, not crits. Gunblade and Nashor's give AP and on-hit, so stick E on someone, auto to charge it, W in, R, and it all blows up."]
+  ],
+  "Graves ADC":[
+   ["Graves ADC", "Graves", "Fleet Footwork", "Q → E → W", ["The Collector", "Infinity Edge", "Lord Dominik's Regards"], ["Mortal Reminder", "Guardian Angel", "Youmuu's Ghostblade", "Edge of Night"], "", "Inspiration", "The build: A shotgun ADC. Each auto fires several pellets, so stand close and blast. E's dash gives armor and reloads you, so dash every fight. Q bounces off walls."]
+  ],
+  "Lethality Caitlyn":[
+   ["Lethality Caitlyn", "Caitlyn", "First Strike", "Q → W → E", ["Hubris", "The Collector"], ["Voltaic Cyclosword", "Axiom Arc", "Edge of Night", "Hexoptics C44", "Lord Dominik's Regards"], "", "Sorcery", "The build: Your damage comes from Q: lethality makes every Q chunk them, so poke with it all game. Traps and net still set up headshots, which hit hard once you're ahead. R finishes anyone low."]
   ]
 },
 support:{
@@ -290,6 +317,21 @@ support:{
   ],
   "Lethality Ezreal":[
    ["Lethality Ezreal","Ezreal","First Strike","Q → W → E",["Umbral Glaive","Voltaic Cyclosword"],["Bastionbreaker","Edge of Night","Hubris","Serpent's Fang","Serylda's Grudge"],"","Precision","The build: First Strike gives bonus gold and damage when you start the trade, and every Q that hits lowers your cooldowns. Umbral Glaive clears their wards."]
+  ],
+  "Mel":[
+   ["Mel", "Mel", "Arcane Comet", "Q → E → W", ["Luden's Echo", "Stormsurge", "Shadowflame"], ["Rabadon's Deathcap", "Liandry's Torment", "Zhonya's Hourglass", "Void Staff"], "", "Inspiration", "The build: Every spell and auto marks enemies with Overwhelm. Poke with Q and E, then R hits everyone marked, anywhere on the map, and executes them. W reflects projectiles and shields your team."]
+  ],
+  "Sion":[
+   ["Sion", "Sion", "Aftershock", "Q → W → E", ["Heartsteel", "Locket of the Iron Solari"], ["Knight's Vow", "Zeke's Convergence", "Thornmail", "Warmog's Armor"], "", "Inspiration", "The build: A giant frontline. Charge Q to knock up, W shields you, and R charges in from far away to start fights. Heartsteel makes you huge, and you keep fighting after you die."]
+  ],
+  "Comet Malphite":[
+   ["Comet Malphite", "Malphite", "Arcane Comet", "Q → E → W", ["Malignance", "Zeke's Convergence"], ["Stormsurge", "Shadowflame", "Sunfire Aegis", "Frozen Heart", "Thornmail", "Randuin's Omen", "Knight's Vow"], "", "Domination", "The build: Poke with Q all lane: Arcane Comet and Malignance make it hurt, and Malignance lowers R's cooldown. R knocks up their whole team. Add tank items if they're diving you."]
+  ],
+  "Teemo":[
+   ["Teemo", "Teemo", "Summon Aery", "Q → E → W", ["Malignance", "Liandry's Torment"], ["Rylai's Crystal Scepter", "Shadowflame", "Zhonya's Hourglass", "Rabadon's Deathcap"], "", "Inspiration", "The build: Blind their ADC with Q so their autos miss, and shroom every bush and river entrance. Malignance gets R (shrooms) back faster, and Liandry's makes them burn."]
+  ],
+  "Jax":[
+   ["Jax", "Jax", "Hail of Blades", "E → W → Q", ["Trinity Force", "Mercury's Treads", "Zeke's Convergence"], ["Zhonya's Hourglass", "Hextech Gunblade", "Sundered Sky"], "", "Precision", "The build: A fighting support. E blocks their autos and then stuns, so Q onto their ADC and hit them fast with Hail of Blades. Trinity Force gives your hits burst, and Mercury's stops you getting locked down."]
   ]
 }
 },
@@ -393,7 +435,21 @@ starters:{
   "Orianna Support":["World Atlas","Health Potion"],
   "Lethality Ezreal":["World Atlas","Health Potion"],
   "AP Jungle Twitch":["Scorchclaw Pup", "Health Potion"],
-  "Crit Support Twitch":["World Atlas", "Health Potion"]
+  "Crit Support Twitch":["World Atlas", "Health Potion"],
+  "Tank Shaco":["Scorchclaw Pup", "Health Potion"],
+  "Tanky Nocturne":["Scorchclaw Pup", "Health Potion"],
+  "AP Shyvana":["Mosstomper Seedling", "Health Potion"],
+  "AP Nunu":["Mosstomper Seedling", "Health Potion"],
+  "AP Tristana":["Doran's Ring", "Health Potion"],
+  "Graves ADC":["Doran's Blade", "Health Potion"],
+  "Lethality Caitlyn":["Doran's Bow", "Health Potion"],
+  "E Max Graves":["Doran's Blade", "Health Potion"],
+  "Mel":["World Atlas", "Health Potion"],
+  "Sion":["World Atlas", "Health Potion"],
+  "Comet Malphite":["World Atlas", "Health Potion"],
+  "Teemo":["World Atlas", "Health Potion"],
+  "Jax":["World Atlas", "Health Potion"],
+  "AP Rakan":["Doran's Ring", "Health Potion"]
 },
 /* Full rune pages: keystone + 3 primary runes, 2 secondary runes, 3 stat shards (rows: offense, flex, defense).
    Primary runes and shards: lolalytics "Most Common Build" for each champion with that build's keystone (all ranks).
@@ -503,6 +559,20 @@ runes:{
   "Orianna Support":{"primary":["Summon Aery","Manaflow Band","Transcendence","Scorch"],"secondary":["Bone Plating","Revitalize"],"shards":["attack speed","adaptive force","health scaling"]},
   "Lethality Ezreal":{"primary":["First Strike","Cash Back","Biscuit Delivery","Jack Of All Trades"],"secondary":["Cut Down","Legend: Haste"],"shards":["adaptive force","adaptive force","health"]},
   "AP Jungle Twitch":{"primary": ["Hail of Blades", "Sudden Impact", "Grisly Mementos", "Treasure Hunter"], "secondary": ["Legend: Alacrity", "Cut Down"], "shards": ["attack speed", "adaptive force", "health"]},
-  "Crit Support Twitch":{"primary": ["Hail of Blades", "Sudden Impact", "Grisly Mementos", "Treasure Hunter"], "secondary": ["Legend: Alacrity", "Cut Down"], "shards": ["attack speed", "adaptive force", "health"]}
+  "Crit Support Twitch":{"primary": ["Hail of Blades", "Sudden Impact", "Grisly Mementos", "Treasure Hunter"], "secondary": ["Legend: Alacrity", "Cut Down"], "shards": ["attack speed", "adaptive force", "health"]},
+  "Tank Shaco":{"primary": ["Press the Attack", "Triumph", "Legend: Haste", "Cut Down"], "secondary": ["Demolish", "Overgrowth"], "shards": ["attack speed", "move speed", "tenacity and slow resist"]},
+  "Tanky Nocturne":{"primary": ["Conqueror", "Triumph", "Legend: Alacrity", "Coup de Grace"], "secondary": ["Sudden Impact", "Ultimate Hunter"], "shards": ["adaptive force", "health scaling", "health"]},
+  "AP Shyvana":{"primary": ["Dark Harvest", "Cheap Shot", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Axiom Arcanist", "Transcendence"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "AP Nunu":{"primary": ["Dark Harvest", "Cheap Shot", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Axiom Arcanist", "Transcendence"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "AP Tristana":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "Graves ADC":{"primary": ["Fleet Footwork", "Triumph", "Legend: Alacrity", "Coup de Grace"], "secondary": ["Cash Back", "Cosmic Insight"], "shards": ["attack speed", "adaptive force", "health scaling"]},
+  "Lethality Caitlyn":{"primary": ["First Strike", "Magical Footwear", "Biscuit Delivery", "Cosmic Insight"], "secondary": ["Absolute Focus", "Gathering Storm"], "shards": ["attack speed", "adaptive force", "health scaling"]},
+  "E Max Graves":{"primary": ["Fleet Footwork", "Triumph", "Legend: Alacrity", "Coup de Grace"], "secondary": ["Bone Plating", "Overgrowth"], "shards": ["attack speed", "adaptive force", "health scaling"]},
+  "Mel":{"primary": ["Arcane Comet", "Axiom Arcanist", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "Sion":{"primary": ["Aftershock", "Font of Life", "Bone Plating", "Unflinching"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "health scaling", "health"]},
+  "Comet Malphite":{"primary": ["Arcane Comet", "Axiom Arcanist", "Transcendence", "Gathering Storm"], "secondary": ["Sudden Impact", "Ultimate Hunter"], "shards": ["ability haste", "move speed", "health"]},
+  "Teemo":{"primary": ["Summon Aery", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
+  "Jax":{"primary": ["Hail of Blades", "Sudden Impact", "Deep Ward", "Relentless Hunter"], "secondary": ["Triumph", "Coup de Grace"], "shards": ["adaptive force", "move speed", "health"]},
+  "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]}
 }
 };
