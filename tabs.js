@@ -333,7 +333,7 @@ stepper.addEventListener("click",e=>{if(e.target.closest("[data-who]")){openShee
  else if(k==="game"){if(window.srLive)window.srLive.open();}else setTab("bets");});
 
 /* ⏱ Auto lock-in: a result you haven't rerolled locks in by itself after 40 seconds (or right away once the game is live),
-   so nobody forgets. Paused while a popup (like a rule minigame) is open. 🔓 Change my pick still works after. */
+   so nobody forgets. Paused while a popup (like a rule minigame or a build guide) is open. 🔓 Change my pick still works after. */
 const AUTO_MS=40000;let pendSince=0,pendKey="";
 function autoLeft(){return pendSince?Math.max(0,Math.ceil((AUTO_MS-(Date.now()-pendSince))/1000)):null;}
 function autoLock(){
@@ -342,7 +342,10 @@ function autoLock(){
  if(!showing||(typeof busy!=="undefined"&&busy)){pendSince=0;pendKey="";return;}
  const key=(document.getElementById("activeWheelResult")||{}).textContent||"";
  if(key!==pendKey){pendKey=key;pendSince=Date.now();}
- if(document.querySelector(".mg-overlay")){pendSince=Math.max(pendSince,Date.now()-AUTO_MS+5000);return;}
+ /* Also paused while you're reading a build guide or looking at the Builds or Lab tab, so it never locks you in mid-read.
+    After you close it you get at least 15 seconds before it locks. */
+ const gp=document.getElementById("buildGuidePopup"),reading=(gp&&!gp.classList.contains("hidden"))||tab==="builds"||tab==="lab";
+ if(document.querySelector(".mg-overlay")||reading){pendSince=Math.max(pendSince,Date.now()-AUTO_MS+(reading?15000:5000));return;}
  if(r.phase==="play"||Date.now()-pendSince>=AUTO_MS){pendSince=0;lb.click();if(API)API.toast("🔒 Locked in automatically. Changed your mind? Use 🔓 Change my pick.",5000);}
 }
 /* 🆓 The free "Do we win?" bet goes in as a yes for everyone who's locked in, so nobody misses it. Change it any time in Bets. */
