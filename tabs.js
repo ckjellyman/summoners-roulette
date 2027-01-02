@@ -13,9 +13,9 @@ const TABS=[
  {k:"bets",ic:"🎲",n:"Bets",h:"🎲 Bets & gold",s:"Bet on your game. Riot pays out after it ends."},
  {k:"games",ic:"🎮",n:"Games",h:"🎮 Games",s:"Play with friends while you queue."},
  {k:"builds",ic:"📚",n:"Builds",h:"📚 Builds",s:"Your build, every fun build, and counters."},
+ {k:"lab",ic:"🧪",n:"Lab",h:"🧪 Build Lab",s:"Make your own build: suggest it for the wheel or play it."},
  {k:"tft",ic:"🐧",n:"TFT",h:"🐧 TFT",s:"Double Up stats, and the meta for anyone who likes tier lists."},
  {k:"rnkd",ic:"🏆",n:"Rnkd",h:"🏆 Ranked",s:"Everyone's ranks: Solo/Duo, Flex and TFT."},
- {k:"lab",ic:"🧪",n:"Lab",h:"🧪 Build Lab",s:"Make your own build: suggest it for the wheel or play it."},
  {k:"wow",ic:"⚔️",n:"WoW",h:"⚔️ WoW: Forever",s:"Your Forever characters, from Raider.IO."}
 ];
 const css=document.createElement("style");css.textContent=`
@@ -46,11 +46,13 @@ body.sr-tabbed .in-card.top{bottom:auto}
 body.sr-tabbed .hero{margin-bottom:10px}
 body.sr-tabbed .hero h1{font-size:clamp(1.7rem,7vw,3rem)}
 body.sr-tabbed .hero p,body.sr-tabbed .hero .eyebrow{display:none}
-.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(5,1fr) 34px 34px 34px 34px;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828,#070d17);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
+.sr-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1060;display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 34px 34px 34px;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e1828,#070d17);border-top:1px solid #8e7547;box-shadow:0 -8px 24px #000a}
 .sr-tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:0;border-radius:12px;background:none;color:#9fb0c4;font:800 .72rem system-ui;cursor:pointer}
 .sr-tabbar button .i{font-size:1.35rem;line-height:1.1}
-.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"],[data-tab="lab"],[data-tab="wow"]){font-size:.6rem;padding:6px 0;opacity:.75}.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"],[data-tab="lab"],[data-tab="wow"]) .i{font-size:1rem}
+@media (max-width:360px){.sr-tabbar{grid-template-columns:repeat(6,minmax(0,1fr)) 28px 28px 28px;padding-left:3px;padding-right:3px}.sr-tabbar button{font-size:.62rem}.sr-tabbar button .i{font-size:1.15rem}}
+.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"],[data-tab="wow"]){font-size:.6rem;padding:6px 0;opacity:.75}.sr-tabbar button:is([data-tab="tft"],[data-tab="rnkd"],[data-tab="wow"]) .i{font-size:1rem}
 .sr-tabbar button.on{background:#2a2212;color:#f1d99a;box-shadow:inset 0 0 0 1px #c8aa6e}
+.sr-tabbar .nw{position:absolute;top:0;right:calc(50% - 26px);padding:0 4px;border-radius:6px;background:#2bb673;color:#04130b;font:900 .55rem/14px system-ui;letter-spacing:.04em}
 .sr-tabbar .bd{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e0504f;color:#fff;font:900 .65rem/16px system-ui;animation:livePulse 1.4s infinite}
 .sr-head{margin:0 0 10px;padding:14px 16px;border:1px solid #8e7547;border-radius:14px;background:linear-gradient(160deg,#1c1a12f0,#0b1421f5)}
 .sr-head h2{margin:0;font:700 1.45rem Georgia,serif;color:#f0e6d2}
@@ -331,7 +333,7 @@ stepper.addEventListener("click",e=>{if(e.target.closest("[data-who]")){openShee
  else if(k==="game"){if(window.srLive)window.srLive.open();}else setTab("bets");});
 
 /* ⏱ Auto lock-in: a result you haven't rerolled locks in by itself after 40 seconds (or right away once the game is live),
-   so nobody forgets. Paused while a popup (like a rule minigame) is open. 🔓 Change my pick still works after. */
+   so nobody forgets. Paused while a popup (like a rule minigame or a build guide) is open. 🔓 Change my pick still works after. */
 const AUTO_MS=40000;let pendSince=0,pendKey="";
 function autoLeft(){return pendSince?Math.max(0,Math.ceil((AUTO_MS-(Date.now()-pendSince))/1000)):null;}
 function autoLock(){
@@ -340,7 +342,10 @@ function autoLock(){
  if(!showing||(typeof busy!=="undefined"&&busy)){pendSince=0;pendKey="";return;}
  const key=(document.getElementById("activeWheelResult")||{}).textContent||"";
  if(key!==pendKey){pendKey=key;pendSince=Date.now();}
- if(document.querySelector(".mg-overlay")){pendSince=Math.max(pendSince,Date.now()-AUTO_MS+5000);return;}
+ /* Also paused while you're reading a build guide or looking at the Builds or Lab tab, so it never locks you in mid-read.
+    After you close it you get at least 15 seconds before it locks. */
+ const gp=document.getElementById("buildGuidePopup"),reading=(gp&&!gp.classList.contains("hidden"))||tab==="builds"||tab==="lab";
+ if(document.querySelector(".mg-overlay")||reading){pendSince=Math.max(pendSince,Date.now()-AUTO_MS+(reading?15000:5000));return;}
  if(r.phase==="play"||Date.now()-pendSince>=AUTO_MS){pendSince=0;lb.click();if(API)API.toast("🔒 Locked in automatically. Changed your mind? Use 🔓 Change my pick.",5000);}
 }
 /* 🆓 The free "Do we win?" bet goes in as a yes for everyone who's locked in, so nobody misses it. Change it any time in Bets. */
@@ -357,11 +362,14 @@ function autoFreeBet(){
 /* ---------- Tab bar ---------- */
 const bar=document.createElement("nav");bar.className="sr-tabbar";
 bar.innerHTML=TABS.map(t=>'<button type="button" data-tab="'+t.k+'"><span class="i">'+t.ic+'</span>'+t.n+'</button>').join("");
+/* "NEW" tag on the Build Lab until you open it once. */
+let labSeen=false;try{labSeen=!!localStorage.getItem("srLabSeen");}catch(e){}
+if(!labSeen){const lb=bar.querySelector('[data-tab="lab"]');if(lb){const n=document.createElement("span");n.className="nw";n.textContent="NEW";lb.appendChild(n);}}
 document.body.appendChild(bar);document.body.classList.add("sr-tabbed");
 let tab="home";try{tab=sessionStorage.getItem("srTab")||"home";}catch(e){}
 if(!TABS.some(t=>t.k===tab))tab="home";
 function setTab(k,keepScroll){
- tab=k;document.body.dataset.tab=k;try{sessionStorage.setItem("srTab",k);}catch(e){}
+ tab=k;document.body.dataset.tab=k;if(k==="lab"){try{localStorage.setItem("srLabSeen","1");}catch(e){}const n=bar.querySelector('[data-tab="lab"] .nw');if(n)n.remove();}try{sessionStorage.setItem("srTab",k);}catch(e){}
  bar.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===k));
  const t=TABS.find(x=>x.k===k);if(t.h)head.innerHTML='<h2>'+t.h+'</h2><p>'+t.s+'</p>';
  if(k==="games"){const tg=document.querySelector('#pregameHub [data-h="toggle"]');if(tg&&!document.querySelector("#pregameHub .hub-body"))tg.click();}

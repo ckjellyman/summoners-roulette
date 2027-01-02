@@ -66,18 +66,30 @@ const css=`
 .gs-notes b{color:#f1d99a}
 .gs-rr{padding-left:14px;margin:3px 0 0;font-size:.86rem;color:#c9d2de}.gs-rr li{margin:2px 0}.gs-rr b{color:#9fd8e0}
 @media(max-width:640px){
- .gs-inner{padding:26px 10px 16px;gap:12px}
- .gs-panel{padding:10px 12px 14px}
- .gs-row{gap:10px}
- .gs-tile{width:62px;height:62px}
+ /* Phones: smaller pictures so the guide needs less scrolling. */
+ .gs-inner{padding:20px 8px 12px;gap:8px}
+ .gs-head{padding-top:30px;margin-bottom:0}
+ .gs-title{font-size:clamp(1.5rem,6vw,2.2rem)}
+ .gs-panel{padding:8px 10px 10px}
+ .gs-panel h4,.gs-col h4{margin-bottom:6px;font-size:1rem}
+ .gs-row{gap:6px}
+ .gs-tile{width:44px;height:44px;border-width:1.5px}
  .gs-rblock+.gs-rblock{border-left:0;padding-left:0}
- .gs-rp{flex-direction:column;align-items:center}
- .gs-bottom,.gs-bottom[style*="--cols:2"]{grid-template-columns:1fr;gap:18px;padding:14px 10px}
+ .gs-rp{flex-direction:column;align-items:center;gap:8px}
+ .gs-rblock{gap:5px}
+ .gs-rrow{gap:8px}
+ .gs-runes .gs-key img{width:46px;height:46px}
+ .gs-runes .gs-key{font-size:.75rem}
+ .gs-mini{width:32px;height:32px}
+ .gs-rn{width:56px;font-size:.6rem;gap:2px}
+ .gs-shard img{width:22px;height:22px;padding:2px}
+ .gs-bottom,.gs-bottom[style*="--cols:2"]{grid-template-columns:1fr;gap:12px;padding:10px 8px}
  .gs-col{padding:0}
- .gs-col+.gs-col{border-left:0;border-top:1px solid rgba(200,165,95,.45);padding-top:14px}
- .gs-key img{width:70px;height:70px}
- .gs-sk .gs-tile{width:52px;height:52px}
- .gs-ar{margin-top:16px}
+ .gs-col+.gs-col{border-left:0;border-top:1px solid rgba(200,165,95,.45);padding-top:10px}
+ .gs-key img{width:52px;height:52px}
+ .gs-sk{gap:4px;font-size:1rem}
+ .gs-sk .gs-tile{width:38px;height:38px}
+ .gs-ar{margin-top:10px;font-size:1rem}
 }
 `;
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);

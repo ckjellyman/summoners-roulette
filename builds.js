@@ -133,7 +133,7 @@ jungle:{
    ["Tank Shaco", "Shaco", "Press the Attack", "W → E → Q", ["Heartsteel", "Gluttonous Greaves", "Hollow Radiance"], ["Unending Despair", "Overlord's Bloodmail", "Dead Man's Plate", "Randuin's Omen", "Thornmail", "Warmog's Armor", "Rabadon's Deathcap"], "", "Resolve", "The build: Shaco as a tank. Heartsteel and Hollow Radiance make you huge and burn everyone near you, and boxes fear anyone who walks by while you brawl. Q blinks you into fights, so you're an annoying frontline they can't catch."]
   ],
   "Tanky Nocturne":[
-   ["Tanky Nocturne", "Nocturne", "Conqueror", "Q → E → W", ["Heartsteel", "Gluttonous Greaves", "Kaenic Rookern"], ["Stridebreaker", "Eclipse"], "", "Domination", "The build: The same Nocturne dive, but with Heartsteel. R onto their carry and you're a giant they can't kill: E fears them, W's spell shield blocks their answer, and Heartsteel grows every fight."]
+   ["Tanky Nocturne", "Nocturne", "Conqueror", "Q → E → W", ["Heartsteel", "Stridebreaker"], ["Plated Steelcaps OR Mercury's Treads", "Titanic Hydra", "Kaenic Rookern", "Randuin's Omen", "Jak'Sho, The Protean", "Dead Man's Plate", "Black Cleaver", "Eclipse"], "", "Domination", "The build: Nocturne who's hard to kill. R onto their carry, E fears them, and W's spell shield blocks their answer. Heartsteel makes you huge, and Stridebreaker is your damage and slows them so they can't run."]
   ],
   "AP Shyvana":[
    ["AP Shyvana", "Shyvana", "Dark Harvest", "E → W → Q", ["Nashor's Tooth OR Hextech Gunblade", "Shadowflame", "Rabadon's Deathcap"], ["Stormsurge", "Liandry's Torment", "Riftmaker", "Void Staff", "Zhonya's Hourglass"], "", "Sorcery", "The build: Your E fireball and W explosion are the damage, and Dark Harvest adds burst on anyone low. In dragon form E leaves a fire trail and W's explosion heals you. Poke with E, then R in."]
@@ -338,6 +338,9 @@ support:{
   ],
   "Jax":[
    ["Jax", "Jax", "Hail of Blades", "E → W → Q", ["Trinity Force", "Mercury's Treads", "Zeke's Convergence"], ["Zhonya's Hourglass", "Hextech Gunblade", "Sundered Sky"], "", "Precision", "The build: A fighting support. E blocks their autos and then stuns, so Q onto their ADC and hit them fast with Hail of Blades. Trinity Force gives your hits burst, and Mercury's stops you getting locked down."]
+  ],
+  "AP Graves":[
+   ["AP Graves", "Graves", "Arcane Comet", "W → E → Q", ["Luden's Echo", "Horizon Focus"], ["Hextech Gunblade", "Cryptbloom", "Stormsurge", "Shadowflame", "Rabadon's Deathcap", "Rylai's Crystal Scepter", "Morellonomicon"], "", "Inspiration", "The build: Illegal Graves. His only magic damage is W, so the whole build is W: max it and throw the smoke on them every time it's up. It slows them and blocks their vision, Comet and Luden's add burst, and Horizon Focus makes hits from long range hurt more."]
   ]
 }
 },
@@ -457,7 +460,8 @@ starters:{
   "Teemo":["World Atlas", "Health Potion"],
   "Jax":["World Atlas", "Health Potion"],
   "AP Rakan":["Doran's Ring", "Health Potion"],
-  "W Max Heimer":["Doran's Ring", "Health Potion"]
+  "W Max Heimer":["Doran's Ring", "Health Potion"],
+  "AP Graves":["World Atlas", "Health Potion"]
 },
 /* Full rune pages: keystone + 3 primary runes, 2 secondary runes, 3 stat shards (rows: offense, flex, defense).
    Primary runes and shards: lolalytics "Most Common Build" for each champion with that build's keystone (all ranks).
@@ -583,6 +587,7 @@ runes:{
   "Teemo":{"primary": ["Summon Aery", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Biscuit Delivery", "Cosmic Insight"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
   "Jax":{"primary": ["Hail of Blades", "Sudden Impact", "Deep Ward", "Relentless Hunter"], "secondary": ["Triumph", "Coup de Grace"], "shards": ["adaptive force", "move speed", "health"]},
   "AP Rakan":{"primary": ["Electrocute", "Sudden Impact", "Grisly Mementos", "Ultimate Hunter"], "secondary": ["Transcendence", "Gathering Storm"], "shards": ["adaptive force", "adaptive force", "health scaling"]},
-  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]}
+  "W Max Heimer":{"primary": ["Arcane Comet", "Manaflow Band", "Transcendence", "Scorch"], "secondary": ["Legend: Haste", "Cut Down"], "shards": ["adaptive force", "adaptive force", "health"]},
+  "AP Graves":{"primary": ["Arcane Comet", "Nimbus Cloak", "Transcendence", "Gathering Storm"], "secondary": ["Magical Footwear", "Triple Tonic"], "shards": ["attack speed", "adaptive force", "health scaling"]}
 }
 };
